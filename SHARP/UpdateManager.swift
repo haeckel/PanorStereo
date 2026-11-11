@@ -23,10 +23,10 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     private var downloadSession: URLSession?
     
     private var cancellables = Set<AnyCancellable>()
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "jp.p-media.DepthStereo", category: "UpdateManager")
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "jp.p-media.PanorStereo", category: "UpdateManager")
     
     // バージョン更新メタデータを配置するサーバーのURL
-    private let updateUrl = "https://depthstereo.p-media.jp/update.json"
+    private let updateUrl = "https://panorstereo.p-media.jp/update.json"
     
     struct UpdateMetadata: Codable {
         let latestVersion: String
@@ -48,9 +48,9 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         super.init()
     }
     
-    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.2.1 をフォールバック)
+    /// 現在のアプリケーションのバージョンを取得 (Info.plist から取得、取得できない場合は v0.0.1 をフォールバック)
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.1"
     }
     
     /// アップデート情報のチェック処理
@@ -110,7 +110,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let latest = metadata.latestVersion
         
         // ユーザーが以前に「このバージョンを無視する」と選択したバージョン
-        let skippedVersion = UserDefaults.standard.string(forKey: "DepthStereo_SkippedVersion") ?? ""
+        let skippedVersion = UserDefaults.standard.string(forKey: "PanorStereo_SkippedVersion") ?? ""
         
         logger.info("validateVersion:")
         logger.info("  - currentVersion (Bundle.main): \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "nil")")
@@ -159,7 +159,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     
     /// 特定のバージョンを無視（スキップ）するように永続化保存する
     func skipVersion(_ version: String) {
-        UserDefaults.standard.set(version, forKey: "DepthStereo_SkippedVersion")
+        UserDefaults.standard.set(version, forKey: "PanorStereo_SkippedVersion")
         self.updateAvailable = false
     }
     
@@ -251,7 +251,7 @@ class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
             return
         }
         
-        let fileName = downloadTask.originalRequest?.url?.lastPathComponent ?? "DepthStereo.dmg"
+        let fileName = downloadTask.originalRequest?.url?.lastPathComponent ?? "PanorStereo.dmg"
         let destinationURL = downloadsDir.appendingPathComponent(fileName)
         
         do {

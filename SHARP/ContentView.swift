@@ -885,6 +885,74 @@ struct ContentView: View {
                         // MARK: - Global Display Settings Section
                         SidebarZone(titleKey: "viewer_controls", icon: "slider.horizontal.3", tintColor: .darkBlue, isExpanded: $isViewerControlsExpanded) {
                             VStack(alignment: .leading, spacing: 16) {
+                                // Gururin 方式: 360° 全天球パノラマ・ビューアーコントロール
+                                let isPanoImage = settings.originalImageWidth > 0 && settings.originalImageHeight > 0 && (settings.originalImageWidth / settings.originalImageHeight >= 1.7 && settings.originalImageWidth / settings.originalImageHeight <= 2.3)
+                                if isPanoImage || settings.panoramaViewMode != 0 {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack {
+                                            Label("360° 全天球パノラマ (Gururin 方式)", systemImage: "globe.asia.australia.fill")
+                                                .appSemanticFont(.subheadline, weight: .bold)
+                                                .foregroundColor(.brightBlue)
+                                            Spacer()
+                                            Button(action: {
+                                                cameraTheta = 180.0
+                                                cameraPhi = 90.0
+                                                settings.panoramaFov = 75.0
+                                                settings.fov = 75.0
+                                            }) {
+                                                HStack(spacing: 3) {
+                                                    Image(systemName: "arrow.counterclockwise")
+                                                    Text("視点リセット")
+                                                }
+                                                .font(.system(size: 10, weight: .bold))
+                                            }
+                                            .buttonStyle(.plain)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 3)
+                                            .background(Color.brightBlue.opacity(0.18))
+                                            .foregroundColor(.brightBlue)
+                                            .cornerRadius(5)
+                                        }
+
+                                        // 投影方式の切替
+                                        Picker("投影方式", selection: $settings.panoramaViewMode) {
+                                            Text("🌐 360° 全天球").tag(1)
+                                            Text("🗺️ 平面展開図").tag(2)
+                                            Text("自動判定").tag(0)
+                                        }
+                                        .pickerStyle(.segmented)
+                                        .labelsHidden()
+
+                                        if settings.panoramaViewMode != 2 {
+                                            // スライダー + ResetButton + NumericInput の3点セット
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                HStack {
+                                                    Text("視野角 (FOV)")
+                                                        .appSemanticFont(.caption, weight: .semibold)
+                                                        .foregroundColor(.secondary)
+                                                    Spacer()
+                                                    ResetButton(isModified: settings.panoramaFov != 75.0) {
+                                                        settings.panoramaFov = 75.0
+                                                        settings.fov = 75.0
+                                                    }
+                                                    NumericInput(value: $settings.panoramaFov, range: 15...150, format: "%.0f°")
+                                                }
+                                                Slider(value: $settings.panoramaFov, in: 15...150, step: 1.0) { _ in
+                                                    settings.fov = settings.panoramaFov
+                                                }
+                                                .tint(.brightBlue)
+                                            }
+                                        }
+                                    }
+                                    .padding(10)
+                                    .background(Color.darkBlue.opacity(0.15))
+                                    .cornerRadius(8)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(Color.brightBlue.opacity(0.35), lineWidth: 1)
+                                    )
+                                }
+
                                 Group {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text("aspect_ratio")
@@ -1115,8 +1183,8 @@ struct ContentView: View {
                                 }
                                 .toggleStyle(.switch)
                                 .tint(.darkBlue)
-                                .disabled(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5)
-                                .opacity(settings.stereoMode != 0 && settings.stereoMode != 1 && settings.stereoMode != 5 ? 0.5 : 1.0)
+                                .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
+                                .opacity(settings.stereoMode == 6 || settings.stereoMode == 7 ? 0.5 : 1.0)
                                 .help(String(localized: "swap_lr") + " (X)")
                                 
                                 Divider()
@@ -2224,7 +2292,7 @@ struct ContentView: View {
 
             
             VStack(spacing: 6) {
-                Text("Supports .jpg, .png, .heic, .tiff, .webp & .dstereo (DepthStereo Project)")
+                Text("Supports .jpg, .png, .heic, .tiff, .webp & .pstereo (PanorStereo Project)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundColor(.secondary.opacity(0.8))
                 
@@ -2984,9 +3052,9 @@ struct ContentView: View {
         case .model:
             panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat]
         case .project:
-            panel.allowedContentTypes = [.json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = [.json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
         case .all:
-            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = [.image, .ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
         }
         
         if panel.runModal() == .OK {
@@ -3210,9 +3278,9 @@ struct ContentView: View {
         guard let outputPLYURL = outputPLYURL else { return }
         
         let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
+        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.panorstereo.project"), UTType(exportedAs: "com.okano.depthstereo.project")].compactMap { $0 }
         let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent
-        savePanel.nameFieldStringValue = baseName + ".dstereo"
+        savePanel.nameFieldStringValue = baseName + ".pstereo"
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url)
@@ -3223,9 +3291,9 @@ struct ContentView: View {
         guard let outputPLYURL = outputPLYURL else { return }
         
         let savePanel = NSSavePanel()
-        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.depthstereo.project")]
+        savePanel.allowedContentTypes = [UTType(exportedAs: "com.okano.panorstereo.project"), UTType(exportedAs: "com.okano.depthstereo.project")].compactMap { $0 }
         let baseName = (settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL.deletingPathExtension().lastPathComponent) + "_copy"
-        savePanel.nameFieldStringValue = baseName + ".dstereo"
+        savePanel.nameFieldStringValue = baseName + ".pstereo"
         
         if savePanel.runModal() == .OK, let url = savePanel.url {
             saveProjectData(to: url, updateCurrentPath: false)
@@ -3402,7 +3470,7 @@ struct ContentView: View {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
         let isImage = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "webp", "bmp"].contains(ext)
-        let isProject = ext == "dstereo" || ext == "json"
+        let isProject = ext == "pstereo" || ext == "dstereo" || ext == "json"
         
         DispatchQueue.main.async {
             if isProject {
@@ -3454,7 +3522,26 @@ struct ContentView: View {
         settings.originalImageHeight = h
         settings.customAspectWidth = w
         settings.customAspectHeight = h
-        settings.displayMode = 7 // 常に元画像比率 (aspect_original) をデフォルトとする
+
+        let isPanorama = (aspect >= 1.7 && aspect <= 2.3)
+        if isPanorama {
+            // Gururin 方式: 360° Equirectangular パノラマ画像を検出
+            // 1. ビューアー表示を画面全体フィットに切り替え（球体内側からの見回し）
+            settings.displayMode = 0
+            // 2. 全天球パノラマモードを自動有効化
+            settings.panoramaViewMode = 1
+            settings.panoramaFov = 75.0
+            settings.fov = 75.0
+            // 3. 360° パノラマ専用深度モデル (DAP) を自動最優先選択
+            settings.depthModelEngine = DepthAnythingRunner.DepthEngine.dapPanorama.rawValue
+        } else {
+            // 通常 2D 画像: 元画像比率
+            settings.displayMode = 7
+            settings.panoramaViewMode = 0
+            if settings.depthModelEngine == DepthAnythingRunner.DepthEngine.dapPanorama.rawValue {
+                settings.depthModelEngine = DepthAnythingRunner.DepthEngine.depthPro.rawValue
+            }
+        }
     }
     
 }

@@ -28,6 +28,10 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var edgeSoftness: Float = 0.35
         /// アスペクト比フィット方式 (false: Fit / 余白あり, true: Fill / クロップ)
         public var aspectFillMode: Bool = true
+        /// 360° 全天球パノラマ表示モード (Gururin 方式)
+        public var isPanoramaMode: Bool = false
+        /// パノラマ視野角 (度数, 既定 75°)
+        public var fovDegrees: Float = 75.0
 
         public init(
             gamma: Float = 1.0,
@@ -38,7 +42,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             edgeProtectionMode: Int = 1,
             visualizationMode: Int = 0,
             edgeSoftness: Float = 0.35,
-            aspectFillMode: Bool = true
+            aspectFillMode: Bool = true,
+            isPanoramaMode: Bool = false,
+            fovDegrees: Float = 75.0
         ) {
             self.gamma = gamma
             self.contrast = contrast
@@ -49,6 +55,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.visualizationMode = visualizationMode
             self.edgeSoftness = edgeSoftness
             self.aspectFillMode = aspectFillMode
+            self.isPanoramaMode = isPanoramaMode
+            self.fovDegrees = fovDegrees
         }
     }
 
@@ -85,9 +93,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var layerPass: UInt32 = 0 // 0: 通常/背景パス, 1: 前景Premultiplied Alphaパス
         var aspectFillMode: UInt32 = 0 // 0: Fit (余白あり), 1: Fill (切り抜き)
         var pad2: Float = 0 // ldiSplitThresh
-        var pad3: Float = 0
-        var pad4: Float = 0
-        var pad5: Float = 0
+        var isPanoramaMode: UInt32 = 0 // 0: 平面DIBR, 1: 360°全天球ODSパノラマ (Gururin方式)
+        var fovDegrees: Float = 75.0 // パノラマ視野角
+        var ipdMeters: Float = 0.065 // 瞳孔間距離
     }
 
     public let device: MTLDevice
@@ -791,6 +799,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 effectiveCoff = (vpIndex == 0) ? (+divd * swapSign) : (-divd * swapSign)
             }
 
+            let isPano = depthParams.isPanoramaMode || (imgAspect >= 1.7 && imgAspect <= 2.3)
             var baseUniforms = ShaderUniforms(
                 coff: effectiveCoff,
                 fcus: fcus,
@@ -813,9 +822,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 layerPass: 0,
                 aspectFillMode: depthParams.aspectFillMode ? 1 : 0,
                 pad2: ldiSplitThresh,
-                pad3: 0,
-                pad4: 0,
-                pad5: 0
+                isPanoramaMode: isPano ? 1 : 0,
+                fovDegrees: depthParams.fovDegrees,
+                ipdMeters: 0.065
             )
 
             if useTwoLayerLDI,
@@ -886,9 +895,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         uint layerPass;
         uint aspectFillMode;
         float pad2;
-        float pad3;
-        float pad4;
-        float pad5;
+        uint isPanoramaMode;
+        float fovDegrees;
+        float ipdMeters;
     };
 
     struct VertexOut {
@@ -1010,6 +1019,52 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         return float2(clamp(xtmp, 0.0f, 1.0f), uv.y);
     }
 
+    // パノラマ全天球 ODS 専用: 境界オクルージョン保護付き高精度レイマーチング (DIBR)
+    // 360° 水平シームレス wrap (fract) および 極減衰 cos^2(phi) による特異点根絶
+    static inline float2 depthMakerPanorama(
+        float2 basePanoUV,
+        float totalCoff,
+        float fcus,
+        float vers,
+        float gamma,
+        float contrast,
+        float phi,
+        texture2d<float, access::sample> depthTex,
+        sampler panoSampler
+    ) {
+        if (abs(totalCoff) < 0.0001f) {
+            return basePanoUV;
+        }
+
+        // 天頂・天底での極減衰: cos^2(phi) で滑らかにゼロへ減衰（極での特異点・発散を完全防止）
+        float cosPhi = clamp(cos(phi), 0.0f, 1.0f);
+        float poleAtten = cosPhi * cosPhi;
+
+        // 人間工学・パーシバル快適帯域（視差角 約1.0度以内）に最適化されたスケール係数
+        // 従来の過剰視差（Hyper-stereo）による像崩れ・ビヨーンと伸びる歪みを根絶
+        float maxPanoDisp = 0.00022f * totalCoff * poleAtten;
+        float sn = sign(maxPanoDisp);
+
+        float d1 = 0.0f;
+        float d3 = fcus * maxPanoDisp;
+        float xtmp = 0.0f;
+
+        const int kSteps = 24;
+        float step = maxPanoDisp / float(kSteps);
+        float xin = basePanoUV.x - d3;
+
+        for (int i = 0; i < kSteps; i++) {
+            float uSample = fract(xin);
+            float rawD = depthTex.sample(panoSampler, float2(uSample, basePanoUV.y)).r;
+            d1 = getNormDepth(rawD, vers, gamma, contrast) * maxPanoDisp;
+            xtmp = max(0.0f, sn * (basePanoUV.x - (xin - d1 + d3)));
+            xin = xin + sign(xtmp) * step;
+        }
+
+        xtmp = basePanoUV.x + d1 - d3;
+        return float2(fract(xtmp), basePanoUV.y);
+    }
+
     vertex VertexOut depthMeshVertex(
         uint vid [[vertex_id]]
     ) {
@@ -1044,6 +1099,100 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         constant DepthShaderUniforms &u [[buffer(0)]]
     ) {
         constexpr sampler colorSampler(coord::normalized, address::clamp_to_edge, filter::linear);
+        constexpr sampler panoSampler(coord::normalized, address::repeat, filter::linear);
+
+        float vers = float(u.invertDepth);
+
+        // =====================================================================
+        // 360° 全天球パノラマ表示モード (Gururin 方式)
+        // =====================================================================
+        if (u.isPanoramaMode != 0) {
+            // 1. 画面中心 (0, 0) を原点とするアスペクト比対応の正規化ビューポート座標
+            float2 scr = float2((in.uv.x - 0.5f) * u.vpAspect, 0.5f - in.uv.y);
+
+            // 2. ズーム倍率連動の視野角 (FOV: 15° ~ 150°) から焦点距離を算出
+            float baseFov = (u.fovDegrees > 1.0f) ? u.fovDegrees : 75.0f;
+            float effFov = clamp(baseFov / max(0.05f, u.camZoom), 15.0f, 150.0f);
+            float halfFovRad = effFov * 0.5f * (3.141592653589793f / 180.0f);
+            float f = 0.5f / tan(halfFovRad);
+
+            // 3. 未回転のカメラ光線ベクトル (右手系: 正面 -Z, 上 +Y, 右 +X)
+            float3 ray = normalize(float3(scr.x, scr.y, -f));
+
+            // 4. カメラロール回転 (Z軸)
+            if (abs(u.camRoll) > 0.0001f) {
+                float cR = cos(u.camRoll);
+                float sR = sin(u.camRoll);
+                ray = float3(ray.x * cR - ray.y * sR, ray.x * sR + ray.y * cR, ray.z);
+            }
+
+            // 5. ピッチ回転 (上下見上げ/見下ろし X軸回転)
+            // camPanY: ドラッグによるチルト。真上・真下の特異点を避けるためクランプ
+            float pitch = clamp(-u.camPanY * 3.141592653589793f, -1.50f, 1.50f);
+            if (abs(pitch) > 0.0001f) {
+                float cP = cos(pitch);
+                float sP = sin(pitch);
+                ray = float3(ray.x, ray.y * cP - ray.z * sP, ray.y * sP + ray.z * cP);
+            }
+
+            // 6. ヨー回転 (水平360°全方位見回し Y軸回転)
+            // camPanX: 水平ドラッグによる方位角回転 (Gururin 準拠の自然な見回し方向)
+            float yaw = u.camPanX * (2.0f * 3.141592653589793f);
+            float cY = cos(yaw);
+            float sY = sin(yaw);
+            ray = float3(ray.x * cY - ray.z * sY, ray.y, ray.x * sY + ray.z * cY);
+            ray = normalize(ray);
+
+            // 7. 光線方向から Equirectangular 球面座標 (方位角 theta, 仰角 phi) への変換
+            float theta = atan2(ray.x, -ray.z); // [-PI, PI]
+            float phi = asin(clamp(ray.y, -1.0f, 1.0f)); // [-PI/2, PI/2]
+
+            // UV 座標 (横方向はシームレスに 0.0〜1.0 でループ wrap)
+            float uCoord = fract((theta / (2.0f * 3.141592653589793f)) + 0.5f);
+            float vCoord = clamp(0.5f - (phi / 3.141592653589793f), 0.0f, 1.0f);
+            float2 basePanoUV = float2(uCoord, vCoord);
+
+            // 8. ODS (全方位ステレオ) 高精度レイマーチング DIBR
+            float totalCoff = u.coff + u.camMotionX;
+            float2 finalPanoUV = depthMakerPanorama(
+                basePanoUV,
+                totalCoff,
+                u.fcus,
+                vers,
+                u.gamma,
+                u.contrast,
+                phi,
+                depthTex,
+                panoSampler
+            );
+
+            // 垂直視差 (Y軸スイングモーション)
+            if (abs(u.camMotionY) > 0.0001f) {
+                float rawD = depthTex.sample(panoSampler, finalPanoUV).r;
+                float normD = getNormDepth(rawD, vers, u.gamma, u.contrast);
+                float yDisparity = (normD - u.fcus) * 0.00022f * u.camMotionY;
+                finalPanoUV.y = clamp(finalPanoUV.y - yDisparity, 0.0f, 1.0f);
+            }
+
+            // 可視化モード
+            if (u.visualizationMode == 1) {
+                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
+                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
+                return float4(turboColormap(1.0f - dVis), 1.0f);
+            } else if (u.visualizationMode == 2) {
+                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
+                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
+                return float4(float3(dVis), 1.0f);
+            }
+
+            if (u.portraitDepthMode != 0) {
+                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
+                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
+                return float4(float3(1.0f - dVis), 1.0f);
+            }
+
+            return colorTex.sample(panoSampler, finalPanoUV);
+        }
 
         float2 uv = in.uv;
 
@@ -1106,8 +1255,6 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         if (transformedUV.x < 0.0f || transformedUV.x > 1.0f || transformedUV.y < 0.0f || transformedUV.y > 1.0f) {
             return float4(0.0f, 0.0f, 0.0f, 1.0f);
         }
-
-        float vers = float(u.invertDepth);
 
         // 3. DIBR レイトレーシング + カメラ水平/垂直モーション合成:
         float totalCoff = u.coff + u.camMotionX;

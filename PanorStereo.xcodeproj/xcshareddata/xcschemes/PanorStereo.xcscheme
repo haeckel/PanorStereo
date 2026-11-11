@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "T10000012A00000100000001"
-               BuildableName = "DepthStereo.app"
-               BlueprintName = "DepthStereo"
-               ReferencedContainer = "container:DepthStereo.xcodeproj">
+               BuildableName = "PanorStereo.app"
+               BlueprintName = "PanorStereo"
+               ReferencedContainer = "container:PanorStereo.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -46,9 +46,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "T10000012A00000100000001"
-            BuildableName = "DepthStereo.app"
-            BlueprintName = "DepthStereo"
-            ReferencedContainer = "container:DepthStereo.xcodeproj">
+            BuildableName = "PanorStereo.app"
+            BlueprintName = "PanorStereo"
+            ReferencedContainer = "container:PanorStereo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -63,9 +63,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "T10000012A00000100000001"
-            BuildableName = "DepthStereo.app"
-            BlueprintName = "DepthStereo"
-            ReferencedContainer = "container:DepthStereo.xcodeproj">
+            BuildableName = "PanorStereo.app"
+            BlueprintName = "PanorStereo"
+            ReferencedContainer = "container:PanorStereo.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

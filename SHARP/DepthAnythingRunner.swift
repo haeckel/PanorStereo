@@ -16,6 +16,7 @@ public final class DepthAnythingRunner: ObservableObject {
     public static let shared = DepthAnythingRunner()
 
     public enum DepthSourceType: String, Sendable {
+        case dapPanorama = "DAP Panorama 360° (1536x768)"
         case depthPro = "Apple Depth Pro (1536px)"
         case depthAnythingV2 = "Depth Anything V2 (Core ML)"
         case depthAnythingV3 = "Depth Anything 3 Mono-Large (504px)"
@@ -35,11 +36,13 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthAnythingV2Large = 3
         case moge2ViTB = 4
         case moge2ViTL = 5
+        case dapPanorama = 6
 
         public var id: Int { rawValue }
 
         public var shortLabel: String {
             switch self {
+            case .dapPanorama:          return "🌐 DAP 360° (1536px)"
             case .depthAnythingV2Small: return "⚡️ DAv2 Small (518px)"
             case .depthPro:             return "💎 Depth Pro (1536px)"
             case .depthAnythingV3Mono:  return "🌊 DA3 Mono-Large (504px)"
@@ -51,6 +54,7 @@ public final class DepthAnythingRunner: ObservableObject {
 
         public var displayName: String {
             switch self {
+            case .dapPanorama:          return "DAP 360° (1536x768・全方位パノラマ専用基盤)"
             case .depthAnythingV2Small: return "Depth Anything V2 Small (518px・超高速)"
             case .depthPro:             return "Apple Depth Pro (1536px・極細毛髪境界)"
             case .depthAnythingV3Mono:  return "Depth Anything 3 Mono-Large (504px・次世代高安定)"
@@ -62,6 +66,7 @@ public final class DepthAnythingRunner: ObservableObject {
 
         public var badgeSummary: String {
             switch self {
+            case .dapPanorama:          return "約1.2GB · ピーク1.5GB · CC-BY-NC 4.0 · 360度Equirectangularメトリック深度"
             case .depthAnythingV2Small: return "約50MB · ピーク180MB · Apache 2.0 · 相対視差"
             case .depthPro:             return "約1.9GB · ピーク2.2GB · Apple AMLR · 実寸深度"
             case .depthAnythingV3Mono:  return "約670MB · ピーク1.1GB · Apache 2.0 · 直接深度+滑らか面"
@@ -73,6 +78,7 @@ public final class DepthAnythingRunner: ObservableObject {
 
         public var sourceType: DepthSourceType {
             switch self {
+            case .dapPanorama:          return .dapPanorama
             case .depthAnythingV2Small: return .depthAnythingV2
             case .depthPro:             return .depthPro
             case .depthAnythingV3Mono:  return .depthAnythingV3
@@ -94,6 +100,10 @@ public final class DepthAnythingRunner: ObservableObject {
         /// Hugging Face 候補リポジトリ ID リスト（プライマリ失敗時に順番にフォールバック試行）
         public var candidateHuggingFaceRepos: [String] {
             switch self {
+            case .dapPanorama:
+                return [
+                    "pearsonkyle/DepthAnyPanorama-coreml"
+                ]
             case .depthAnythingV2Small:
                 return [
                     "apple/coreml-depth-anything-v2-small",
@@ -132,6 +142,7 @@ public final class DepthAnythingRunner: ObservableObject {
         /// ローカル保存時のプライマリ .mlpackage ディレクトリ名
         public var primaryPackageName: String {
             switch self {
+            case .dapPanorama:          return "DAPModel.mlpackage"
             case .depthAnythingV2Small: return "DepthAnythingV2SmallF16.mlpackage"
             case .depthPro:             return "DepthPro.mlpackage"
             case .depthAnythingV3Mono:  return "DepthAnythingV3Mono.mlpackage"
@@ -154,6 +165,11 @@ public final class DepthAnythingRunner: ObservableObject {
         /// ローカル検索時の候補ファイル名リスト (.mlmodelc キャッシュおよび互換パッケージ名)
         public var candidateFileNames: [String] {
             switch self {
+            case .dapPanorama:
+                return [
+                    "DAPModel.mlmodelc",
+                    "DAPModel.mlpackage"
+                ]
             case .depthAnythingV2Small:
                 return [
                     "DepthAnythingV2SmallF16.mlmodelc",
@@ -391,8 +407,15 @@ public final class DepthAnythingRunner: ObservableObject {
     private var vnModel: VNCoreMLModel?
     private var mlModel: MLModel?
 
-    /// デフォルトのモデル保存ディレクトリ (~/Library/Application Support/DepthStereo/Models)
+    /// デフォルトのモデル保存ディレクトリ (~/Library/Application Support/PanorStereo/Models)
     public static var defaultModelsDirectory: URL {
+        let fm = FileManager.default
+        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return appSupport.appendingPathComponent("PanorStereo/Models", isDirectory: true)
+    }
+
+    /// DepthStereo モデル保存ディレクトリ (~/Library/Application Support/DepthStereo/Models)
+    public static var depthStereoModelsDirectory: URL {
         let fm = FileManager.default
         let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         return appSupport.appendingPathComponent("DepthStereo/Models", isDirectory: true)
@@ -415,7 +438,7 @@ public final class DepthAnythingRunner: ObservableObject {
     /// 指定した深度エンジンのローカルモデルURLを探索する (.mlmodelc または .mlpackage)
     public static func modelURL(for engine: DepthEngine) -> URL? {
         let fm = FileManager.default
-        var searchDirs = [defaultModelsDirectory, legacyModelsDirectory]
+        var searchDirs = [defaultModelsDirectory, depthStereoModelsDirectory, legacyModelsDirectory]
         if engine == .depthPro {
             searchDirs.append(URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac", isDirectory: true))
         }
@@ -654,7 +677,16 @@ public final class DepthAnythingRunner: ObservableObject {
         // 4. ユーザー選択のAI深度エンジンを最優先とし、未導入時はインストール済みの他エンジンへフォールバック
         let selectedEngine = DepthEngine(rawValue: AppSettings.shared.depthModelEngine) ?? .depthPro
         var candidateEngines: [DepthEngine] = [selectedEngine]
+
+        // パノラマ画像（アスペクト比 1.7〜2.3 付近）の場合、DAPがインストールされていれば最優先に推薦
+        let aspect = Float(cgImage.width) / Float(max(1, cgImage.height))
+        let isPanorama = aspect >= 1.7 && aspect <= 2.3
+        if isPanorama && Self.isModelInstalled(for: .dapPanorama) && !candidateEngines.contains(.dapPanorama) {
+            candidateEngines.insert(.dapPanorama, at: 0)
+        }
+
         let fallbackOrder: [DepthEngine] = [
+            .dapPanorama,
             .moge2ViTL,
             .moge2ViTB,
             .depthAnythingV3Mono,
@@ -743,6 +775,11 @@ public final class DepthAnythingRunner: ObservableObject {
         cgImage: CGImage
     ) async throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int)? {
         switch engine {
+        case .dapPanorama:
+            guard let vnModel = try await ensureCoreMLModelLoaded(for: .dapPanorama) else { return nil }
+            let res = try Self.runDAPDepthInference(vnModel: vnModel, cgImage: cgImage)
+            return (res.values, res.width, res.height, res.values, res.width, res.height)
+
         case .depthPro:
             guard let model = try await ensureDepthProModelLoaded() else { return nil }
             return try Self.runDepthProInference(model: model, cgImage: cgImage)
@@ -815,6 +852,41 @@ public final class DepthAnythingRunner: ObservableObject {
     }
 
     // MARK: - Core ML Inference Implementation
+
+    /// DAP (Depth Any Panoramas 360°・1536x768) 全方位メトリック深度推論
+    private static func runDAPDepthInference(
+        vnModel: VNCoreMLModel,
+        cgImage: CGImage
+    ) throws -> (values: [Float], width: Int, height: Int) {
+        var resultMultiArray: MLMultiArray?
+        var reqError: Error?
+
+        let request = VNCoreMLRequest(model: vnModel) { req, err in
+            if let err = err {
+                reqError = err
+                return
+            }
+            if let results = req.results as? [VNCoreMLFeatureValueObservation],
+               let first = results.first,
+               let ma = first.featureValue.multiArrayValue {
+                resultMultiArray = ma
+            }
+        }
+        request.imageCropAndScaleOption = .scaleFit
+
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+
+        if let err = reqError { throw err }
+        guard let output = resultMultiArray else {
+            throw NSError(domain: "DepthAnythingRunner", code: -35,
+                          userInfo: [NSLocalizedDescriptionKey: "DAP出力からMLMultiArrayを取得できませんでした"])
+        }
+
+        var extracted = extractFloats(from: output)
+        normalizeDAPDisparityRobust(&extracted.values, width: extracted.width, height: extracted.height)
+        return extracted
+    }
 
     /// Apple Depth Pro (1536x1536 メトリック実測深度) による超高精細推論
     /// DepthMakerMac バイナリ (0x100016b8c - 0x100016f68) と完全一致の CVPixelBuffer (32BGRA) 入力
@@ -1978,6 +2050,40 @@ public final class DepthAnythingRunner: ObservableObject {
             let clamped = min(max(values[i], pLow), pHigh)
             // logDepth は小さい=手前, 大きい=奥 なので、そのまま [0.0=手前/黒, 1.0=奥/白] に一致
             values[i] = (clamped - pLow) / span
+        }
+    }
+
+    /// DAP (Depth Any Panoramas 360°) 専用:
+    /// 水面反射や太陽光フレアによる極値外れ値を除去し (0.5%〜99.5% パーセンタイル)、
+    /// 手前（ボート・人物）から遠景（川・山・空）まで豊かな連続階調を均等に保持する
+    public static func normalizeDAPDisparityRobust(_ values: inout [Float], width: Int, height: Int) {
+        guard !values.isEmpty else { return }
+        for i in 0..<values.count {
+            if !values[i].isFinite { values[i] = 0.0 }
+        }
+
+        let step = max(1, values.count / 65536)
+        var samples = [Float]()
+        samples.reserveCapacity(values.count / step + 1)
+        var idx = 0
+        while idx < values.count {
+            samples.append(values[idx])
+            idx += step
+        }
+        samples.sort()
+
+        let lowIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.005)))
+        let highIdx = max(0, min(samples.count - 1, Int(Float(samples.count) * 0.995)))
+        let pLow = samples[lowIdx]
+        let pHigh = samples[highIdx]
+        let span: Float = (pHigh - pLow) > 1e-6 ? (pHigh - pLow) : 1.0
+
+        for i in 0..<values.count {
+            let clamped = min(max(values[i], pLow), pHigh)
+            let norm = (clamped - pLow) / span
+            // DepthMakerMac 互換規約: 手前=0.0(黒), 奥=1.0(白)
+            // DAPの出力は 小さい=手前, 大きい=奥 (Depth) なので、そのまま norm が手前=0.0, 奥=1.0 に完全合致
+            values[i] = norm
         }
     }
 

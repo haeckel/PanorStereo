@@ -7,7 +7,7 @@ class AppSettings: ObservableObject {
     @Published var stereoMode: Int = UserDefaults.standard.object(forKey: "stereoMode") as? Int ?? 4 {
         didSet {
             UserDefaults.standard.set(stereoMode, forKey: "stereoMode")
-            if stereoMode != 0 && stereoMode != 1 && stereoMode != 5 {
+            if stereoMode == 6 || stereoMode == 7 { // 2D または Depth表示モード時のみスワップ不要
                 isSwapped = false
             }
         }
@@ -114,7 +114,8 @@ class AppSettings: ObservableObject {
     /// 深度モデルエンジン:
     /// 0 = Depth Anything V2 Small (518px), 1 = Apple Depth Pro (1536px),
     /// 2 = Depth Anything 3 Mono-Large (504px), 3 = Depth Anything V2 Large (518px),
-    /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px)
+    /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px),
+    /// 6 = DAP Panorama 360° (1536x768)
     @AppStorage("depthModelEngine") var depthModelEngine: Int = 1
     @AppStorage("depthAnythingModelPath") var depthAnythingModelPath: String = ""
     @AppStorage("depthGamma") var depthGamma: Double = 1.0
@@ -133,6 +134,12 @@ class AppSettings: ObservableObject {
     @Published var depthVisualizationMode: Int = 0
     /// HEIC内蔵ポートレートDisparityがある場合は優先使用する
     @AppStorage("preferEmbeddedHEICDepth") var preferEmbeddedHEICDepth: Bool = true
+    
+    // MARK: - Gururin 方式 360° 全天球パノラマ設定
+    /// 360° 全天球パノラマモード (0: 自動判定, 1: 全天球パノラマ強制ON, 2: 平面展開図OFF)
+    @AppStorage("panoramaViewMode") var panoramaViewMode: Int = 0
+    /// パノラマ視野角 (FOV: 15° ~ 150°, デフォルト 75.0°)
+    @AppStorage("panoramaFov") var panoramaFov: Double = 75.0
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)

@@ -183,12 +183,19 @@ final class CoreMLSDInpaintRunner {
     
     static var defaultModelsDirectory: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let newDir = appSupport
+        let panorDir = appSupport
+            .appendingPathComponent("PanorStereo", isDirectory: true)
+            .appendingPathComponent("Models", isDirectory: true)
+            .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
+        if FileManager.default.fileExists(atPath: panorDir.path) {
+            return panorDir
+        }
+        let depthDir = appSupport
             .appendingPathComponent("DepthStereo", isDirectory: true)
             .appendingPathComponent("Models", isDirectory: true)
             .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: newDir.path) {
-            return newDir
+        if FileManager.default.fileExists(atPath: depthDir.path) {
+            return depthDir
         }
         let legacyDir = appSupport
             .appendingPathComponent("SplatStereo", isDirectory: true)
@@ -197,7 +204,7 @@ final class CoreMLSDInpaintRunner {
         if FileManager.default.fileExists(atPath: legacyDir.path) {
             return legacyDir
         }
-        return newDir
+        return panorDir
     }
     
     static func effectiveModelsDirectory(customPath: String? = nil) -> URL {

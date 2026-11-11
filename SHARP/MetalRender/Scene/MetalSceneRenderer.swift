@@ -1162,9 +1162,24 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let pX = (tgt.x + modelOffsetX) * 0.1
         let pY = (tgt.y + modelOffsetY) * 0.1
 
+        let isPano = depthMeshRenderer?.imageAspectRatio != nil &&
+                     (depthMeshRenderer!.imageAspectRatio >= 1.7 && depthMeshRenderer!.imageAspectRatio <= 2.3)
+        let effectivePanX: Float
+        let effectivePanY: Float
+        if isPano {
+            // パノラマモード: OrbitControls の theta/phi およびドラッグパンをシームレスな全方位視線角に変換 (Gururin 方式)
+            let orbitYaw = Float(deltaThetaDeg / 360.0)
+            let orbitPitch = Float(deltaPhiDeg / 180.0)
+            effectivePanX = orbitYaw + pX
+            effectivePanY = orbitPitch + pY
+        } else {
+            effectivePanX = pX
+            effectivePanY = pY
+        }
+
         let rollRad = roll * Float.pi / 180.0
 
-        return (motionX: motionX, motionY: motionY, zoom: zoom, panX: pX, panY: pY, roll: rollRad)
+        return (motionX: motionX, motionY: motionY, zoom: zoom, panX: effectivePanX, panY: effectivePanY, roll: rollRad)
     }
 
     public func adjustDistance(byFactor factor: Float) {

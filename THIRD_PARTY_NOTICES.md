@@ -1,6 +1,6 @@
 # Third-Party Notices & Licenses
 
-DepthStereo incorporates open-source software and components. This document provides notice of the third-party components and their respective open-source licenses used in this application.
+PanorStereo incorporates open-source software and components. This document provides notice of the third-party components and their respective open-source licenses used in this application.
 
 ---
 
@@ -114,5 +114,15 @@ The monocular depth estimation engine supports models from **[Depth Anything 3](
 - Depth Anything 3 (`DA3Mono-Large`): Copyright (c) 2025 ByteDance Seed, licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Core ML Package: [sdkv2/DepthAnythingV3Mono-CoreML](https://huggingface.co/sdkv2/DepthAnythingV3Mono-CoreML).
 - Depth Anything V2 Small: Licensed under the Apache License, Version 2.0. Core ML Package: [apple/coreml-depth-anything-v2-small](https://huggingface.co/apple/coreml-depth-anything-v2-small).
 - Depth Anything V2 Large: Licensed under the CC-BY-NC-4.0 License (Non-commercial evaluation/research). Core ML Package: [coreml-projects/Depth-Anything-V2-Large-coreml](https://huggingface.co/coreml-projects/Depth-Anything-V2-Large-coreml).
+
+---
+
+## 9. DAP (Depth Any Panoramas)
+
+The 360° omnidirectional metric depth estimation engine incorporates models and algorithms derived from **[DAP: Depth Any Panoramas](https://github.com/Insta360-Research-Team/DAP)** by Insta360 Research Team, with Core ML package by Pearson Kyle (`pearsonkyle/DepthAnyPanorama-coreml`):
+- Source: [Insta360-Research-Team/DAP](https://github.com/Insta360-Research-Team/DAP)
+- Core ML Package: [pearsonkyle/DepthAnyPanorama-coreml](https://huggingface.co/pearsonkyle/DepthAnyPanorama-coreml)
+- License: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) (https://creativecommons.org/licenses/by-nc/4.0/)
+
 
 

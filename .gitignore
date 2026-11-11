@@ -53,7 +53,12 @@ docs/*レポート.md
 # Large model and test data files
 *.ply
 *.dstereo
+*.pstereo
 *.heic
 *.mov
 test_assets/
 test/
+
+# External references & build artifacts
+Gururin/
+tools/dap_bench/dap_benchmark

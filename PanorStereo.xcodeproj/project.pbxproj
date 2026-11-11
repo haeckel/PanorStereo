@@ -17,7 +17,7 @@
 		1E66986F2F87C13A005944B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1E66986E2F87C13A005944B1 /* Assets.xcassets */; };
 		1E6698722F87D000005944B1 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6698712F87D000005944B1 /* HelpView.swift */; };
 		1E99F0042F88E10100980760 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E99F0012F88E10100980760 /* ThumbnailProvider.swift */; };
-		1E99F0052F88E10100980760 /* DepthStereoThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1E99F0052F88E10100980760 /* PanorStereoThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1E99F0032F88E10100980760 /* PanorStereoThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000012A00000100000001 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000012A00000100000001 /* AppSettings.swift */; };
 		B10000022A00000100000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000022A00000100000001 /* ContentView.swift */; };
 		B10000032A00000100000001 /* SHARPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000032A00000100000001 /* SHARPApp.swift */; };
@@ -92,7 +92,7 @@
 			containerPortal = P10000012A00000100000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 1E99F0072F88E10100980760;
-			remoteInfo = DepthStereoThumbnail;
+			remoteInfo = PanorStereoThumbnail;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -103,7 +103,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				1E99F0052F88E10100980760 /* DepthStereoThumbnail.appex in Embed Foundation Extensions */,
+				1E99F0052F88E10100980760 /* PanorStereoThumbnail.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -123,8 +123,8 @@
 		1E6698712F87D000005944B1 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		1E99F0012F88E10100980760 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
 		1E99F0022F88E10100980760 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DepthStereoThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000012A00000100000001 /* DepthStereo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DepthStereo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E99F0032F88E10100980760 /* PanorStereoThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PanorStereoThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000012A00000100000001 /* PanorStereo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PanorStereo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F10000012A00000100000001 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F10000022A00000100000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F10000032A00000100000001 /* SHARPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SHARPApp.swift; sourceTree = "<group>"; };
@@ -195,20 +195,20 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		1E99F0062F88E10100980760 /* DepthStereoThumbnail */ = {
+		1E99F0062F88E10100980760 /* PanorStereoThumbnail */ = {
 			isa = PBXGroup;
 			children = (
 				1E99F0012F88E10100980760 /* ThumbnailProvider.swift */,
 				1E99F0022F88E10100980760 /* Info.plist */,
 			);
-			path = DepthStereoThumbnail;
+			path = PanorStereoThumbnail;
 			sourceTree = "<group>";
 		};
 		F10000062A00000100000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000012A00000100000001 /* DepthStereo.app */,
-				1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */,
+				A10000012A00000100000001 /* PanorStereo.app */,
+				1E99F0032F88E10100980760 /* PanorStereoThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -217,7 +217,7 @@
 			isa = PBXGroup;
 			children = (
 				G10000022A00000100000001 /* SHARP */,
-				1E99F0062F88E10100980760 /* DepthStereoThumbnail */,
+				1E99F0062F88E10100980760 /* PanorStereoThumbnail */,
 				F10000062A00000100000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -308,9 +308,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		1E99F0072F88E10100980760 /* DepthStereoThumbnail */ = {
+		1E99F0072F88E10100980760 /* PanorStereoThumbnail */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "DepthStereoThumbnail" */;
+			buildConfigurationList = 1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "PanorStereoThumbnail" */;
 			buildPhases = (
 				1E99F00B2F88E10100980760 /* Sources */,
 			);
@@ -318,14 +318,14 @@
 			);
 			dependencies = (
 			);
-			name = DepthStereoThumbnail;
-			productName = DepthStereoThumbnail;
-			productReference = 1E99F0032F88E10100980760 /* DepthStereoThumbnail.appex */;
+			name = PanorStereoThumbnail;
+			productName = PanorStereoThumbnail;
+			productReference = 1E99F0032F88E10100980760 /* PanorStereoThumbnail.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		T10000012A00000100000001 /* DepthStereo */ = {
+		T10000012A00000100000001 /* PanorStereo */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "DepthStereo" */;
+			buildConfigurationList = C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "PanorStereo" */;
 			buildPhases = (
 				S10000012A00000100000001 /* Sources */,
 				R10000012A00000100000001 /* Resources */,
@@ -336,9 +336,9 @@
 			dependencies = (
 				1E99F0132F88E10100980760 /* PBXTargetDependency */,
 			);
-			name = DepthStereo;
+			name = PanorStereo;
 			productName = SHARP;
-			productReference = A10000012A00000100000001 /* DepthStereo.app */;
+			productReference = A10000012A00000100000001 /* PanorStereo.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -358,7 +358,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C10000012A00000100000001 /* Build configuration list for PBXProject "DepthStereo" */;
+			buildConfigurationList = C10000012A00000100000001 /* Build configuration list for PBXProject "PanorStereo" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -372,8 +372,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				T10000012A00000100000001 /* DepthStereo */,
-				1E99F0072F88E10100980760 /* DepthStereoThumbnail */,
+				T10000012A00000100000001 /* PanorStereo */,
+				1E99F0072F88E10100980760 /* PanorStereoThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -484,7 +484,7 @@
 /* Begin PBXTargetDependency section */
 		1E99F0132F88E10100980760 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 1E99F0072F88E10100980760 /* DepthStereoThumbnail */;
+			target = 1E99F0072F88E10100980760 /* PanorStereoThumbnail */;
 			targetProxy = 1E99F0122F88E10100980760 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -506,21 +506,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
-				CODE_SIGN_ENTITLEMENTS = DepthStereoThumbnail/DepthStereoThumbnail.entitlements;
+				CODE_SIGN_ENTITLEMENTS = PanorStereoThumbnail/PanorStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0.2.1;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = DepthStereoThumbnail/Info.plist;
+				INFOPLIST_FILE = PanorStereoThumbnail/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo.DepthStereoThumbnail;
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo.PanorStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -531,21 +531,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
-				CODE_SIGN_ENTITLEMENTS = DepthStereoThumbnail/DepthStereoThumbnail.entitlements;
+				CODE_SIGN_ENTITLEMENTS = PanorStereoThumbnail/PanorStereoThumbnail.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0.2.1;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = DepthStereoThumbnail/Info.plist;
+				INFOPLIST_FILE = PanorStereoThumbnail/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo.DepthStereoThumbnail;
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo.PanorStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -689,7 +689,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 0.2.1;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -699,9 +699,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 0.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo;
-				PRODUCT_NAME = DepthStereo;
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo;
+				PRODUCT_NAME = PanorStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
 				SWIFT_VERSION = 5.0;
@@ -718,7 +718,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 0.2.1;
+				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
@@ -728,9 +728,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 0.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.okano.DepthStereo;
-				PRODUCT_NAME = DepthStereo;
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo;
+				PRODUCT_NAME = PanorStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
 				SWIFT_VERSION = 5.0;
@@ -740,7 +740,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "DepthStereoThumbnail" */ = {
+		1E99F0082F88E10100980760 /* Build configuration list for PBXNativeTarget "PanorStereoThumbnail" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1E99F0092F88E10100980760 /* Debug */,
@@ -749,7 +749,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C10000012A00000100000001 /* Build configuration list for PBXProject "DepthStereo" */ = {
+		C10000012A00000100000001 /* Build configuration list for PBXProject "PanorStereo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BC0000012A00000100000001 /* Debug */,
@@ -758,7 +758,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "DepthStereo" */ = {
+		C10000022A00000100000001 /* Build configuration list for PBXNativeTarget "PanorStereo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BC0000032A00000100000001 /* Debug */,

@@ -1,5 +1,5 @@
 /* Settings */
-"settings_title" = "DepthStereo 設定";
+"settings_title" = "PanorStereo 設定";
 "untitled_project" = "名称未設定";
 "model_path" = "モデルパス";
 "not_selected" = "未選択";
@@ -15,7 +15,7 @@
 /* Viewer Controls */
 "viewer_controls" = "グローバル表示設定";
 "viewer_type" = "表示レイアウト";
-"viewer_sharp" = "DepthStereo";
+"viewer_sharp" = "PanorStereo";
 "aspect_ratio" = "アスペクト比";
 "viewer_general" = "一般";
 "stereo_mode" = "立体視方式";
@@ -241,7 +241,7 @@
 "menu_toggle_preview" = "再生 / 停止";
 "menu_preview_selected" = "選択再生";
 "menu_stop_preview" = "停止";
-"menu_help" = "DepthStereo ヘルプ";
+"menu_help" = "PanorStereo ヘルプ";
 "menu_online_manual" = "オンラインマニュアル...";
 "menu_playback" = "再生";
 "menu_navigation" = "セクション移動";
@@ -420,7 +420,7 @@
 
 /* Interactive Tutorial Popovers */
 "tutorial_step1_title" = "写真の読み込み";
-"tutorial_step1_detail" = "DepthStereoでは、一般的な2D画像ファイル（JPEG、PNG、HEIC、TIFF、WebP等）を直接読み込んで制作を開始できます。\n\n【操作方法】\n1. 写真ファイルをこのウインドウに直接ドラッグ＆ドロップします。\n2. または下のボタンから画像ファイルを選択して読み込みます。";
+"tutorial_step1_detail" = "PanorStereoでは、一般的な2D画像ファイル（JPEG、PNG、HEIC、TIFF、WebP等）を直接読み込んで制作を開始できます。\n\n【操作方法】\n1. 写真ファイルをこのウインドウに直接ドラッグ＆ドロップします。\n2. または下のボタンから画像ファイルを選択して読み込みます。";
 "tutorial_step1_action" = "画像ファイルを開く…";
 
 "tutorial_step2_title" = "AI深度推定";
@@ -464,15 +464,15 @@
 "update_opening_installer" = "インストーラを開いています...";
 "update_cancel" = "キャンセル";
 "update_ready_title" = "インストーラを開きました";
-"update_ready_instruction" = "Finder で DepthStereo を Applications フォルダへドラッグ＆ドロップして上書きしてください。\n上書きを完了するため、アプリを終了してください。";
+"update_ready_instruction" = "Finder で PanorStereo を Applications フォルダへドラッグ＆ドロップして上書きしてください。\n上書きを完了するため、アプリを終了してください。";
 "update_btn_quit" = "アプリを終了して更新";
 "update_btn_close" = "後で手動で上書きする";
 "update_error_download" = "ダウンロードに失敗しました";
 "update_check_error_title" = "アップデート確認エラー";
-"update_already_latest" = "お使いの DepthStereo は最新です";
+"update_already_latest" = "お使いの PanorStereo は最新です";
 
 /* About Window & Update */
-"menu_about" = "DepthStereo について";
+"menu_about" = "PanorStereo について";
 "menu_check_for_updates" = "アップデートを確認…";
 
 /* License & Disclaimer */

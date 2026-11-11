@@ -51,6 +51,10 @@ struct DepthVisualizationSectionView: View {
                         .foregroundColor(.secondary)
                     Spacer()
                     Picker("深度エンジン", selection: $settings.depthModelEngine) {
+                        Section(header: Text("360° パノラマ専用基盤モデル (DAP)")) {
+                            Text(DepthAnythingRunner.DepthEngine.dapPanorama.shortLabel)
+                                .tag(DepthAnythingRunner.DepthEngine.dapPanorama.rawValue)
+                        }
                         Section(header: Text("提案A：幾何学・法線重視 (MIT 商用クリーン)")) {
                             Text(DepthAnythingRunner.DepthEngine.moge2ViTB.shortLabel)
                                 .tag(DepthAnythingRunner.DepthEngine.moge2ViTB.rawValue)

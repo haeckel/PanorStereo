@@ -154,7 +154,7 @@ class MenuModel: ObservableObject {
 }
 
 @main
-struct DepthStereoApp: App {
+struct PanorStereoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var menuModel = MenuModel()
     @Environment(\.openWindow) private var openWindow
@@ -165,7 +165,7 @@ struct DepthStereoApp: App {
     }
     
     var body: some Scene {
-        Window("DepthStereo", id: "main") {
+        Window("PanorStereo", id: "main") {
             ContentView()
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 1024, minHeight: 680)
@@ -173,7 +173,7 @@ struct DepthStereoApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1200, height: 800)
 
-        WindowGroup("DepthStereo Help", id: "help") {
+        WindowGroup("PanorStereo Help", id: "help") {
             let locale = Locale.current
             let isJapanese = locale.language.languageCode?.identifier == "ja"
             HelpView(isJapanese: isJapanese)
@@ -182,7 +182,7 @@ struct DepthStereoApp: App {
         .defaultSize(width: 800, height: 600)
         .handlesExternalEvents(matching: [])
 
-        Window("About DepthStereo", id: "about") {
+        Window("About PanorStereo", id: "about") {
             AboutView()
                 .preferredColorScheme(.dark)
         }
@@ -457,7 +457,7 @@ struct DepthStereoApp: App {
                     set: { AppSettings.shared.isSwapped = $0 }
                 ))
                 .keyboardShortcut("x", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || (menuModel.stereoMode != 0 && menuModel.stereoMode != 1 && menuModel.stereoMode != 5))
+                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || (menuModel.stereoMode == 6 || menuModel.stereoMode == 7))
                 
                 Button("menu_cycle_stereo_mode") {
                     let current = AppSettings.shared.stereoMode
@@ -759,15 +759,15 @@ struct AppSettingsView: View {
 
                     // Engine Selection & Status
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("使用可能な深度モデル (提案A: MoGe-2 幾何学・法線 / 提案B: Depth Anything 3 & V2)")
+                        Text("使用可能な深度モデル (360° DAP / 提案A: MoGe-2 幾何学・法線 / 提案B: Depth Anything 3 & V2)")
                             .font(.system(.subheadline, design: .rounded).bold())
 
                         ForEach(DepthAnythingRunner.DepthEngine.allCases) { engine in
                             let installed = DepthAnythingRunner.isModelInstalled(for: engine)
                             let isActive = settings.depthModelEngine == engine.rawValue
                             HStack(spacing: 10) {
-                                Image(systemName: engine == .depthPro ? "apple.logo" : (engine.isMoGeEngine ? "gyroscope" : "cube.transparent"))
-                                    .foregroundColor(engine == .depthPro ? .primary : (engine.isMoGeEngine ? .brightTeal : .blue))
+                                Image(systemName: engine == .dapPanorama ? "globe.americas.fill" : (engine == .depthPro ? "apple.logo" : (engine.isMoGeEngine ? "gyroscope" : "cube.transparent")))
+                                    .foregroundColor(engine == .dapPanorama ? .orange : (engine == .depthPro ? .primary : (engine.isMoGeEngine ? .brightTeal : .blue)))
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
@@ -1074,7 +1074,7 @@ struct AboutView: View {
                             )
                             .frame(width: 112, height: 112)
                             .overlay(
-                                Text("D")
+                                Text("P")
                                     .font(.system(size: 64, weight: .black, design: .rounded))
                                     .foregroundColor(.white)
                             )
@@ -1084,7 +1084,7 @@ struct AboutView: View {
                 // App Title & Subtitle
                 VStack(spacing: 8) {
                     HStack(spacing: 0) {
-                        Text("Depth")
+                        Text("Panor")
                             .font(.system(size: 34, weight: .black, design: .rounded))
                             .foregroundColor(colorScheme == .dark ? .white : .black)
                         Text("Stereo")
@@ -1102,14 +1102,14 @@ struct AboutView: View {
                 
                 // Version Block
                 VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.1"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0.2.1"
+                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.1"
+                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
                     Text("Version \(appVersion) (\(buildNumber))")
                         .font(.system(.body, design: .monospaced))
                         .fontWeight(.bold)
                         .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
                     
-                    Text("Apple Silicon Native | High-Fidelity 2.5D Depth Stereo Engine")
+                    Text("Apple Silicon Native | Panoramic & High-Fidelity 2.5D Stereo Engine")
                         .font(.system(.caption, design: .rounded))
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
@@ -1133,7 +1133,7 @@ struct AboutView: View {
                 Spacer()
                 
                 // Copyright Notice
-                Text("© 2026 DepthStereo Project. All rights reserved.")
+                Text("© 2026 PanorStereo Project. All rights reserved.")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundColor(.secondary.opacity(0.6))
             }

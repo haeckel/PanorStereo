@@ -4,14 +4,13 @@
 set -e
 
 # --- 設定項目 ---
-APP_NAME="DepthStereo"
-VOLUME_NAME="DepthStereo"
-DMG_NAME="DepthStereo.dmg"
-SOURCE_DIR="/Users/okano/Desktop/DepthStereo" # ※次回ここを最新のフォルダパスに書き換える
+APP_NAME="PanorStereo"
+VOLUME_NAME="PanorStereo"
+DMG_NAME="PanorStereo.dmg"
+SOURCE_DIR="/Users/okano/Desktop/PanorStereo" # ※次回ここを最新のフォルダパスに書き換える
 SIGN_IDENTITY="Developer ID Application: IZUMI OKANO (83V7E97Y25)"
 APPLE_ID="okano@p-media.jp"
 TEAM_ID="83V7E97Y25"
-# 先ほど生成した16桁のApp専用パスワード（kjrz-ahyt-gtsj-msxh）をそのまま使えます
 APPLE_PASSWORD="kjrz-ahyt-gtsj-msxh" 
 
 echo "=== 1. 旧DMGの削除と、Finderキャッシュのクリア ==="
@@ -25,8 +24,8 @@ create-dmg \
   --window-pos 200 120 \
   --window-size 800 550 \
   --icon-size 100 \
-  --icon "DepthStereo.app" 250 150 \
-  --hide-extension "DepthStereo.app" \
+  --icon "PanorStereo.app" 250 150 \
+  --hide-extension "PanorStereo.app" \
   --icon "Readme.text" 250 350 \
   --icon "sample" 550 350 \
   --app-drop-link 550 150 \

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo ヘルプ - 公式マニュアル (v0.2.1)</title>
+    <title>PanorStereo ヘルプ - 公式マニュアル (v0.0.1)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
@@ -429,17 +429,17 @@ code {
 
     <header>
         <div class="header-logo">
-            <img src="AppIcon.icns" alt="DepthStereo Icon" class="header-icon" onerror="this.style.display='none'">
+            <img src="AppIcon.icns" alt="PanorStereo Icon" class="header-icon" onerror="this.style.display='none'">
             <div class="header-title">
-                <span class="depth">Depth</span><span class="stereo">Stereo</span>
+                <span class="depth">Panor</span><span class="stereo">Stereo</span>
             </div>
         </div>
         <div>
-            <span class="version-pill">Version 0.2.1 (Official Release)</span>
+            <span class="version-pill">Version 0.0.1 (Official Release)</span>
         </div>
         <p class="header-subtitle">
-            1枚の2D写真から、先端AI深度モデルが高精度な奥行きを瞬時に解析。<br>
-            無劣化2.5D立体視・スイング視差・Apple Vision Pro 空間ビデオを創り出す専用スタジオ。
+            単眼360°全天球パノラマ写真から、先端AI深度モデルが高精度な全方位奥行きを瞬時に解析。<br>
+            Gururin方式全天球ビューアー・ODS立体視・Apple Vision Pro 空間ビデオを創り出す専用スタジオ。
         </p>
     </header>
 
@@ -453,7 +453,7 @@ code {
                 <li><a href="#viewer">4. ビューアーと立体視方式</a></li>
                 <li><a href="#keyframes">5. カメラワークとアニメーション</a></li>
                 <li><a href="#export">6. 動画・空間ビデオ・画像書出</a></li>
-                <li><a href="#project">7. プロジェクト管理 (.dstereo)</a></li>
+                <li><a href="#project">7. プロジェクト管理 (.pstereo / .dstereo)</a></li>
                 <li><a href="#shortcuts">8. ショートカットキー一覧</a></li>
                 <li><a href="#license">9. サードパーティ・ライセンス</a></li>
             </ul>
@@ -464,30 +464,30 @@ code {
             <!-- 1. イントロダクション -->
             <section id="intro">
                 <h2>1. イントロダクション</h2>
-                <p><strong>DepthStereo</strong> は、お手持ちの2D静止画（JPEG、PNG、HEIC、TIFF、WebP等）から、最先端のディープラーニング深度推定モデルと Apple Silicon Native Metal レンダリング技術を活用し、<strong>元画像の解像度とディテールを100%無劣化で保ったまま高品質な立体視コンテンツ・空間ビデオ（MV-HEVC）を制作する</strong> macOS 専用アプリケーションです。</p>
+                <p><strong>PanorStereo</strong> は、お手持ちの単眼 360° 全天球パノラマ写真（RICOH THETA、Insta360、GoPro MAX 等の 2:1 正距円筒図法）から、最先端の全方位ディープラーニング深度推定モデル（DAP）と Apple Silicon Native Metal レンダリング技術を活用し、<strong>元パノラマ画像の解像度とディテールを100%無劣化で保ったまま高品質な全方位立体視コンテンツ（ODS）・空間ビデオを制作する</strong> macOS 専用アプリケーションです。</p>
 
                 <div class="highlight-box">
-                    <strong>■ 従来の3DGS（ガウシアンスプラッティング）との違い：なぜ「無劣化2.5D」なのか？</strong>
-                    <p>従来の3DGS生成では、ニューラルネットワークが色と形状を再サンプリングするため、元画像が4Kや8Kの美麗な写真であっても輪郭がボケたり微細なトゲ・アーティファクトが発生していました。<br>
-                    <strong>DepthStereo</strong> では、元写真のオリジナルテクスチャをそのままGPUメモリへロードし、ピクセル単位の精密深度マップ（Depth Map）に基づく変形メッシュによって3D視差を形成します。そのため、<strong>文字の輪郭、人物の瞳、髪の毛1本に至るまで、完全にくっきりとしたオリジナル画質のまま立体視を鑑賞・書き出し</strong> できます。</p>
+                    <strong>■ 360° パノラマ専用の全方位深度・立体視パイプライン</strong>
+                    <p>平面画像と異なり、360° 全方位パノラマでは真横を向いた際に視差が消失しないよう、視線円の接線方向から光線を射出する ODS（Omni-directional Stereo）幾何学と境界シームレス補間が不可欠です。<br>
+                    <strong>PanorStereo</strong> では、パノラマ専用のAI基盤モデル「DAP（Depth Any Panoramas 360°）」を搭載し、全天球画像全体を一括推論。さらに Gururin 方式のインタラクティブ全天球ビューアーによって、直感的な視点操作と没入型プレビューを実現しています。</p>
                 </div>
 
                 <div class="grid-cards">
                     <div class="feature-card">
-                        <h4>🧠 デュアルAI深度エンジン</h4>
-                        <p>用途に合わせて、世界最高水準の「Apple Depth Pro (最大1536px超高精細)」と、高速で堅牢な「Depth Anything V2」をワンクリックで切り替えて推論可能です。</p>
+                        <h4>🧠 360° DAP 全方位AI深度エンジン</h4>
+                        <p>Insta360 Research Team の最新基盤モデル DAP（1536×768 メトリック深度）を統合。全天球画像を一括推論し、水面反射や強い太陽光を自動補正します。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Apple Silicon Native Metal</h4>
-                        <p>MetalKitとカスタムMetalシェーダーにより、1536pxの超高密度グリッドメッシュをリアルタイムに60fps+で高速レンダリングします。</p>
+                        <h4>🌐 Gururin 方式 360° 全天球ビューアー</h4>
+                        <p>マウスドラッグで全方位（360°×180°）を自由に見渡せる球面ビューアー。FOVスライダー、数値入力、視点リセットを完備。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🥽 Apple Vision Pro 空間ビデオ</h4>
-                        <p>Appleの公式規格「MV-HEVC（マルチビューHEVC）」にネイティブ対応。作成したカメラワークやスイング立体動画をVision Proで直接立体体験できます。</p>
+                        <h4>⚡️ Apple Silicon Native Metal ODS</h4>
+                        <p>±180°の継ぎ目を滑らかに補間するシームレス球面メッシュと、全方位で自然な立体視を提供するODS幾何パイプライン。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📁 新拡張子 .dstereo</h4>
-                        <p>すべての視差パラメータ、深度設定、タイムラインキーフレームを独自形式 <code>.dstereo</code> に一元保存。FinderでのカスタムアイコンとQuick Lookにも対応しています。</p>
+                        <h4>📁 新拡張子 .pstereo</h4>
+                        <p>全天球パノラマ深度マップ、視点、立体視設定を独自形式 <code>.pstereo</code> に保存。FinderでのQuick Lookサムネイル表示に対応。</p>
                     </div>
                 </div>
             </section>
@@ -495,12 +495,12 @@ code {
             <!-- 2. セットアップとモデル準備 -->
             <section id="setup">
                 <h2>2. セットアップとモデル準備</h2>
-                <p>配布ディスクイメージ <code>DepthStereo.dmg</code> を開き、中の <code>DepthStereo.app</code> を「アプリケーション」フォルダにドラッグ＆ドロップしてください。Apple公証（Notarization）を取得済みのため、ダブルクリックですぐに安全に起動します。</p>
+                <p>配布ディスクイメージ <code>PanorStereo.dmg</code> を開き、中の <code>PanorStereo.app</code> を「アプリケーション」フォルダにドラッグ＆ドロップしてください。Apple公証（Notarization）を取得済みのため、ダブルクリックですぐに安全に起動します。</p>
 
                 <h3>AIモデルの運用方針（BYOM & 100%自動メモリ解放）</h3>
-                <p>DepthStereo では、ユーザーのストレージとメモリを尊重した安全な設計を採用しています：</p>
+                <p>PanorStereo では、ユーザーのストレージとメモリを尊重した安全な設計を採用しています：</p>
                 <ul class="feature-list">
-                    <li><strong>保存場所の一元化</strong>: すべてのAIモデル（Apple Depth Pro、Depth Anything V2、LaMa、DDColor）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。旧バージョンでダウンロード済みのモデルファイルが存在する場合は自動検出され、再ダウンロード不要でそのままご利用いただけます。</li>
+                    <li><strong>保存場所の一元化</strong>: すべてのAIモデル（DAP 360°、Apple Depth Pro、MoGe-2、Depth Anything 3 / V2 等）は <code>~/Library/Application Support/DepthStereo/Models/</code> に保存されます。兄弟アプリ DepthStereo と共通のディレクトリを利用するため、すでにダウンロード済みのモデルは再ダウンロード不要でそのまま共有利用いただけます。</li>
                     <li><strong>完全ユーザー主導ダウンロード</strong>: アプリが勝手にバックグラウンドで大容量通信を行うことはありません。モデルが必要になった際、画面上に実サイズと保存先を明示した上でワンクリックでダウンロードが行われます。</li>
                     <li><strong>100% メモリ自動解放</strong>: AI推論（深度推定）は独立した最適化サブプロセスまたは即時解放パイプラインで実行され、推定が完了した瞬間に使用したVRAM/RAMはOSへ即座に完全返却されます。アプリの通常動作中にGPUメモリを圧迫し続けることは一切ありません。</li>
                 </ul>
@@ -509,21 +509,26 @@ code {
             <!-- 3. 写真読込とAI深度推定 -->
             <section id="import-depth">
                 <h2>3. 写真の読み込みとAI深度推定</h2>
-                <p>DepthStereo の操作は極めてシンプルです。ウインドウの中央に写真ファイルをドラッグ＆ドロップするだけで、自動的に深度推定が開始され、数秒で立体空間が立ち上がります。</p>
+                <p>PanorStereo の操作は極めてシンプルです。ウインドウの中央に全天球パノラマ写真ファイルをドラッグ＆ドロップするだけで、自動的にアスペクト比が判定され、深度推定と全方位立体空間の生成が瞬時に開始されます。</p>
 
                 <h3>3.1 対応画像フォーマット</h3>
                 <p>以下のフォーマットの読み込みに対応しています（アルファチャンネル付き透過画像やHDR写真、広色域P3写真もそのまま扱えます）：</p>
                 <ul class="feature-list">
-                    <li><code>.jpg</code> / <code>.jpeg</code>（一般的な写真）</li>
+                    <li><code>.jpg</code> / <code>.jpeg</code>（RICOH THETA、Insta360、一般的なパノラマ写真）</li>
                     <li><code>.png</code>（高画質グラフィックス・透過画像）</li>
-                    <li><code>.heic</code> / <code>.heif</code>（iPhone等の撮影写真）</li>
+                    <li><code>.heic</code> / <code>.heif</code>（iPhone等の撮影写真・空間写真）</li>
                     <li><code>.tiff</code> / <code>.tif</code>（印刷用・非圧縮写真）</li>
                     <li><code>.webp</code>（Web高効率画像）</li>
-                    <li><code>.dstereo</code>（DepthStereo プロジェクトファイル）</li>
+                    <li><code>.pstereo</code> / <code>.dstereo</code>（PanorStereo プロジェクトファイル）</li>
                 </ul>
 
-                <h3>3.2 深度モデルエンジンの特徴と選び方 (6系統の統合エンジン)</h3>
+                <h3>3.2 深度モデルエンジンの特徴と選び方 (7系統の統合エンジン)</h3>
                 <div class="grid-cards">
+                    <div class="feature-card">
+                        <h4>🌐 DAP Panorama 360° (1536x768)</h4>
+                        <p><strong>【360° 全天球パノラマ写真に最適・デフォルト推奨】</strong><br>
+                        Insta360 Research Team による全方位メトリック深度推定モデル（CC BY-NC 4.0）。1536×768 の高解像度で全天球を一括推論し、水面反射や強い太陽光を自動補正した滑らかで豊かな深度階調を復元します。</p>
+                    </div>
                     <div class="feature-card">
                         <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
                         <p><strong>【建築・室内・物撮り・シャープな幾何学復元に最適】</strong><br>
@@ -601,7 +606,7 @@ code {
             <!-- 5. アニメーション制作とキーフレーム -->
             <section id="keyframes">
                 <h2>5. アニメーション制作とキーフレーム (Keyframes)</h2>
-                <p>DepthStereo では、タイムライン上にカメラ位置や視差パラメータを記録し、まるで実写映画のようなドラマチックなカメラワーク動画を直感的に制作できます。</p>
+                <p>PanorStereo では、タイムライン上にカメラ位置や視差パラメータを記録し、まるで実写映画のようなドラマチックなカメラワーク動画を直感的に制作できます。</p>
 
                 <h3>5.1 キーフレーム・ワークフロー</h3>
                 <ul class="feature-list">
@@ -649,12 +654,12 @@ code {
                 </ul>
             </section>
 
-            <!-- 7. プロジェクト管理 (.dstereo) -->
+            <!-- 7. プロジェクト管理 (.pstereo / .dstereo) -->
             <section id="project">
-                <h2>7. プロジェクト管理と設定 (.dstereo)</h2>
-                <p>DepthStereo では、制作中の作品を新プロジェクト形式 <strong><code>.dstereo</code></strong> として保存できます。</p>
+                <h2>7. プロジェクト管理と設定 (.pstereo / .dstereo)</h2>
+                <p>PanorStereo では、制作中の作品を新プロジェクト形式 <strong><code>.pstereo</code></strong>（および従来の <code>.dstereo</code>）として保存できます。</p>
 
-                <h3>7.1 .dstereo プロジェクトの特徴</h3>
+                <h3>7.1 .pstereo プロジェクトの特徴</h3>
                 <ul class="feature-list">
                     <li><strong>完全な非破壊編集:</strong> 元画像へのパス、推定された深度パラメータ、タイムラインの全キーフレーム、カメラ座標、表示設定が軽量なJSON構造で安全に保存されます。</li>
                     <li><strong>Finder サムネイル & Quick Look:</strong> プロジェクト保存時、第1キーフレームのプレビュー画像に専用の立体視バッジを付与したサムネイルが自動生成され、macOSのFinder上でひと目で作品内容を確認できます。</li>
@@ -720,8 +725,9 @@ code {
             <!-- 9. サードパーティ・ライセンス -->
             <section id="license">
                 <h2>9. サードパーティ・ライセンス通知</h2>
-                <p>DepthStereo では、以下の優れたオープンソース技術および研究成果を活用しています：</p>
+                <p>PanorStereo では、以下の優れたオープンソース技術および研究成果を活用しています：</p>
                 <ul class="feature-list">
+                    <li><strong>DAP (Depth Any Panoramas):</strong> Insta360 Research Team (CC BY-NC 4.0) - 全方位360°メトリック深度推定基盤モデル</li>
                     <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - 高解像度深度推定基盤モデル</li>
                     <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - 幾何学・法線重視の超高精度単眼形状復元モデル (Ruicheng/moge-2)</li>
                     <li><strong>Depth Anything 3:</strong> ByteDance Seed (Apache License 2.0) - 最新世代単眼深度基盤モデル (DA3Mono-Large)</li>
@@ -731,7 +737,7 @@ code {
                     <li><strong>MetalKit & Apple Metal Framework:</strong> Apple Inc. - ハードウェアアクセラレーテッド 3D グラフィックスAPI</li>
                 </ul>
                 <p style="margin-top: 20px; font-size: 0.95rem; color: var(--text-muted);">
-                    © 2026 DepthStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
+                    © 2026 PanorStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
                 </p>
             </section>
 

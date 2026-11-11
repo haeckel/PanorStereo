@@ -1,5 +1,5 @@
 /* Settings */
-"settings_title" = "DepthStereo Settings";
+"settings_title" = "PanorStereo Settings";
 "untitled_project" = "Untitled";
 "model_path" = "Model Path";
 "not_selected" = "Not Selected";
@@ -15,7 +15,7 @@
 /* Viewer Controls */
 "viewer_controls" = "Global Display Settings";
 "viewer_type" = "Viewer type";
-"viewer_sharp" = "DepthStereo";
+"viewer_sharp" = "PanorStereo";
 "aspect_ratio" = "Aspect Ratio";
 "viewer_general" = "General";
 "stereo_mode" = "Display Mode";
@@ -241,7 +241,7 @@
 "menu_toggle_preview" = "Play / Stop";
 "menu_preview_selected" = "Play Selected";
 "menu_stop_preview" = "Stop";
-"menu_help" = "DepthStereo Help";
+"menu_help" = "PanorStereo Help";
 "menu_online_manual" = "Online Manual...";
 "menu_playback" = "Playback";
 "menu_navigation" = "Navigation";
@@ -420,7 +420,7 @@
 
 /* Interactive Tutorial Popovers */
 "tutorial_step1_title" = "Import Photo";
-"tutorial_step1_detail" = "DepthStereo lets you import standard 2D photos (JPEG, PNG, HEIC, TIFF, WebP, etc.) to immediately create stereoscopic 3D scenes.\n\n[How to Operate]\n1. Simply drag and drop an image file directly into this window.\n2. Or click the button below to choose an image.";
+"tutorial_step1_detail" = "PanorStereo lets you import standard 2D photos (JPEG, PNG, HEIC, TIFF, WebP, etc.) to immediately create stereoscopic 3D scenes.\n\n[How to Operate]\n1. Simply drag and drop an image file directly into this window.\n2. Or click the button below to choose an image.";
 "tutorial_step1_action" = "Open Image File...";
 
 "tutorial_step2_title" = "AI Depth Map";
@@ -464,15 +464,15 @@
 "update_opening_installer" = "Opening installer...";
 "update_cancel" = "Cancel";
 "update_ready_title" = "Installer Opened";
-"update_ready_instruction" = "Drag and drop DepthStereo into the Applications folder in Finder to replace it.\nPlease quit the app to complete the update.";
+"update_ready_instruction" = "Drag and drop PanorStereo into the Applications folder in Finder to replace it.\nPlease quit the app to complete the update.";
 "update_btn_quit" = "Quit App to Install";
 "update_btn_close" = "Install Later";
 "update_error_download" = "Download failed";
 "update_check_error_title" = "Update Check Error";
-"update_already_latest" = "DepthStereo is up to date";
+"update_already_latest" = "PanorStereo is up to date";
 
 /* About Window & Update */
-"menu_about" = "About DepthStereo";
+"menu_about" = "About PanorStereo";
 "menu_check_for_updates" = "Check for Updates…";
 
 /* License & Disclaimer */

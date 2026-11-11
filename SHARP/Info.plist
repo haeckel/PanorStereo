@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>DepthStereo</string>
+	<string>PanorStereo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconFile</key>
@@ -15,13 +15,13 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>DepthStereo</string>
+	<string>PanorStereo</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.1</string>
+	<string>0.0.1</string>
 	<key>CFBundleVersion</key>
-	<string>0.2.1</string>
+	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHighResolutionCapable</key>
@@ -30,7 +30,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>DepthStereo Project</string>
+			<string>PanorStereo Project</string>
 			<key>CFBundleTypeIconFile</key>
 			<string>AppIcon</string>
 			<key>CFBundleTypeRole</key>
@@ -39,6 +39,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>com.okano.panorstereo.project</string>
 				<string>com.okano.depthstereo.project</string>
 			</array>
 		</dict>
@@ -52,14 +53,36 @@
 				<string>public.content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>DepthStereo Project</string>
+			<string>PanorStereo Project</string>
 			<key>UTTypeIcons</key>
 			<dict>
 				<key>UTTypeIconBadgeName</key>
 				<string>AppIcon</string>
 				<key>UTTypeIconText</key>
-				<string>STEREO</string>
+				<string>PANOR</string>
 			</dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.okano.panorstereo.project</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>pstereo</string>
+					<string>dstereo</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>DepthStereo Project</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.okano.depthstereo.project</string>
 			<key>UTTypeTagSpecification</key>

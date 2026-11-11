@@ -147,7 +147,7 @@ private class CustomScrollableMTKView: MTKView {
             return []
         }
         let ext = first.pathExtension.lowercased()
-        if ext == "ply" || ext == "dstereo" || ext == "splatstereo" || MetalSceneRenderer.isImageFile(first) {
+        if ext == "ply" || ext == "pstereo" || ext == "dstereo" || ext == "splatstereo" || MetalSceneRenderer.isImageFile(first) {
             return .copy
         }
         return []
@@ -1736,6 +1736,18 @@ struct MetalSceneView: NSViewRepresentable {
 
         // DepthStereo 2.5D parameters
         renderer.aspectFillMode = (aspectFillMode != 0)
+        let panoMode = AppSettings.shared.panoramaViewMode
+        let isPano: Bool
+        if panoMode == 1 {
+            isPano = true
+        } else if panoMode == 2 {
+            isPano = false
+        } else {
+            let imgAspect = renderer.depthMeshRenderer?.imageAspectRatio ?? 1.0
+            isPano = (imgAspect >= 1.7 && imgAspect <= 2.3)
+        }
+        let effFov = Float(isPano ? AppSettings.shared.panoramaFov : fov)
+
         renderer.depthParameters = DepthMeshRenderer.DepthParameters(
             gamma: Float(depthGamma),
             contrast: Float(depthContrast),
@@ -1745,7 +1757,9 @@ struct MetalSceneView: NSViewRepresentable {
             edgeProtectionMode: edgeProtectionMode,
             visualizationMode: depthVisualizationMode,
             edgeSoftness: Float(edgeSoftness),
-            aspectFillMode: (aspectFillMode != 0)
+            aspectFillMode: (aspectFillMode != 0),
+            isPanoramaMode: isPano,
+            fovDegrees: effFov
         )
 
         // Animation state

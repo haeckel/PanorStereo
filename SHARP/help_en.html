@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DepthStereo Help - Official Manual (v0.2.1)</title>
+    <title>PanorStereo Help - Official Manual (v0.0.1)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
 
@@ -418,22 +418,22 @@ code {
 <body>
 
     <div class="mac-banner">
-        DEPTHSTEREO <span>•</span> NATIVE 2.5D STEREOSCOPIC & SPATIAL VIDEO STUDIO <span>•</span> MACOS 14+ APPLE SILICON
+        PANORSTEREO <span>•</span> NATIVE 360° EQUIDIRECTANGULAR STEREOSCOPIC STUDIO <span>•</span> MACOS 14+ APPLE SILICON
     </div>
 
     <header>
         <div class="header-logo">
-            <img src="AppIcon.icns" alt="DepthStereo Icon" class="header-icon" onerror="this.style.display='none'">
+            <img src="AppIcon.icns" alt="PanorStereo Icon" class="header-icon" onerror="this.style.display='none'">
             <div class="header-title">
-                <span class="depth">Depth</span><span class="stereo">Stereo</span>
+                <span class="depth">Panor</span><span class="stereo">Stereo</span>
             </div>
         </div>
         <div>
-            <span class="version-pill">Version 0.2.1 (Official Release)</span>
+            <span class="version-pill">Version 0.0.1 (Official Release)</span>
         </div>
         <p class="header-subtitle">
-            Instantly turn single 2D photos into high-fidelity stereoscopic 3D scenes using AI depth models.<br>
-            Pristine 2.5D mesh rendering, Wigglegram swing, and Apple Vision Pro Spatial Video creation studio.
+            Instantly transform 360° Equirectangular panoramic photos into immersive stereoscopic 3D scenes using AI.<br>
+            Gururin spherical viewport, ODS stereoscopic synthesis, and Apple Vision Pro Spatial Video creation studio.
         </p>
     </header>
 
@@ -447,7 +447,7 @@ code {
                 <li><a href="#viewer">4. Viewer & Stereo Modes</a></li>
                 <li><a href="#keyframes">5. Camera Motion & Keyframes</a></li>
                 <li><a href="#export">6. Video, Spatial Video & Export</a></li>
-                <li><a href="#project">7. Project Management (.dstereo)</a></li>
+                <li><a href="#project">7. Project Management (.pstereo / .dstereo)</a></li>
                 <li><a href="#shortcuts">8. Keyboard Shortcuts</a></li>
                 <li><a href="#license">9. Third-Party Licenses</a></li>
             </ul>
@@ -458,30 +458,30 @@ code {
             <!-- 1. Introduction -->
             <section id="intro">
                 <h2>1. Introduction</h2>
-                <p><strong>DepthStereo</strong> is a professional macOS application designed to transform standard 2D still images (JPEG, PNG, HEIC, TIFF, WebP, etc.) into high-fidelity stereoscopic 3D and immersive Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.</p>
+                <p><strong>PanorStereo</strong> is a specialized macOS creative studio application designed to transform monocular 360° Equirectangular (ERP) panorama photos into pristine, high-fidelity stereoscopic 3D and immersive VR media using state-of-the-art panoramic AI depth estimation and Apple Silicon native Metal rendering.</p>
 
                 <div class="highlight-box">
-                    <strong>■ Why Pristine 2.5D? (The Advantage Over Conventional 3DGS)</strong>
-                    <p>Conventional 3D Gaussian Splatting (3DGS) resamples colors and shapes through neural networks, which frequently causes blurred edges, noisy artifacts, and silhouette spikiness.<br>
-                    <strong>DepthStereo</strong> loads your original high-resolution photo directly into GPU memory without any resampling or quality degradation, then dynamically deforms a high-density 2.5D surface mesh based on pixel-accurate AI depth maps. Every detail—from facial pores and iris reflections to fine hair strands and text—remains 100% crisp and uncompromised.</p>
+                    <strong>■ Dedicated 360° Panoramic Depth & Stereoscopic Pipeline</strong>
+                    <p>Unlike planar photos, omnidirectional 360° panoramas require Omni-directional Stereo (ODS) raytracing tangential to the viewing circle so parallax does not collapse when turning sideways.<br>
+                    <strong>PanorStereo</strong> integrates the dedicated panoramic foundation model DAP (Depth Any Panoramas 360°), estimating the entire spherical scene in a single forward pass, accompanied by a Gururin-style spherical viewport for seamless, distortion-free interactive exploration.</p>
                 </div>
 
                 <div class="grid-cards">
                     <div class="feature-card">
-                        <h4>🧠 Dual AI Depth Engines</h4>
-                        <p>Switch between the world's leading Apple Depth Pro (ultra-high resolution 1536px) and the fast, lightweight Depth Anything V2 with a single click.</p>
+                        <h4>🧠 360° DAP Omnidirectional AI Engine</h4>
+                        <p>Insta360 Research Team's DAP (1536×768 metric depth) foundation model estimates the entire sphere in one pass with automatic glare outlier clamping.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Apple Silicon Native Metal</h4>
-                        <p>Hardware-accelerated MetalKit and custom compute shaders render up to 1536px dense grid meshes at a smooth 60fps+.</p>
+                        <h4>🌐 Gururin Spherical Interactive Viewer</h4>
+                        <p>Explore 360° by 180° by dragging your mouse. Features interactive FOV slider, numeric input, and instant Viewport Reset.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🥽 Apple Vision Pro Spatial Video</h4>
-                        <p>Native encoding for Apple's official MV-HEVC stereoscopic format. Relive your favorite photos with authentic spatial depth on Vision Pro.</p>
+                        <h4>⚡️ Apple Silicon Native Metal ODS</h4>
+                        <p>Hardware-accelerated compute shaders ensure seamless meridian boundary wrapping at ±180° and full-resolution stereoscopic rendering.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📁 Unified .dstereo Format</h4>
-                        <p>All camera keyframes, depth calibrations, and parallax settings are saved into a clean <code>.dstereo</code> file with custom Finder thumbnails and Quick Look.</p>
+                        <h4>📁 Dedicated .pstereo Format</h4>
+                        <p>Non-destructively saves panoramic depth, camera orientation, and stereo calibration with Quick Look and Finder thumbnail previews.</p>
                     </div>
                 </div>
             </section>
@@ -489,12 +489,12 @@ code {
             <!-- 2. Setup & Model Management -->
             <section id="setup">
                 <h2>2. Setup & Model Management</h2>
-                <p>Open the distributed <code>DepthStereo.dmg</code> and drag <code>DepthStereo.app</code> into your Applications folder. DepthStereo is notarized by Apple and launches securely with a double-click.</p>
+                <p>Open the distributed <code>PanorStereo.dmg</code> and drag <code>PanorStereo.app</code> into your Applications folder. PanorStereo is notarized by Apple and launches securely with a double-click.</p>
 
                 <h3>Model Policy (BYOM & Zero Resident Memory)</h3>
-                <p>DepthStereo respects your storage and hardware resources:</p>
+                <p>PanorStereo respects your storage and hardware resources:</p>
                 <ul class="feature-list">
-                    <li><strong>Unified Storage Location</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Models previously downloaded in older versions are automatically detected and reused without redundant downloads.</li>
+                    <li><strong>Unified Storage Location</strong>: All AI models (DAP 360°, Apple Depth Pro, MoGe-2, Depth Anything 3 / V2) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Shared directly with DepthStereo to avoid redundant downloads.</li>
                     <li><strong>Strict On-Demand Download</strong>: No unexpected background downloads occur. Models are fetched only when you explicitly trigger them, with clear indicators of file size and destination path.</li>
                     <li><strong>100% Automatic Memory Reclamation</strong>: Inference runs in an isolated process or instant-release pipeline. The moment depth estimation finishes, all allocated VRAM and RAM are completely returned to macOS. The app stays ultra-lean (~300–400 MB) during regular editing.</li>
                 </ul>
@@ -503,20 +503,25 @@ code {
             <!-- 3. Photo Import & Depth AI -->
             <section id="import-depth">
                 <h2>3. Photo Import & Depth AI</h2>
-                <p>Simply drag and drop any image into the main window. DepthStereo automatically analyzes the image and generates a 2.5D stereoscopic space within seconds.</p>
+                <p>Simply drag and drop any 360° panorama photo into the main window. PanorStereo automatically recognizes equirectangular aspects and generates an omnidirectional 3D space within seconds.</p>
 
                 <h3>3.1 Supported File Formats</h3>
                 <ul class="feature-list">
-                    <li><code>.jpg</code> / <code>.jpeg</code> (Standard photographs)</li>
+                    <li><code>.jpg</code> / <code>.jpeg</code> (RICOH THETA, Insta360, GoPro MAX, standard panoramas)</li>
                     <li><code>.png</code> (High-resolution imagery & transparency)</li>
                     <li><code>.heic</code> / <code>.heif</code> (iPhone / Apple camera photos)</li>
                     <li><code>.tiff</code> / <code>.tif</code> (Uncompressed high-end scans)</li>
                     <li><code>.webp</code> (Efficient web image format)</li>
-                    <li><code>.dstereo</code> (DepthStereo project format)</li>
+                    <li><code>.pstereo</code> / <code>.dstereo</code> (PanorStereo project format)</li>
                 </ul>
 
-                <h3>3.2 Depth Model Engines & Selection (6 Unified Engines)</h3>
+                <h3>3.2 Depth Model Engines & Selection (7 Unified Engines)</h3>
                 <div class="grid-cards">
+                    <div class="feature-card">
+                        <h4>🌐 DAP Panorama 360° (1536x768)</h4>
+                        <p><strong>[Best for 360° Panoramas • Default Recommended]</strong><br>
+                        Insta360 Research Team's omnidirectional metric depth model (CC BY-NC 4.0). High-resolution 1536×768 single-pass inference across the full sphere with automatic dynamic range leveling across water reflections and solar flares.</p>
+                    </div>
                     <div class="feature-card">
                         <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
                         <p><strong>[Best for Architecture, Indoors, Clean Geometry & Objects]</strong><br>
@@ -641,12 +646,12 @@ code {
                 </ul>
             </section>
 
-            <!-- 7. Project Management (.dstereo) -->
+            <!-- 7. Project Management (.pstereo / .dstereo) -->
             <section id="project">
-                <h2>7. Project Management (.dstereo)</h2>
-                <p>Save and organize your projects in the native <strong><code>.dstereo</code></strong> format.</p>
+                <h2>7. Project Management (.pstereo / .dstereo)</h2>
+                <p>Save and organize your projects in the native <strong><code>.pstereo</code></strong> (or legacy <code>.dstereo</code>) format.</p>
 
-                <h3>7.1 .dstereo Features</h3>
+                <h3>7.1 .pstereo Features</h3>
                 <ul class="feature-list">
                     <li><strong>Non-Destructive JSON:</strong> Stores source references, depth parameters, camera coordinates, and all keyframe timelines in a clean, lightweight file.</li>
                     <li><strong>Custom Finder Thumbnails & Quick Look:</strong> Projects feature an embedded stereo badge thumbnail of your first keyframe in macOS Finder.</li>
@@ -712,8 +717,9 @@ code {
             <!-- 9. Third-Party Licenses -->
             <section id="license">
                 <h2>9. Third-Party Licenses</h2>
-                <p>DepthStereo incorporates and builds upon outstanding open-source research and technologies:</p>
+                <p>PanorStereo incorporates and builds upon outstanding open-source research and technologies:</p>
                 <ul class="feature-list">
+                    <li><strong>DAP (Depth Any Panoramas):</strong> Insta360 Research Team (CC BY-NC 4.0) - Foundation model for 360° omnidirectional metric depth estimation.</li>
                     <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - Foundation model for zero-shot metric depth estimation.</li>
                     <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - Geometry- and surface-normal-focused monocular 3D representation model (Ruicheng/moge-2).</li>
                     <li><strong>Depth Anything 3:</strong> ByteDance Seed (Apache License 2.0) - Next-generation foundation monocular depth estimation model (DA3Mono-Large).</li>
@@ -723,7 +729,7 @@ code {
                     <li><strong>MetalKit & Metal Framework:</strong> Apple Inc. - Hardware-accelerated 3D graphics rendering.</li>
                 </ul>
                 <p style="margin-top: 20px; font-size: 0.95rem; color: var(--text-muted);">
-                    © 2026 DepthStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
+                    © 2026 PanorStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
                 </p>
             </section>
 

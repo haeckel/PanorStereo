@@ -1,71 +1,86 @@
-# DepthStereo 🌌
+# PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.2.1-brightgreen.svg)](https://depthstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.0.1-orange.svg)](https://panorstereo.p-media.jp/)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
-[![Technology](https://img.shields.io/badge/tech-2.5D%20Depth%20Mesh%20%7C%202--Layer%20LDI%20%7C%20MoGe--2%20%7C%20DA3%20%7C%20Apple%20Depth%20Pro-blue.svg)](https://depthstereo.p-media.jp/)
+[![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Metal%20ODS%20%7C%20Gururin%20Viewer-brightgreen.svg)](https://panorstereo.p-media.jp/)
 
-**DepthStereo** is a professional macOS application for transforming standard 2D photographs into pristine, high-fidelity stereoscopic 3D and Apple Vision Pro Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.
+**PanorStereo** is a specialized macOS creative studio application designed to transform monocular 360° Equirectangular (ERP) panorama photos into pristine, high-fidelity stereoscopic 3D and immersive VR media using state-of-the-art panoramic AI depth estimation and Apple Silicon native Metal rendering.
 
-Unlike traditional 3D Gaussian Splatting (3DGS) workflows that resample and degrade source textures, **DepthStereo keeps your original high-resolution photo 100% crisp and uncompromised**, dynamically driving an ultra-dense 2.5D surface mesh via pixel-accurate AI depth maps.
+Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStereo preserves 100% of your ultra-high-resolution 360° panorama image quality** without degradation or resampling blur, driving interactive spherical projection and Omni-directional Stereo (ODS) synthesis with pixel-accurate metric depth maps.
 
 ---
 
 ## 🚀 Key Features
 
-### 🧠 6 Unified AI Depth Estimation Engines
-- **MoGe-2 (ViT-B 504px & ViT-L 1104px)**: Microsoft Research's geometry- and surface-normal-focused engine (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective distortion.
-- **Depth Anything 3 Mono-Large**: ByteDance's cutting-edge foundation model for rich semantic depth representation.
-- **Depth Anything V2 (Large & Small)**: Lightweight, robust, and lightning-fast monocular depth estimation optimized for Apple Silicon Neural Engine.
-- **Apple Depth Pro**: Resolves fine details, hair strands, and absolute metric depth up to 1536×1536 resolution with zero-shot generalization.
-- **Automated Core ML Downloader & Zero Resident Memory**: AI models reside in `~/Library/Application Support/DepthStereo/Models/` and are downloaded on-demand from Hugging Face. Memory is automatically returned to macOS (100% reclamation) immediately after inference.
+### 🌐 360° Equirectangular Panoramic Pipeline
+- **Native Equirectangular (2:1) Ingestion**: Directly loads panoramic photos from RICOH THETA, Insta360, GoPro MAX, DSLR pano-heads, and AI-generated equirectangular imagery (JPEG, PNG, HEIC, TIFF, WebP).
+- **Seamless Boundary Wrapping**: Eliminates seam discontinuities at the ±180° meridian, ensuring a perfectly continuous 360° view with zero visual tearing.
+- **Instant Projection Switching**: Toggle between **🌐 360° Spherical Projection**, **🗺️ Equirectangular Flat Map**, or **Automatic Aspect Detection**.
 
-### ⚡️ Apple Silicon Native Metal Engine & Real-time Depth View
-- **Real-time Z-Depth Visualization Mode**: Directly preview AI-estimated depth maps with native Metal shaders in the main viewport (press `S` to cycle).
-- **True 2-Layer LDI Pipeline with Sub-Pixel Feathering**: Automatically separates foreground RGBA with alpha matting and reconstructs clean-plate background textures via multi-scale Push-Pull Inpainting, featuring sub-pixel boundary smoothing.
-- **Reprojection Consistency Occlusion Shield**: Mathematically verifies forward-backward projection consistency in Metal shaders to eliminate occlusion edge tearing and ghosting.
-- **Aspect Ratio Preservation (Original / Fit / Fill)**: Window resizing and aspect changes never deform image geometry.
-- **Ergonomic Stereoscopic Safety Limiter**: 2.5D DIBR & Percival zone of comfort compliance, disparity telemetry meter, and dynamic floating window (DFW) with precision numeric inputs.
+### 🧠 DAP (Depth Any Panoramas) AI Engine
+- **Full-Sphere Single-Pass Inference**: Powered by Insta360 Research Team's foundation model **DAP** (1536×768 resolution), estimating absolute metric depth for the entire panoramic sphere in a single forward pass without tile seams or Poisson blending artifacts.
+- **Neural Engine (ANE) Native**: Fully accelerated on Apple Silicon Neural Engine (M1/M2/M3/M4) via Core ML with fast inference and zero resident memory footprint.
+- **Robust Percentile Outlier Suppression**: Automatic dynamic range equalization removes extreme glare anomalies from water reflections and direct sunlight while preserving continuous depth gradations from foreground objects to distant skies.
+- **Unified Multi-Engine Architecture**: Supports fallback to Apple Depth Pro (1536px), MoGe-2 (ViT-B & ViT-L), and Depth Anything 3 / V2 for planar or ultra-wide inputs.
 
-### 🥽 Stereoscopic, RGB+D & Spatial Video Export
-- **16-bit Lossless Depth & RGB+D Export**: Export raw 16-bit grayscale depth maps (`⌥ ⌘ D`), side-by-side RGB+D PNGs (`⌥ ⇧ ⌘ D`), camera-perspective depth views, and video exports (RGB+D / Depth videos).
-- **Apple Vision Pro Spatial Video**: Native MV-HEVC encoding for direct viewing in the Apple Vision Pro Photos app.
-- **Multiple Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Dubois Anaglyph, Color/Gray Anaglyph, Interlaced, Depth Map, and Wigglegram Swings.
-- **Single-Frame Motion Studio**: Create looping wigglegram animations with zero timeline keyframing using cinematic presets: *Dolly & Swing*, *Floating*, *Depth Breathing*, and realistic *ECG Heartbeat Pulse* with local frame-dropping stop-motion emulation.
-- **Unified `.dstereo` Project Format**: Preserves depth maps, camera animation paths, and stereo calibration non-destructively, complete with custom Finder thumbnails and Quick Look integration.
+### 🧭 Gururin-Style Interactive Spherical Viewer
+- **Intuitive Mouse-Drag Navigation**: Smooth full-sphere camera panning (Yaw 0°–360°, Pitch -90°–+90°) directly in the viewport.
+- **Interactive Field of View (FOV)**: Precision slider (15° to 150°, default 75°), instant ResetButton, and direct numeric input.
+- **One-Click Viewport Reset**: Quickly restore default orientation with the `視点リセット` button.
 
----
+### ⚡️ Apple Silicon Native Metal Rendering
+- **Omni-Directional Stereo (ODS)**: Solves the tangential viewing circle problem in 360° stereo synthesis, preventing baseline collapse when looking sideways.
+- **Real-Time Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Anaglyph (Dubois, Color, Red-Cyan), Interlaced, and Real-Time Z-Depth map preview (`S` key shortcut).
+- **Dynamic Floating Window (DFW)**: Precision convergence calibration, parallax telemetry, and ergonomic safety limiters.
 
-## 🛠️ Tech Stack
-
-| Component | Technology |
-| :--- | :--- |
-| **Framework** | SwiftUI & AppKit (macOS Native) |
-| **Primary Rendering** | Apple Silicon Native Metal (MetalKit / Custom Shaders) |
-| **AI Inference** | Apple Depth Pro, MoGe-2, Depth Anything 3, Depth Anything V2, DDColor, LaMa |
-| **Video Engine** | AVFoundation (Apple MV-HEVC Spatial Video & ProRes/H.264/HEVC) |
-| **OS Support** | macOS 14.0+ (Apple Silicon Required) |
+### 📁 Unified `.pstereo` Project Format & Quick Look
+- **Non-Destructive Project Preservation**: Saves panoramic depth data, camera positions, FOV settings, and stereo calibration non-destructively in `.pstereo` (with backward compatibility for `.dstereo`).
+- **PanorStereoThumbnail Extension**: Native macOS Quick Look and Finder thumbnail provider for instant project previews.
 
 ---
 
-## 📦 Installation
+## 🛠️ Architecture
 
-1. **Download**: Get the latest `DepthStereo.dmg` from the [Official Website](https://depthstereo.p-media.jp/).
-2. **Install**: Drag `DepthStereo.app` to your `Applications` folder.
-3. **Launch**: Double-click to open. DepthStereo is notarized by Apple and launches securely.
-4. **AI Models**: Click the AI model button when importing a photo to download the desired depth engine on demand.
-
----
-
-## 📖 Documentation & Support
-
-- [**Official Website**](https://depthstereo.p-media.jp/)
-- [**Online Documentation (日本語)**](https://depthstereo.p-media.jp/docs.html)
-- [**Online Documentation (English)**](https://depthstereo.p-media.jp/docs_en.html)
-- [**Third-Party Notices**](THIRD_PARTY_NOTICES.md)
+```mermaid
+flowchart LR
+    A["360° ERP Photo<br/>(JPEG / PNG / HEIC)"] --> B["Stage 1<br/>IOSurface CVPixelBuffer<br/>Aspect & FOV Detector"]
+    B --> C["Stage 2 Metal Preprocess<br/>Spherical UV Map & Downsampling"]
+    C --> D["Stage 3 Core ML Inference<br/>DAP (1536×768 Metric Depth)"]
+    D --> E["Stage 4 Metal Shaders<br/>Seam Blending + Robust Norm<br/>ODS Tangential Stereo"]
+    E --> F1["Interactive 360° View<br/>Gururin Spherical Viewport"]
+    E --> F2["Stereo Export<br/>SBS / Top-Bottom / Anaglyph"]
+    E --> F3["Lossless Depth Export<br/>16-bit Grayscale Depth & RGB+D"]
+```
 
 ---
 
-## 🤝 License
+## 📦 System Requirements
 
-© 2026 DepthStereo Project. All rights reserved.
-Inspired by the timeless design of classic stereoscopic photography.
+- **Operating System**: macOS 14.0 (Sonoma) or macOS 15.0+ (Sequoia)
+- **Hardware**: Apple Silicon Mac (M1 / M2 / M3 / M4, Pro / Max / Ultra)
+- **Memory**: 8 GB RAM minimum (16 GB+ recommended for large panoramas)
+- **Display**: Compatible with standard Mac displays, Apple Studio Display, and Pro Display XDR
+
+---
+
+## 🚀 Getting Started
+
+1. **Launch PanorStereo**: Open `PanorStereo.app`.
+2. **Import a 360° Panorama**: Drag and drop any 2:1 equirectangular photo into the window.
+3. **AI Depth Estimation**: Select **DAP Panorama 360° (1536x768)** from the Depth Engine menu to infer metric depth.
+4. **Explore the 360° Scene**: Click and drag to look around in any direction. Adjust the FOV slider to zoom in or widen your perspective.
+5. **Stereo & Depth Export**: Choose your preferred display mode (Parallel, Anaglyph, or Top-Bottom) and export high-resolution stereoscopic files or 16-bit depth maps.
+
+---
+
+## 📄 License & Third-Party Credits
+
+PanorStereo is built on Apple Silicon native technologies and respects open-source community research:
+- **DAP (Depth Any Panoramas)**: Insta360 Research Team (CC BY-NC 4.0).
+- **MoGe-2**: Microsoft Research (MIT License).
+- **Depth Anything 3 & V2**: ByteDance Seed & TikTok / HKUST (Apache-2.0 / CC BY-NC 4.0).
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license details.
+
+---
+
+© 2026 PanorStereo Project. All rights reserved.

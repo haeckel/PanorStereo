@@ -545,8 +545,9 @@ struct MetalSceneView: NSViewRepresentable {
             let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
 
             let modifiers = NSApp.currentEvent?.modifierFlags ?? []
+            let isPano = renderer.isPanoramaMode
 
-            // A) Commandキー押下中（またはOption+Command）: トラックパッド/1ボタンマウス向けのパン操作 (Pan)
+            // A) Commandキー押下中: トラックパッド/1ボタンマウス向けのパン操作 (Pan)
             if modifiers.contains(.command) {
                 renderer.pan(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight)
                 let camState = renderer.currentCameraState
@@ -559,33 +560,63 @@ struct MetalSceneView: NSViewRepresentable {
                 return
             }
 
-            // B) Shiftキー押下中: マニュアル準拠のライティング直感操作 (Shift + 左ドラッグ)
-            if modifiers.contains(.shift) && !modifiers.contains(.option) {
-                let deltaAzimuth = Double(translation.x) * 0.4
-                let deltaElevation = -Double(translation.y) * 0.4
-                var newAzimuth = (AppSettings.shared.lightAzimuth + deltaAzimuth).truncatingRemainder(dividingBy: 360.0)
-                if newAzimuth < 0 { newAzimuth += 360.0 }
-                let newElevation = max(0.0, min(90.0, AppSettings.shared.lightElevation + deltaElevation))
-
-                AppSettings.shared.lightAzimuth = newAzimuth
-                AppSettings.shared.lightElevation = newElevation
-                if !AppSettings.shared.lightingEnabled {
-                    AppSettings.shared.lightingEnabled = true
-                }
-                renderer.lightingEnabled = true
-                renderer.lightAzimuth = newAzimuth
-                renderer.lightElevation = newElevation
+            // B) Optionキー押下中（パノラマ時）: カメラ引き距離 (Distance: リトルプラネットワープ)
+            if modifiers.contains(.option) && isPano {
+                let deltaY = Double(translation.y) / Double(vHeight) * 2.0
+                let newDist = max(0.0, min(2.5, AppSettings.shared.panoramaDistance - deltaY))
+                AppSettings.shared.panoramaDistance = newDist
+                renderer.depthParameters.panoramaDistance = Float(newDist)
                 renderer.metalKitView.needsDisplay = true
                 recognizer.setTranslation(.zero, in: recognizer.view)
                 return
             }
 
-            // C) 通常のオービット回転 (Orbit with Swing Pivot)
-            renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: Float(parent.swingPivot))
+            // C) Shiftキー押下中:
+            if modifiers.contains(.shift) && !modifiers.contains(.option) {
+                if isPano {
+                    // パノラマ時: 視軸ロール (Roll -180° 〜 +180°) を直感操作
+                    let deltaRoll = Double(translation.x) / Double(vHeight) * 180.0
+                    var newRoll = (AppSettings.shared.roll + deltaRoll).truncatingRemainder(dividingBy: 360.0)
+                    if newRoll > 180.0 { newRoll -= 360.0 }
+                    if newRoll < -180.0 { newRoll += 360.0 }
+                    AppSettings.shared.roll = newRoll
+                    renderer.roll = Float(newRoll)
+                    renderer.metalKitView.needsDisplay = true
+                    DispatchQueue.main.async { [weak self] in
+                        self?.parent?.roll = newRoll
+                    }
+                    recognizer.setTranslation(.zero, in: recognizer.view)
+                    return
+                } else {
+                    // 通常写真時: ライティング直感操作 (Shift + 左ドラッグ)
+                    let deltaAzimuth = Double(translation.x) * 0.4
+                    let deltaElevation = -Double(translation.y) * 0.4
+                    var newAzimuth = (AppSettings.shared.lightAzimuth + deltaAzimuth).truncatingRemainder(dividingBy: 360.0)
+                    if newAzimuth < 0 { newAzimuth += 360.0 }
+                    let newElevation = max(0.0, min(90.0, AppSettings.shared.lightElevation + deltaElevation))
+
+                    AppSettings.shared.lightAzimuth = newAzimuth
+                    AppSettings.shared.lightElevation = newElevation
+                    if !AppSettings.shared.lightingEnabled {
+                        AppSettings.shared.lightingEnabled = true
+                    }
+                    renderer.lightingEnabled = true
+                    renderer.lightAzimuth = newAzimuth
+                    renderer.lightElevation = newElevation
+                    renderer.metalKitView.needsDisplay = true
+                    recognizer.setTranslation(.zero, in: recognizer.view)
+                    return
+                }
+            }
+
+            // D) 通常の全天球見回し / オービット回転
+            // パノラマモード時は swingPivot を 0.0 に固定（ステレオの微小スイング・ピボット設定をマウス操作から完全に除外！）
+            let effectiveSwingPivot = isPano ? 0.0 : Float(parent.swingPivot)
+            renderer.orbit(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight, swingPivot: effectiveSwingPivot)
             let camState = renderer.currentCameraState
             self.lastSyncedTheta = camState.theta
             self.lastSyncedPhi = camState.phi
-            self.lastSyncedSwingPivot = parent.swingPivot
+            self.lastSyncedSwingPivot = Double(effectiveSwingPivot)
 
             DispatchQueue.main.async { [weak self] in
                 self?.parent?.cameraTheta = camState.theta
@@ -618,7 +649,18 @@ struct MetalSceneView: NSViewRepresentable {
             let translation = recognizer.translation(in: recognizer.view)
             let vHeight = Float(recognizer.view?.bounds.height ?? 600.0)
 
-            // Pan camera, matching OrbitControls3d _pan() exactly (invert Y for AppKit Y-up coordinate system)
+            if renderer.isPanoramaMode {
+                // パノラマ時: 右ドラッグ・中ドラッグでカメラ引き距離 (Distance) をシームレス調整！
+                let deltaY = Double(translation.y) / Double(vHeight) * 2.0
+                let newDist = max(0.0, min(2.5, AppSettings.shared.panoramaDistance - deltaY))
+                AppSettings.shared.panoramaDistance = newDist
+                renderer.depthParameters.panoramaDistance = Float(newDist)
+                renderer.metalKitView.needsDisplay = true
+                recognizer.setTranslation(.zero, in: recognizer.view)
+                return
+            }
+
+            // 通常写真時: Pan camera, matching OrbitControls3d _pan() exactly (invert Y for AppKit Y-up coordinate system)
             renderer.pan(deltaX: Float(translation.x), deltaY: -Float(translation.y), viewHeight: vHeight)
             let camState = renderer.currentCameraState
 
@@ -650,15 +692,26 @@ struct MetalSceneView: NSViewRepresentable {
             guard state == .changed else { return }
             let mag = Double(recognizer.magnification)
             let factor = 1.0 - mag
-            var newFov = parent.fov * factor
-            newFov = min(62.5, max(5.0, newFov))
+            let isPano = renderer.isPanoramaMode
+            let minFov = isPano ? 1.0 : 5.0
+            let maxFov = isPano ? 175.0 : 62.5
+
+            let baseFov = isPano ? AppSettings.shared.panoramaFov : parent.fov
+            var newFov = baseFov * factor
+            newFov = min(maxFov, max(minFov, newFov))
 
             renderer.fovy = Angle(degrees: newFov)
+            if isPano {
+                AppSettings.shared.panoramaFov = newFov
+                renderer.depthParameters.fovDegrees = Float(newFov)
+            }
             renderer.metalKitView.needsDisplay = true
             recognizer.magnification = 0
 
-            // 物理シネマリグの焦点距離 (rigFocalLength) を即時同期
-            AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
+            if !isPano {
+                // 通常写真時のみ物理シネマリグの焦点距離 (rigFocalLength) を同期
+                AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
+            }
 
             DispatchQueue.main.async { [weak self] in
                 self?.parent?.fov = newFov
@@ -950,14 +1003,15 @@ struct MetalSceneView: NSViewRepresentable {
                     position: [Double(curPos.x), Double(curPos.y), Double(curPos.z)],
                     target: [Double(curTarget.x), Double(curTarget.y), Double(curTarget.z)],
                     up: [Double(curUp.x), Double(curUp.y), Double(curUp.z)],
-                    fov: renderer.fovy.degrees,
+                    fov: renderer.isPanoramaMode ? Double(renderer.depthParameters.fovDegrees) : renderer.fovy.degrees,
                     roll: Double(renderer.roll),
                     focus: Double(renderer.focus),
                     depth: Double(renderer.depth),
                     duration: oneCycleDur,
                     videoPreset: parent.exportPreset,
                     swingPivot: parent.swingPivot,
-                    stereoPopOutRatio: Double(renderer.popOutRatio)
+                    stereoPopOutRatio: Double(renderer.popOutRatio),
+                    panoramaDistance: Double(renderer.depthParameters.panoramaDistance)
                 )]
             }()
 
@@ -965,25 +1019,7 @@ struct MetalSceneView: NSViewRepresentable {
             let progressTime = parent.exportProgress * max(0.001, totalDuration)
             let state = BookmarkAnimationEngine.evaluate(at: progressTime, bookmarks: effectiveBookmarks, isLoop: parent.isLoopSequence)
 
-            renderer.customCameraPosition = state.position
-            renderer.customCameraTarget = state.target
-            renderer.customCameraUp = state.up
-            renderer.fovy = Angle(degrees: Double(state.fov))
-            renderer.focus = state.focus
-            renderer.depth = state.depth
-            renderer.brightness = state.brightness
-            renderer.contrast = state.contrast
-            renderer.restoreBlackPoint = state.restoreBlackPoint
-            renderer.lightingEnabled = state.lightingEnabled
-            renderer.lightAzimuth = state.lightAzimuth
-            renderer.lightElevation = state.lightElevation
-            renderer.lightIntensity = state.lightIntensity
-            renderer.ambientIntensity = state.ambientIntensity
-            renderer.shadowContrast = state.shadowContrast
-            renderer.modelOffsetX = state.modelOffsetX
-            renderer.modelOffsetY = state.modelOffsetY
-            renderer.modelOffsetZ = state.modelOffsetZ
-            renderer.modelScale = state.modelScale
+            renderer.applyAnimationState(state)
 
             let targetSize = CGSize(width: parent.exportWidth, height: parent.exportHeight)
             let snapshot = renderer.renderSnapshot(targetSize: targetSize, isSpatial: parent.isSpatialVideo)
@@ -1093,24 +1129,46 @@ struct MetalSceneView: NSViewRepresentable {
 
         metalKitView.onScrollWheel = { [weak coordinator] event in
             guard let coord = coordinator, let parent = coord.parent else { return }
-            // 通常スクロール: FOV ズーム (安全範囲 0.8x...10.0x ⇔ FOV 62.5°...5.0°)
-            let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
-            let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
-            let invertMultiplier = AppSettings.shared.invertScrollZoom ? -1.0 : 1.0
-            let delta = -rawDelta * invertMultiplier
-            // delta > 0: ズームイン (FOV減少), delta < 0: ズームアウト (FOV増加)
-            let factor = pow(0.98, delta * sensitivity)
-            var newFov = parent.fov * factor
-            newFov = min(62.5, max(5.0, newFov))
+            guard let renderer = coord.renderer else { return }
+            let isPano = renderer.isPanoramaMode
 
-            coord.renderer?.fovy = Angle(degrees: newFov)
-            coord.renderer?.metalKitView.needsDisplay = true
+            // A) Optionキー押下中（パノラマ時）: スクロールホイールでカメラ引き距離 (Distance 0.00〜2.50: リトルプラネットワープ) をシームレス調整
+            if event.modifierFlags.contains(.option) && isPano {
+                let deltaY = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.005 : Double(event.deltaY) * 0.02
+                let newDist = max(0.0, min(2.5, AppSettings.shared.panoramaDistance - deltaY))
+                AppSettings.shared.panoramaDistance = newDist
+                renderer.depthParameters.panoramaDistance = Float(newDist)
+                renderer.metalKitView.needsDisplay = true
+            } else {
+                // B) 通常スクロール: 視野角 (FOV) ズーム
+                // パノラマ時は 1.0° (超望遠) 〜 175.0° (超広角・魚眼) のフルレンジを開放！
+                let minFov = isPano ? 1.0 : 5.0
+                let maxFov = isPano ? 175.0 : 62.5
 
-            // 物理シネマリグの焦点距離 (rigFocalLength) を即時同期
-            AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
+                let sensitivity = parent.zoomSensitivity > 0 ? parent.zoomSensitivity : 1.0
+                let rawDelta = event.hasPreciseScrollingDeltas ? Double(event.scrollingDeltaY) * 0.1 : Double(event.deltaY)
+                let invertMultiplier = AppSettings.shared.invertScrollZoom ? -1.0 : 1.0
+                let delta = -rawDelta * invertMultiplier
+                let factor = pow(0.98, delta * sensitivity)
+                let baseFov = isPano ? AppSettings.shared.panoramaFov : parent.fov
+                var newFov = baseFov * factor
+                newFov = min(maxFov, max(minFov, newFov))
 
-            DispatchQueue.main.async { [weak coord] in
-                coord?.parent?.fov = newFov
+                renderer.fovy = Angle(degrees: newFov)
+                if isPano {
+                    AppSettings.shared.panoramaFov = newFov
+                    renderer.depthParameters.fovDegrees = Float(newFov)
+                }
+                renderer.metalKitView.needsDisplay = true
+
+                if !isPano {
+                    // 通常写真時のみ物理シネマリグの焦点距離 (rigFocalLength) を同期
+                    AppSettings.shared.rigFocalLength = StereoErgonomics.focalLengthMmFromFovDegrees(newFov)
+                }
+
+                DispatchQueue.main.async { [weak coord] in
+                    coord?.parent?.fov = newFov
+                }
             }
 
             coord.scrollDebounceTimer?.invalidate()
@@ -1678,6 +1736,9 @@ struct MetalSceneView: NSViewRepresentable {
         self.cameraY = camY
         self.cameraZ = camZ
         self.fov = vp.fov
+        AppSettings.shared.roll = vp.roll
+        AppSettings.shared.panoramaFov = vp.fov
+        AppSettings.shared.panoramaDistance = vp.panoramaDistance
         self.focus = vp.focus
         self.depth = vp.depth
         self.modelOffsetX = vp.modelOffsetX
@@ -1696,24 +1757,24 @@ struct MetalSceneView: NSViewRepresentable {
         guard let renderer else { return }
         renderer.displayMode = MetalDisplayMode(rawValue: stereoMode) ?? .sbs
         renderer.swapEyes = isSwapped
-        renderer.fovy = Angle(degrees: fov)
-        renderer.roll = Float(roll)
-        // DepthStereo parameters directly matching WebGL (Three.js StereoCamera2)
-        renderer.focus = Float(focus)
-        renderer.depth = Float(depth)
         renderer.stereoBorderSize = Float(stereoBorderSize)
         renderer.stereoBorderColor = stereoBorderColor
         renderer.dfwMode = dfwMode
         renderer.dfwAmount = Float(dfwAmount)
-        renderer.popOutRatio = Float(popOutRatio)
-        renderer.isCinemaRigMode = isCinemaRigMode
-        renderer.rigInteraxial = Float(rigInteraxial)
-        renderer.rigConvergenceDistance = Float(rigConvergenceDistance)
         renderer.backgroundColor = backgroundColor
         renderer.backgroundColorBottom = backgroundColorBottom
         renderer.bgMode = bgMode
 
-        if !isPlaying {
+        let isKeyframeDriven = isPlaying || isExportingVideo
+        if !isKeyframeDriven {
+            renderer.roll = Float(roll)
+            // DepthStereo parameters directly matching WebGL (Three.js StereoCamera2)
+            renderer.focus = Float(focus)
+            renderer.depth = Float(depth)
+            renderer.popOutRatio = Float(popOutRatio)
+            renderer.isCinemaRigMode = isCinemaRigMode
+            renderer.rigInteraxial = Float(rigInteraxial)
+            renderer.rigConvergenceDistance = Float(rigConvergenceDistance)
             renderer.brightness = Float(brightness)
             renderer.contrast = Float(contrast)
             renderer.restoreBlackPoint = Float(restoreBlackPoint)
@@ -1723,16 +1784,16 @@ struct MetalSceneView: NSViewRepresentable {
             renderer.lightIntensity = lightIntensity
             renderer.ambientIntensity = ambientIntensity
             renderer.shadowContrast = shadowContrast
+
+            // Model offset & scale
+            renderer.modelOffsetX = Float(modelOffsetX)
+            renderer.modelOffsetY = Float(modelOffsetY)
+            renderer.modelOffsetZ = Float(modelOffsetZ)
+            renderer.modelScale = Float(modelScale)
         }
 
         // Swing Pivot
         renderer.swingPivot = Float(swingPivot)
-
-        // Model offset & scale
-        renderer.modelOffsetX = Float(modelOffsetX)
-        renderer.modelOffsetY = Float(modelOffsetY)
-        renderer.modelOffsetZ = Float(modelOffsetZ)
-        renderer.modelScale = Float(modelScale)
 
         // DepthStereo 2.5D parameters
         renderer.aspectFillMode = (aspectFillMode != 0)
@@ -1746,7 +1807,17 @@ struct MetalSceneView: NSViewRepresentable {
             let imgAspect = renderer.depthMeshRenderer?.imageAspectRatio ?? 1.0
             isPano = (imgAspect >= 1.7 && imgAspect <= 2.3)
         }
-        let effFov = Float(isPano ? AppSettings.shared.panoramaFov : fov)
+        let effFov = isKeyframeDriven
+            ? renderer.depthParameters.fovDegrees
+            : Float(isPano ? AppSettings.shared.panoramaFov : fov)
+        let panoDist = isKeyframeDriven
+            ? renderer.depthParameters.panoramaDistance
+            : Float(isPano ? AppSettings.shared.panoramaDistance : 0.0)
+        let panoProj = isPano ? AppSettings.shared.panoramaProjection : 0
+
+        if !isKeyframeDriven {
+            renderer.fovy = Angle(degrees: Double(effFov))
+        }
 
         renderer.depthParameters = DepthMeshRenderer.DepthParameters(
             gamma: Float(depthGamma),
@@ -1759,7 +1830,9 @@ struct MetalSceneView: NSViewRepresentable {
             edgeSoftness: Float(edgeSoftness),
             aspectFillMode: (aspectFillMode != 0),
             isPanoramaMode: isPano,
-            fovDegrees: effFov
+            fovDegrees: effFov,
+            panoramaDistance: panoDist,
+            panoramaProjection: panoProj
         )
 
         // Animation state

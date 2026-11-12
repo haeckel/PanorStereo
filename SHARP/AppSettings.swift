@@ -138,8 +138,12 @@ class AppSettings: ObservableObject {
     // MARK: - Gururin 方式 360° 全天球パノラマ設定
     /// 360° 全天球パノラマモード (0: 自動判定, 1: 全天球パノラマ強制ON, 2: 平面展開図OFF)
     @AppStorage("panoramaViewMode") var panoramaViewMode: Int = 0
-    /// パノラマ視野角 (FOV: 15° ~ 150°, デフォルト 75.0°)
+    /// パノラマ視野角 (FOV: 1.0° ~ 175.0°, デフォルト 75.0°)
     @AppStorage("panoramaFov") var panoramaFov: Double = 75.0
+    /// パノラマカメラ距離 (0.0: 中心視点/標準パノラマ, >0.0: トンネルビュー / リトルプラネット球体交差)
+    @AppStorage("panoramaDistance") var panoramaDistance: Double = 0.0
+    /// パノラマ投影方式 (0: トンネルビュー/内面BackSide, 1: リトルプラネット/凸面FrontSide)
+    @AppStorage("panoramaProjection") var panoramaProjection: Int = 0
     
     // Outpainting Settings (デフォルトは常にOFF)
     @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)

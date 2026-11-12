@@ -125,15 +125,22 @@ $$u_t\approx\left(u_s-\frac{e\cdot\mathrm{IPD}}{4\pi D\cos\phi_s}\right)\bmod 1$
 - 右目（e = +1）では像が左（θ が小さくなる側）へずれる。符号の向きも確認済み。
 
 ### 4.3 天頂・天底の特異点対策
-1. **極減衰ベースライン**：R_eff(φ) = (IPD/2)·cos^γ φ（標準 γ = 2.0、範囲 1.5〜2.5）。γ = 2 にすると Δθ = e(IPD/2)cosφ / D となり、極での発散が消える。
-   - 中緯度まではフルステレオを保ちたい場合は、smoothstep による極キャップ窓を掛け合わせる。
+1. **極減衰ベースライン**：$R_{eff}(\phi) = (IPD/2)\cdot\cos^\gamma \phi$（標準 $\gamma = 2.0$、範囲 1.5〜2.5）。$\gamma = 2$ にすると $\Delta\theta = e(IPD/2)\cos\phi / D$ となり、極での発散が消える。
+   - **Smoothstep極キャップ窓**：中緯度（$\pm 70^\circ$）まではフルステレオ（$R_{eff} \approx R$）を保ち、極直下のキャップ領域でのみ急峻に単眼（モノラル）へ収束させるハイブリッド窓を適用する。
 2. **Auto Depth Range と Sky Cutoff**：深度の 1〜99 パーセンタイルでクリップし、95 パーセンタイル以上を無限遠（視差 0）とみなす。さらに `D_clamped = max(D, D_near)` で三脚や床が過大な視差を生まないようにする。
-3. **VR180 出力**：極減衰に加えて、方位角方向の窓 cos^β θ をかけて水平端（|θ| → π/2）の伸びを抑える。
+3. **天底三脚マスク（Nadir Monocular Fallback）**：360度カメラ実写で真下に写り込む三脚・自撮り棒・撮影者の手足による過大視差障害を防止するため、緯度 $\phi < -75^\circ$ の領域を検出し、視差をゼロへ滑らかにフォールバック（モノラル化）させる保護マスクを適用する。
+4. **VR180 出力**：極減衰に加えて、方位角方向の窓 $\cos^\beta \theta$ をかけて水平端（$|\theta| \to \pi/2$）の伸びを抑える。
 
 ### 4.4 オクルージョン補完（DepthStereo の資産を球面向けに拡張）
-1. **Grazing Angle による2層分離**：球面3D座標 P = D·d から法線 n を求め、視線とのなす角が閾値（標準 65°、強め 50°）を超えるエッジで前景 L_FG と背景 L_BG に分ける。
-2. **球面 Push-Pull**：背景レイヤーは「より深い画素」だけをソースにして多重解像度で補完する。水平カーネル幅は **sec φ でスケールし**、左右端は **wrap** させる。
+1. **Grazing Angle による2層分離**：球面3D座標 $\mathbf P = D\cdot\mathbf d$ から法線 $\mathbf n$ を求め、視線とのなす角が閾値（標準 65°、強め 50°）を超えるエッジで前景 $L_{FG}$ と背景 $L_{BG}$ に分ける。
+2. **球面 Push-Pull**：背景レイヤーは「より深い画素」だけをソースにして多重解像度で補完する。水平カーネル幅は **$\sec \phi$ でスケールし**、左右端は **wrap** させる。さらにオクルージョン境界の切り欠き部を1〜2ピクセル外側にダイレーション（Dilation）してから補完することで、前景・背景境界の黒ずみ（フリンジ）を防止する。
 3. **2層 ODS バックワード・レイキャスティング**：まず前景を探索し、ヒットしなければ（またはフェザー領域なら）補完済みの背景をサンプリングしてアルファブレンドする。
+4. **リニア色空間処理**：非線形色空間（sRGB / Display P3）での補間・ブレンディングによるガンマ暗化（輪郭の黒ずみ）を防止するため、シェーダー内部ではすべて **Linear RGB（Extended sRGB / Linear Display P3）** で演算を行い、最終出力時にカラープロファイルを付与する。
+
+### 4.5 動画パイプラインにおける時間軸の一貫性（Temporal Consistency / フリッカー対策）
+動画変換（AVAssetReader / AVAssetWriter）において、単眼深度推定特有のフレーム間ちらつき（Temporal Flicker）は激しいVR酔いを引き起こす。
+1. **EMA（指数移動平均）深度平滑化**：Metalコンピュートシェーダー上で、直前フレームの深度テクスチャと現在フレームの深度を重み付き平均（静止領域は $\alpha=0.8$ 等で強く平滑化、動体領域は追従）。
+2. **オプティカルフロー誘導型時間フィルタ**：Metal Performance Shaders（MPS）または Vision フレームワークの動きベクトルに基づき、前フレームの深度を現在フレームへワープして整合させる時間フィルタパスを適用する。
 
 ---
 
@@ -143,11 +150,12 @@ $$u_t\approx\left(u_s-\frac{e\cdot\mathrm{IPD}}{4\pi D\cos\phi_s}\right)\bmod 1$
 
 | # | カーネル | 処理 |
 |---|---|---|
-| 1 | `cs_erp_downsample_and_pad` | 8K を 1536×768 にバイリニア縮小（Mode B では接平面パッチ展開も行う）。⚠️DA360 の内部パディングはここでは扱わない |
-| 2 | `cs_depth_jbu_and_normals` | FP32 でスケール・シフトを復元 → 球面距離を使った JBU で 8K（`R32Float`）へ → パーセンタイル解析・空カットオフ → 法線と Grazing 角を計算 |
-| 3 | `cs_spherical_push_pull_inpaint` | threadgroup メモリでピラミッドを作り、背景を補完（sec φ スケール、wrap） |
-| 4 | `cs_ods_stereo_render` | 2層 LDI に対して ODS + 極減衰でバックワード・レイキャストし、`tex_left` / `tex_right` を同時に出力 |
-| 5 | `cs_pack_tb_sbs` | Quest 向けに TB（360°）／SBS（VR180）の1フレームへパック |
+| 1 | `cs_erp_downsample_and_pad` | 8K を 1536×768 にバイリニア縮小（Mode B では接平面パッチ展開も行う）。⚠️DA360 の内部パディングはCore MLグラフ内で完結 |
+| 2 | `cs_depth_upsample_and_normals` | FP32 でスケール・シフト復元 → **球面対応Guided Filter（またはJBU）** で 8K（`R32Float`）へ → パーセンタイル解析・空カットオフ・Nadir三脚マスク → 法線と Grazing 角を計算 |
+| 3 | `cs_spherical_push_pull_inpaint` | threadgroup メモリでピラミッドを作り、背景を補完（sec φ スケール、wrap、境界エッジダイレーション） |
+| 4 | `cs_ods_stereo_render` | 2層 LDI に対して ODS + Smoothstep極減衰でバックワード・レイキャストし、`tex_left` / `tex_right` をリニア色空間で同時に出力 |
+| 5 | `cs_temporal_filter` | （動画時）直前フレームとの EMA 平滑化およびオプティカルフロー補償で深度フリッカーを除去 |
+| 6 | `cs_pack_tb_sbs` | Quest 向けに TB（360°）／SBS（VR180）の1フレームへパック |
 
 **メモリ**：`CVPixelBufferPool`（IOSurface + Metal 互換）→ `CVMetalTextureCacheCreateTextureFromImage` で同じメモリを Metal に渡す → 同じバッファを Core ML と AVAssetWriter にもそのまま渡す。
 
@@ -167,6 +175,8 @@ $$u_t\approx\left(u_s-\frac{e\cdot\mathrm{IPD}}{4\pi D\cos\phi_s}\right)\bmod 1$
 **実装メモ（⚠️訂正済み）**
 - 投影タイプは `prji` Box の FourCC（`equi` / `hequ` / `fish` / `prim`）で表す。PDF にある `PROJ-EQUI` などの表記は正式なものではない。Swift では `CMProjectionType` / `kCMFormatDescriptionProjectionKind_*` を使う。
 - MV-HEVC の書き出しには `AVAssetWriter` + `AVAssetWriterInputTaggedPixelBufferGroupAdaptor` + `CMTaggedBufferGroup` を使う。タグは `CMTag(.videoLayerID, .stereoView, 投影タグ)`。DepthStereo の `VideoExporter.swift` に実装があるので流用する。
+- 静止画「空間写真（Spatial Photo / HEIC）」は、`CGImageDestination` を用いて単一 HEIC 内に Primary（左目）と Secondary（右目）を格納し、`kCGImagePropertyMakerAppleDictionary` 等にステレオ・投影メタデータを付与して Vision Pro の「写真」アプリでネイティブパノラマ立体再生を実現する。
+- 色空間は Metal パイプライン内でリニア（Extended Linear sRGB / P3）に統一し、ガンマ暗化フリンジを防ぐ。最終出力時に Display P3 / Rec.709 のプロファイルタグを埋め込む。
 - APMP の参考実装は Apple のサンプル「Converting projected video to Apple Projected Media Profile」。PDF にある「ImmersiveVideoFormat」というフレームワークは確認できない（⚠️訂正）。実在する関連機能は ImmersiveMediaSupport（AIV 向け）、`avconvert`、Finder アクション。
 - APMP は View Packing（SBS / OU）も表現できる。ただし Vision Pro でのネイティブ再生には **MV-HEVC を推奨**とする。
 - 180° の推奨値（片目 3840×3840、60fps、約80Mbps）は Apple の HLS オーサリング仕様で再確認すること。

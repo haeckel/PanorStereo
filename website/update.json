@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.0.1",
-  "release_date": "2026/11/11",
+  "latest_version": "0.1.0",
+  "release_date": "2026/11/13",
   "download_url": "https://panorstereo.p-media.jp/PanorStereo.dmg",
   "changelog": {
-    "ja": "【PanorStereo 0.0.1 正式初回リリース】\n・360° 全天球パノラマ（Equirectangular）専用 3D ステレオ変換エンジンの誕生。\n・DAP (Depth Any Panoramas 360° 1536x768) 全方位メトリック深度推定エンジンの新規統合。\n・Gururin 方式 360° 全天球パノラマ・ビューアー（マウス視点パン、FOV調整、視点リセット）。\n・投影方式の即時切り替え（360° 全天球 / 平面展開図 / 自動判定）。\n・新プロジェクト形式 .pstereo の策定および macOS Finder Quick Look サムネイル対応。\n・Apple Silicon ネイティブ Metal パノラマレンダリング（±180° シームレス境界補間）。",
-    "en": "[PanorStereo 0.0.1 Initial Release]\n- Dedicated 360° Equirectangular panoramic 3D stereo studio.\n- DAP (Depth Any Panoramas 360° 1536x768) omnidirectional metric depth engine integration.\n- Gururin-style 360° spherical interactive viewer with mouse-drag pan and interactive FOV controls.\n- Multi-projection view switching (360° Spherical / Equirectangular Flat Map / Auto).\n- Dedicated .pstereo project format with native macOS Finder Quick Look thumbnails.\n- Apple Silicon native Metal panoramic rendering with seamless meridian wrapping."
+    "ja": "【PanorStereo 0.1.0 アップデート】\n・Gururin 方式パノラマ映像演出システムの本格統合（水平・仰角見回し、視軸傾きRoll、FOV 1°〜175°超望遠〜超広角フルレンジ、正面リセット）。\n・カメラ引き距離（Distance）による「リトルプラネット（3D惑星）」および「トンネルビュー」表現と球面レイトレーシングの実装。\n・パノラマ専用 360° 回転モーションプリセット（水平回転・垂直回転・ロール回転）。\n・キーフレーム間の球面Slerp視点補間および距離補間による滑らかなカメラワーク。\n・インスペクターUIの体系的刷新（基本設定・構図・動画演出・立体視・出力の5タブ構成）と全キーフレーム一括適用機能の搭載。",
+    "en": "[PanorStereo 0.1.0 Update]\n- Gururin-style panoramic cinematography tools (Yaw, Pitch, view-axis Roll, extended FOV 1° to 175°, and Front Horizon Reset).\n- Camera Distance control enabling exterior Little Planet (3D Globe) and interior Tunnel View projections with analytic ray-sphere intersection.\n- Dedicated 360° continuous rotation motion presets (Horizontal, Vertical, Barrel Roll).\n- Spherical Slerp viewpoint and distance interpolation across timeline keyframes.\n- Re-architected 5-tab studio inspector UI with one-click 'Apply to All Keyframes' batch unification."
   },
   "minimum_supported_version": "0.0.1"
 }

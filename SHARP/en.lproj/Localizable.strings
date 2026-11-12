@@ -128,7 +128,7 @@
 "cancel_button" = "Cancel Generation";
 
 /* Messages */
-"drop_message" = "Drag & Drop an Image or 3DGS here\nor click to Select";
+"drop_message" = "Drag & Drop a Panorama Image (JPG, PNG, HEIC) here\nor click to Open";
 "drop_message_image_only" = "Drag & Drop an Image here\nor click to Select";
 "select_file" = "Select File";
 "msg_first_time_notice" = "*First-time only: Setup of the AI model (loading/compilation) may take 10 to 15 seconds.";
@@ -186,14 +186,14 @@
 "toolbar_generate_short" = "Generate";
 "toolbar_batch" = "Batch Generate";
 
-"toolbar_open" = "Load 3DGS";
-"toolbar_open_short" = "Load";
+"toolbar_open" = "Open Panorama Image (JPG, PNG, HEIC)";
+"toolbar_open_short" = "Open Image";
 "toolbar_reset" = "Reset";
 "toolbar_sidebar" = "Sidebar";
 "toolbar_playback" = "Play";
 "toolbar_playback_short" = "Play";
 "toolbar_playback_selected_short" = "Selected";
-"toolbar_zone_open" = "Load 3DGS File";
+"toolbar_zone_open" = "Panorama Image";
 "toolbar_zone_generate" = "Generate 3DGS";
 "toolbar_zone_reset" = "Reset Viewer Settings";
 "toolbar_project_open" = "Open Project";
@@ -213,7 +213,7 @@
 "menu_save_project_as" = "Save As...";
 "menu_save_project_copy" = "Save a Copy...";
 "menu_revert_project" = "Revert";
-"menu_open_3dgs" = "Open Image or 3D Model...";
+"menu_open_3dgs" = "Open Panorama Image...";
 "menu_generate_3dgs" = "Generate 3DGS...";
 "menu_export_video" = "Export Video...";
 "menu_export_selected_video" = "Export Selected Video...";
@@ -275,6 +275,9 @@
 "video_preset_dollyzoom" = "Dolly Zoom";
 "video_preset_bookmark" = "Keyframe Video";
 "video_preset_circular_swing" = "Circular Swing";
+"video_preset_pano_h" = "360° Horizontal";
+"video_preset_pano_v" = "360° Vertical";
+"video_preset_pano_roll" = "360° Roll";
 
 "circular_swing_direction" = "Rotation Direction";
 "circular_swing_clockwise" = "Clockwise";
@@ -286,10 +289,10 @@
 "video_direction_left" = "Left";
 "menu_show_all" = "Show All Sections";
 "menu_collapse_all" = "Collapse All Sections";
-"menu_navigate_viewer" = "Go to Display Settings";
-"menu_navigate_keyframe" = "Go to Stereo & Camera Settings";
-"menu_navigate_video" = "Go to Motion Settings";
-"menu_navigate_image" = "Go to Export Settings";
+"menu_navigate_viewer" = "Go to General Settings Tab";
+"menu_navigate_keyframe" = "Go to Framing Tab";
+"menu_navigate_video" = "Go to Motion & Video Tab";
+"menu_navigate_image" = "Go to Export Tab";
 "menu_toggle_fullscreen" = "Enter Full Screen";
 "menu_sidebar" = "Show Sidebar";
 "exit_full_screen" = "Exit Full Screen";
@@ -499,7 +502,7 @@
 "keyframe_camera_stereo_params" = "Stereo & Camera Parameters";
 "auto_stereo_window_adjustment" = "Auto Stereo Window Adjustment";
 "auto_stereo_window_adjustment_help" = "Executes 'Auto Stereo Window Adjustment' to match the stereo window (window plane) exactly to the depth of the subject in the center of the screen.";
-"status_loading_model" = "Loading model...";
+"status_loading_model" = "Preparing panorama image...";
 "status_preparing_keyframes" = "Preparing keyframes...";
 "cannot_edit_multiple_keyframes" = "Cannot edit individually while multiple items are selected";
 "export_selected_video_dots" = "Export Selected...";
@@ -630,3 +633,55 @@
 "video_pulse_beat_double" = "2 Beats (Lub-dub)";
 "video_pulse_beat_triple" = "3 Beats (Triple)";
 "interpolation_multi_keyframe_only" = "(Enabled with 2+ keyframes)";
+
+/* Panorama Dialogs */
+"dialog_open_panorama_message" = "Select a panorama image (JPG, PNG, HEIC) to edit";
+"dialog_open_button" = "Open";
+"dialog_relink_panorama_message" = "Select the missing panorama image file";
+"dialog_relink_button" = "Relink";
+"missing_file_description_text" = "The panorama image file associated with this project could not be found.\nIt may have been moved or deleted.";
+
+/* Inspector Tabs */
+"inspector_tab_general" = "General Settings";
+"inspector_tab_general_short" = "General";
+"inspector_tab_framing" = "Framing";
+"inspector_tab_framing_short" = "Framing";
+"inspector_tab_motion" = "Motion & Video";
+"inspector_tab_motion_short" = "Motion";
+"inspector_tab_stereo" = "3D Stereo & Depth";
+"inspector_tab_stereo_short" = "Stereo";
+"inspector_tab_export" = "Export";
+"inspector_tab_export_short" = "Export";
+
+/* Scope & Batch Apply */
+"scope_global_badge" = "Global Settings (Entire Project)";
+"scope_global_general_desc" = "Applies across the entire project: projection, aspect ratio, stereo mode, and depth.";
+"scope_global_export_desc" = "Configures sequence looping and video/image export output.";
+"scope_keyframe_badge" = "Per Keyframe";
+"scope_keyframe_framing_desc" = "Saved to the selected keyframe and smoothly interpolated during playback.";
+"scope_keyframe_motion_desc" = "Configures motion preset, duration, shake, and easing for the selected keyframe.";
+"scope_keyframe_editing_fmt %lld %lld" = "Editing: Keyframe #%lld of %lld";
+"scope_keyframe_locked_badge" = "Locked";
+"scope_keyframe_multi_fmt %lld" = "%lld keyframes selected (select one to edit)";
+"section_stereo_framing" = "Stereo Look (Focus & Depth)";
+"section_color_look" = "Look & Color Grading";
+"stereo_disabled_2d_hint" = "Stereo focus and depth are inactive while 2D or Depth mode is selected in General Settings.";
+"panorama_distance_sync_hint" = "* Only the recommended camera distance for the selected projection updates the active keyframe.";
+"btn_apply_all_keyframes" = "Apply All";
+"help_apply_all_framing" = "Apply current Roll, FOV, and Distance to all keyframes (preserves each keyframe's Pan/Tilt direction).";
+"help_apply_all_stereo" = "Apply current Stereo Window (Focus) and Stereo Base (Depth) to all keyframes.";
+"help_apply_all_color" = "Apply current Brightness, Contrast, and Black Point to all keyframes.";
+"toast_applied_all_keyframes %lld" = "Applied to all %lld keyframes";
+
+/* Camera Framing Sliders */
+"camera_framing_section" = "Camera Framing (Look & Distance)";
+"camera_yaw" = "Pan (Yaw)";
+"camera_pitch" = "Tilt (Pitch)";
+"camera_roll_full" = "Roll";
+"camera_fov_full" = "Field of View (FOV)";
+"camera_distance_full" = "Camera Distance (Zoom Out)";
+"camera_distance_hint" = "0.00=Inside Sphere / >1.00=Little Planet / 3D Planet";
+"btn_reset_front_horizon" = "Reset to Front Horizon View";
+"btn_reset_front_horizon_short" = "Reset Front";
+"btn_reset_front_horizon_help" = "Reset to Front Horizon View (Yaw: 180°, Pitch: 0°, Roll: 0°)";
+"btn_add_keyframe_from_framing" = "Add Current Framing as Keyframe";

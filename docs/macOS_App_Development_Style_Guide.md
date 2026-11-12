@@ -71,6 +71,256 @@ flowchart TD
 - **修飾キーなし単キーショートカット**: プレビュー操作の即時性を高めるため、テキスト入力フォーカス時を除き `Space`（再生/停止）、`F`（フルスクリーン）、`T`（タイムライン開閉）、`S`（ステレオモード順次切替）、`X`（左右眼スワップ）を単キーで割り当て（[`SHARPApp.swift`](../SHARP/SHARPApp.swift)）。
 - **メニューと状態モデルの完全リアクティブ同期**: [`MenuModel`](../SHARP/SHARPApp.swift) が `AppSettings.shared` の `@Published` プロパティを Combine で購読し、動画書き出し中やモデル推論中は競合する全メニュー項目を `.disabled(...)` で厳密にロック。
 
+### 2.5 ツールパレット（サイドバー・インスペクター）の幅固定とレイアウト乱れ防止仕様（Anti-Jitter Inspector Architecture）
+
+macOS アプリ開発において、**「スライダー操作中やつまみのドラッグ時、あるいは条件付き UI（Picker やテキストフィールド等）の出現時に、右側のツールパレット（インスペクター）の幅が勝手に拡大縮小し、マウスカーソルがつまみから外れて操作不能になる」** という不具合は最も頻発しやすい重大な UI 欠陥です。
+
+この現象を防ぎ、プロ用スタジオツールとしての絶対的な安定性を担保するため、以下の「4層幅固定ルール（Quadruple Width-Locking Rule）」およびスライダー同期仕様をプロジェクト標準仕様として義務付けます。
+
+#### 1. 不良発生のメカニズム（なぜ幅がブレるのか）
+1. **SwiftUI のデフォルト中央揃え (`alignment: .center`)**:
+   - `sidebarView().frame(width: inspectorWidth)` と記述した場合、SwiftUI の `.frame()` はデフォルトで `.center` 配置となります。
+   - 内部ビューの計算幅（intrinsic content width）がコンテンツの変化や再評価で 1px でも小さくなると、親の固定幅（例: 400pt）の中央に再配置され、**左右両側に均等な隙間が生じて全体が左右にガタガタ動く（左右ブレ）** 現象が発生します。
+2. **macOS `ScrollView` とスクロールバーのインセット干渉**:
+   - macOS の `ScrollView` は、外付けマウス接続時やシステム環境設定「スクロールバーの表示: 常に表示」の環境下において、`scrollerStyle = .legacy` で動作します。
+   - スクロールバーが表示されると、コンテンツ領域（viewport）が約 15〜16pt 縮小（インセット）され、マウスが離れると元に戻ります。
+   - スライダーのドラッグ中、マウスの移動検知によってスクロールバーが出現・消失を高速に繰り返すと、スライダートラックの幅が伸縮し、**つまみ（Thumb）の物理ピクセル座標が瞬時にジャンプしてドラッグが外れる** という致命的な操作障害を引き起こします。
+3. **条件分岐（`if condition`）による動的要素挿入・消失**:
+   - スライダー操作値（例: `distance > 0.02`）で下部のボタンや Picker を動的に `if` 文で追加・削除すると、操作途中でコンテンツの全高が急激に伸縮します。
+   - これによりスクロール可否判定が切り替わり、スクロールバーの出現／非出現が誘発されて幅ブレが連鎖します。
+4. **HStack 内のレイアウト優先度（`layoutPriority`）欠落**:
+   - メインビュー（`detailView`）が `.frame(maxWidth: .infinity)` の場合、サイドバーに高い `layoutPriority` を与えていないと、ウィンドウ幅やメインビューのコンテンツ変動時にサイドバー幅が圧迫されて縮小することがあります。
+
+#### 2. 厳守すべき「4層幅固定ルール（Quadruple Width-Locking Rule）」
+すべてのシリーズ App では、以下の4つの階層すべてにおいて幅とアライメントを明示的にロックしなければなりません。
+
+```mermaid
+flowchart TD
+    L1["Layer 1: 最外周 HStack 配置<br>sidebarView.frame(width: inspectorWidth, alignment: .topLeading)<br>.layoutPriority(2).clipped()"]
+    --> L2["Layer 2: サイドバーのルートコンテナ<br>VStack(alignment: .leading).frame(width: width, alignment: .topLeading).clipped()"]
+    --> L3["Layer 3: スクロール領域 & 内部コンテンツ<br>ScrollView([.vertical], showsIndicators: false)<br>.scrollIndicators(.never).frame(width: width, alignment: .topLeading)<br>+ 内部 VStack.frame(width: contentWidth, alignment: .leading)<br>+ ScrollViewAntiJitterConfigurator (NSScrollView制御)"]
+    --> L4["Layer 4: 各セクションカード・UIブロック<br>SidebarZone / DisclosureGroup / カスタム枠<br>.frame(maxWidth: .infinity, alignment: .leading)<br>+ 動的要素は if 文ではなく disabled+opacity で静的確保"]
+```
+
+- **Layer 1: 親レベルの配置（外側）**
+  - メインウィンドウの `HStack` で Divider の隣に配置する際、必ず **`alignment: .topLeading`**、**`.layoutPriority(2)`**、**`.clipped()`** を明示します。
+  ```swift
+  let inspectorWidth: CGFloat = settings.useLargeTextMode ? 450 : 400
+
+  HStack(spacing: 0) {
+      detailView
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .layoutPriority(1)
+
+      Divider().opacity(0.25)
+
+      sidebarView(width: inspectorWidth)
+          .frame(width: inspectorWidth, alignment: .topLeading)
+          .layoutPriority(2)
+          .clipped()
+          .background(Color(nsColor: .windowBackgroundColor))
+  }
+  ```
+
+- **Layer 2: サイドバーのルートコンテナ**
+  - `sidebarView(width: CGFloat)` 自身のルート `VStack` にも `width` と `alignment: .topLeading`、および `.clipped()` を指定し、親領域から絶対に浮かせないようにします。
+  ```swift
+  @ViewBuilder
+  private func sidebarView(width: CGFloat) -> some View {
+      VStack(alignment: .leading, spacing: 0) {
+          sidebarBranding
+              .padding(.top, 8)
+              .padding(.horizontal, 12)
+              .padding(.bottom, 8)
+              .frame(width: width, alignment: .leading)
+          Divider().opacity(0.15)
+          ...
+      }
+      .frame(width: width, alignment: .topLeading)
+      .clipped()
+  }
+  ```
+
+- **Layer 3: スクロールバー予約幅（16pt）を控除した完全固定幅コンテンツコンテナ（Anti-Jitter Architecture）**
+  - `ScrollView` には `ScrollView([.vertical], showsIndicators: false)` と `.scrollIndicators(.never)`、および `.frame(width: width, alignment: .topLeading)` を**直接**設定します。
+  - **重要（外付けマウス接続時・ドラッグ操作時の強制インセット排除）**:
+    macOS ではマウス接続時やドラッグ操作時、システムデフォルトで `NSScrollView` がスクロールバーのために右側に約 16pt のガター（余白）を動的に割り当てます。このときコンテンツ幅が `maxWidth: .infinity` やパディング不足だと、viewport の縮小に引きずられてコンテンツ全体が 16pt 縮み、スライダーのつまみ座標がジャンプするという致命的挙動（ジッター）が発生します。
+  - **根本解決策**:
+    1. **完全固定幅コンテンツコンテナ（`contentWidth`）**:
+       スクロールバーが出現して viewport が縮小しても、内部の全要素が絶対にクリップされないよう、コンテンツ有効幅を `contentWidth = width - (sidePadding * 2)`（例: 400 - 24 = 376pt）として固定します。
+       ```swift
+       let sidePadding: CGFloat = 12
+       let contentWidth = width - (sidePadding * 2) // 400 - 24 = 376pt（完全左右対称固定幅）
+       ```
+    2. **フレームとパディングの厳密な順序**:
+       コンテンツの `VStack` を `.frame(width: contentWidth, alignment: .topLeading)` で固定した上で、外側に `.padding(.horizontal, sidePadding)` を付与します。
+       不自然な非対称右パディング（例: 40ptの余白）は設けず、左右均等な対称パディング（各12pt）とし、スクロールバーの出現・消滅にコンテンツ幅が1ピクセルも左右されない構造にします。
+    3. **NSScrollView のインセット完全排除 & スクロールバー無効化コンフィギュレーター**:
+       [`ScrollViewAntiJitterConfigurator`](../SHARP/ContentView.swift)（`NSViewRepresentable`）を適用し、背後の `NSScrollView` に対して `scrollerStyle = .overlay`、`autohidesScrollers = true`、`hasVerticalScroller = false`（スクロールバー自体の出没を根絶しガター予約を物理的に0化）、`hasHorizontalScroller = false`、`automaticallyAdjustsContentInsets = false`、`contentInsets = NSEdgeInsetsZero`、`scrollerInsets = NSEdgeInsetsZero` を設定して Cocoa からの自動インセット付与やビューポート伸縮を完全に排除します。
+  ```swift
+  // NSScrollView の完全オーバーレイ＆インセット排除コンフィギュレーター
+  struct ScrollViewAntiJitterConfigurator: NSViewRepresentable {
+      func makeNSView(context: Context) -> ConfiguratorView { ConfiguratorView() }
+      func updateNSView(_ nsView: ConfiguratorView, context: Context) { nsView.applyConfiguration() }
+      
+      class ConfiguratorView: NSView {
+          override func viewDidMoveToWindow() {
+              super.viewDidMoveToWindow()
+              DispatchQueue.main.async { [weak self] in self?.applyConfiguration() }
+          }
+          override func viewDidMoveToSuperview() {
+              super.viewDidMoveToSuperview()
+              DispatchQueue.main.async { [weak self] in self?.applyConfiguration() }
+          }
+          func applyConfiguration() {
+              guard let sv = findParentScrollView() else { return }
+              sv.scrollerStyle = .overlay
+              sv.autohidesScrollers = true
+              sv.hasVerticalScroller = false // スクロールバーの出現による幅変動を根絶（ホイール/トラックパッド操作は完全維持）
+              sv.hasHorizontalScroller = false
+              sv.verticalScroller?.scrollerStyle = .overlay
+              sv.horizontalScroller?.scrollerStyle = .overlay
+              sv.automaticallyAdjustsContentInsets = false
+              sv.contentInsets = NSEdgeInsetsZero
+              sv.scrollerInsets = NSEdgeInsetsZero
+          }
+          private func findParentScrollView() -> NSScrollView? {
+              if let sv = self.enclosingScrollView { return sv }
+              var curr: NSView? = self.superview
+              while let c = curr {
+                  if let sv = c as? NSScrollView { return sv }
+                  if let sv = c.enclosingScrollView { return sv }
+                  for sub in c.subviews { if let sv = sub as? NSScrollView { return sv } }
+                  curr = c.superview
+              }
+              return nil
+          }
+      }
+  }
+
+  // 完全防壁の適用コード
+  @ViewBuilder
+  private func sidebarView(width: CGFloat) -> some View {
+      let sidePadding: CGFloat = 12
+      let contentWidth = width - (sidePadding * 2) // 400 - 24 = 376pt（完全左右対称固定幅）
+
+      VStack(alignment: .leading, spacing: 0) {
+          sidebarBranding
+              .padding(.top, 8)
+              .padding(.horizontal, sidePadding)
+              .padding(.bottom, 8)
+              .frame(width: width, alignment: .leading)
+          
+          Divider().opacity(0.15)
+          
+          ScrollViewReader { proxy in
+              ScrollView([.vertical], showsIndicators: false) {
+                  VStack(alignment: .leading, spacing: 12) {
+                      // 各種設定セクション
+                      Spacer()
+                  }
+                  .frame(width: contentWidth, alignment: .topLeading)
+                  .padding(.bottom, 10)
+                  .background(ScrollViewAntiJitterConfigurator())
+              }
+              .scrollIndicators(.never)
+              .frame(width: contentWidth, alignment: .topLeading)
+              .clipped()
+              .onChange(of: scrollTarget) { _, target in ... }
+          }
+          .frame(width: contentWidth, alignment: .topLeading)
+          .padding(.horizontal, sidePadding)
+      }
+      .frame(width: width, alignment: .topLeading)
+      .clipped()
+  }
+  ```
+
+- **Layer 4: 各セクションカード・折りたたみグループ（`SidebarZone`）の設計規範**
+  - **重要（安易な `maxWidth: .infinity` の禁止）**: `SidebarZone`（または `DisclosureGroup`）自体やその `content` に安易に `.frame(maxWidth: .infinity)` を付与しては**いけません**。`ScrollView` 内でスライダー操作時の無効化イベントが親ヘッダーに伝播し、パレット全体の右端が 4px 呼吸するリグレッションを招きます。
+  - `SidebarZone` は DepthStereo / SplatStereo の標準通り、シンプルな内部パディング（`padding(.horizontal, 10)` 等）のみにとどめ、内部の `LazyVGrid` に横幅を確定させます。
+  - スライダー操作によって現れる派生 UI（例: 演出スタイル切替ボタン）は、`if condition` による動的追加を**禁止**します。
+  - 常に配置した上で、条件を満たさない場合は `.disabled(true)` と `.opacity(0.35)` 等で非活性化し、**パレットの縦の高さがスライダー操作中に急変することを完全に防止**します。
+  ```swift
+  // NG: スライダー操作中に要素が急に出現・消失し、全高が急変してスクロールバー有無が切り替わる
+  if settings.panoramaDistance > 0.02 {
+      Picker("スタイル", selection: $settings.panoramaProjection) { ... }
+  }
+
+  // OK: 常に領域を確保し、条件に応じて disabled + opacity で制御する（高さ・幅が不変）
+  LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+      InspectorGridButton(titleKey: "トンネル (内面)", ...)
+          .disabled(settings.panoramaDistance <= 0.02)
+          .opacity(settings.panoramaDistance <= 0.02 ? 0.35 : 1.0)
+      InspectorGridButton(titleKey: "リトルプラネット (凸面)", ...)
+          .disabled(settings.panoramaDistance <= 0.02)
+          .opacity(settings.panoramaDistance <= 0.02 ? 0.35 : 1.0)
+  }
+  ```
+
+#### 2.1.3 【重要ケーススタディ】スライダー操作時のツールパレット伸縮・ジッター障害の真因と再発防止の4大鉄則（14時間の調査・根絶記録）
+
+PanorStereo の開発において、スライダー（FOV やカメラ距離）を操作した際にツールパレット（サイドバー）のタブバーやボタン、あるいはパレット全体が 1〜17px 左右にガタガタと伸縮する不具合が発生し、完全根絶までに約14時間を要しました。このような手戻りを今後2度と繰り返さないため、ピクセル解析で判明した全メカニズムと再発防止ルールをここに永久記録します。
+
+```
+【実測された Picker の横幅と左右座標の呼吸現象（動画解析データ）】
+Frame 0: Picker [1528..1905] (横幅: 378px)
+Frame 1: Picker [1545..1906] (横幅: 362px)  ← 16px 縮小・左端が 17px 右へシフト
+Frame 2: Picker [1540..1904] (横幅: 365px)
+Frame 4: Picker [1537..1906] (横幅: 370px)  ← 再び拡大
+Frame 7: Picker [1538..1904] (横幅: 367px)
+```
+
+##### ■ ピクセル解析で判明した4大真因
+1. **Segmented Picker（`NSSegmentedControl`）の固有幅の脆弱性**:
+   SwiftUI の `Picker(...).pickerStyle(.segmented)` は、親から厳格な確定幅が与えられない場合、各セグメントのテキスト長とパディングの合計（Intrinsic Content Width）で描画されます。スライダーのドラッグ中、値の更新や `ResetButton` の状態変化（有効/無効）によってレイアウトパスが毎フレーム走り、Picker の幅計算が 362px 〜 378px の間で激しくブレていました。
+2. **他セクション（アスペクト比・立体視）が不動だった理由との対比**:
+   アスペクト比や立体視方式、キーフレーム設定セクションはスライダー操作時も 1px も動いていませんでした。その理由は、すべて **`LazyVGrid(columns: [GridItem(.flexible()), ...])`** を持っていたためです。`LazyVGrid` は親の幅を端から端まで 100% 確実に押し広げて固定する「最強の幅アンカー」として機能していました。パノラマ設定セクションだけが `Picker` と `Slider` と `HStack` だけで組まれており、グリッドアンカーが存在しなかったことがブレの根源でした。
+3. **安易な `maxWidth: .infinity` によるパレット全体の呼吸現象（リグレッション）**:
+   親コンテナ（`SidebarZone` や `DisclosureGroup`）に `.frame(maxWidth: .infinity, alignment: .leading)` を付与したところ、`ScrollView` 内の幅未拘束のレイアウト計算と衝突。スライダー操作時の子要素の無効化が親の `DisclosureGroup` 全体に伝播し、`SidebarZone` の青いヘッダーバーや他のセクションボタンの右端までもが 364px ⇄ 360px（4px）で伸び縮みする「パレット全体の呼吸」を引き起こしました。
+4. **UI部品（`ResetButton` 等）のバウンディングボックスの呼吸**:
+   アイコン＋パディングのみで幅・高さが明示されていないボタンは、ステート変化（有効／無効、色変化）で微妙なサブピクセルのバウンディングボックス変動を生んでいました。
+
+##### ■ 再発防止の「4大鉄則（Golden Rules）」
+1. **【鉄則1】Segmented Picker の単独配置を禁止し、`LazyVGrid` + `InspectorGridButton` に完全統一する**:
+   ユーザーの着眼点「パノラマセクションのUIデザインも他のセクションと同じにしてみればいいのでは？」が完全な正解です。選択肢（360°全天球 / 平面展開図 / 自動判定、トンネル / リトルプラネット等）は、すべて `LazyVGrid(columns: [GridItem(.flexible()), ...])` + `InspectorGridButton` のカード型グリッドに統一します。`LazyVGrid` がセクション幅を 100% 物理的に固定するため、スライダーを操作しても 1 ピクセルのブレも生じず、シリーズ全体のUIデザインも美しく統一されます。
+2. **【鉄則2】`SidebarZone`（`DisclosureGroup`）に `maxWidth: .infinity` を付与してはならない**:
+   `DisclosureGroup` 自体やその `content` に不用意に `maxWidth: .infinity` を付けると、`ScrollView` 内でスライダー操作時の再計算が親ヘッダーに伝播してパレット全体が呼吸します。`SidebarZone` は DepthStereo / SplatStereo と同様にシンプルなパディングのみにとどめ、内部の `LazyVGrid` が自然に幅を固定する構造にします。
+3. **【鉄則3】操作ボタン（`ResetButton` 等）は明示的な固定サイズ（24x24pt）を義務付ける**:
+   ```swift
+   struct ResetButton: View {
+       let isModified: Bool
+       let action: () -> Void
+       var body: some View {
+           Button(action: action) {
+               Image(systemName: "arrow.counterclockwise")
+                   .font(.system(size: 12, weight: .bold))
+                   .foregroundColor(isModified ? .blue : .secondary.opacity(0.3))
+                   .frame(width: 14, height: 14)
+                   .padding(4)
+                   .background(
+                       RoundedRectangle(cornerRadius: 4)
+                           .fill(isModified ? Color.blue.opacity(0.1) : Color.clear)
+                   )
+           }
+           .buttonStyle(.plain)
+           .frame(width: 24, height: 24) // 必須: 物理サイズ確定
+           .disabled(!isModified)
+           .help("デフォルト値にリセット")
+       }
+   }
+   ```
+4. **【鉄則4】スライダー操作に伴う派生UIの動的出現（`if condition` による高さ変動）を禁止し、`.disabled` + `.opacity` で常駐させる**:
+   スライダーのドラッグ中に UI 要素の出現・消失によってパレット全高が変化すると、スクロールバーの有無が切り替わりガターの発生・消滅による重大なジッターを誘発します。派生 UI は常にレイアウトツリーに常駐させ、条件に応じて `.disabled` と `.opacity` で非活性化します。
+
+#### 2.1.4 スライダー操作のリアルタイム同期とドラッグ保護仕様
+- **即時双方向バインディング**:
+  スライダー値は `Slider(value: ...)` のドラッグ終了時（`onEditingChanged`）だけでなく、`Binding(get:set:)` を使用してドラッグ中もリアルタイムにレンダラーへ反映させます。
+- **固定幅数値入力フィールド (`NumericInput`)**:
+  スライダーと対になる数値入力テキストフィールドは、文字数（例: `0.0` から `180.0`）によって横幅が変わらないよう、`.frame(width: 58〜64)` 等の固定幅と `.monospacedDigit()` を必ず適用します。
+- **ドラッグ中の高さ不変保証**:
+  スライダー操作によって連動する子ビューや兄弟ビューの高さが変化しないよう、レイアウトを静的に固定します。
+
 ---
 
 ## 3. アーキテクチャ・AIモデル管理・メモリ設計
@@ -291,3 +541,14 @@ flowchart LR
 8. [ ] `website/update.json`（`latest_version`, `release_date`, 日英 `changelog`）
 9. [ ] `README.md`（バージョンバッジ・機能一覧）および `Readme.text`（日英リリースノート追記）
 10. [ ] `build_dmg.sh` の `VERSION` を更新して実行し、`website/<App>.dmg` を生成
+
+### ✅ UI/UX 実装・保守時の「アンチ・ジッター（レイアウト乱れ防止）検証チェックリスト」
+ツールパレットの伸縮・ブレ不良を根絶するため、UI を新規作成・改修した際は以下を必ず検証します。
+
+1. [ ] **親 HStack のアライメント**: `sidebarView` の配置が `.frame(width: inspectorWidth, alignment: .topLeading)` となっているか（デフォルト `.center` による左右ブレの防止）。
+2. [ ] **幅固定とグリッドアンカー**: `sidebarView` のルートコンテナおよび `ScrollView` 内 `VStack` が `contentWidth` で固定され、各セクションの選択コントロールが `LazyVGrid` + `InspectorGridButton` で組まれているか（セグメンテッド Picker の単独配置禁止）。
+3. [ ] **SidebarZone への不要制約の排除**: `SidebarZone`（`DisclosureGroup`）自体やその `content` に安易な `.frame(maxWidth: .infinity)` を付与していないか（パレット全体の呼吸現象防止）。
+4. [ ] **スクロールバー出現時の安定性**: ウィンドウの高さを伸縮させ、縦スクロールバーが現れたり消えたりしても、サイドバー幅・Divider 位置・左余白が 1px も動かないか。
+5. [ ] **スライダー操作中の座標ロック**: スライダーを端から端までドラッグ操作している間、パレットの幅や各ボタン・タブが伸縮せず、マウスカーソルがつまみから外れないか。
+6. [ ] **動的 UI 出現時の幅・高さ維持**: 条件付きで出現するコントロールが表示・非表示になっても、周囲の UI の横幅や左右位置、縦の高さが一切動かないか（`if condition` ではなく `.disabled` + `.opacity` の常駐制御）。
+7. [ ] **操作ボタンの物理サイズ固定**: `ResetButton` 等の補助ボタンが `.frame(width: 24, height: 24)` 等で物理サイズを確定されているか。

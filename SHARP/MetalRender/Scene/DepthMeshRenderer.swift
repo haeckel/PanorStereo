@@ -30,8 +30,12 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var aspectFillMode: Bool = true
         /// 360° 全天球パノラマ表示モード (Gururin 方式)
         public var isPanoramaMode: Bool = false
-        /// パノラマ視野角 (度数, 既定 75°)
+        /// パノラマ視野角 (度数, 既定 75°, 範囲 1.0° ~ 175.0°)
         public var fovDegrees: Float = 75.0
+        /// パノラマカメラ距離 (0.0: 中心視点/標準パノラマ, >0.0: トンネルビュー／リトルプラネット球体交差)
+        public var panoramaDistance: Float = 0.0
+        /// パノラマ投影方式 (0: トンネルビュー/内面BackSide, 1: リトルプラネット/凸面FrontSide)
+        public var panoramaProjection: Int = 0
 
         public init(
             gamma: Float = 1.0,
@@ -44,7 +48,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             edgeSoftness: Float = 0.35,
             aspectFillMode: Bool = true,
             isPanoramaMode: Bool = false,
-            fovDegrees: Float = 75.0
+            fovDegrees: Float = 75.0,
+            panoramaDistance: Float = 0.0,
+            panoramaProjection: Int = 0
         ) {
             self.gamma = gamma
             self.contrast = contrast
@@ -57,6 +63,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.aspectFillMode = aspectFillMode
             self.isPanoramaMode = isPanoramaMode
             self.fovDegrees = fovDegrees
+            self.panoramaDistance = panoramaDistance
+            self.panoramaProjection = panoramaProjection
         }
     }
 
@@ -96,6 +104,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var isPanoramaMode: UInt32 = 0 // 0: 平面DIBR, 1: 360°全天球ODSパノラマ (Gururin方式)
         var fovDegrees: Float = 75.0 // パノラマ視野角
         var ipdMeters: Float = 0.065 // 瞳孔間距離
+        var panoDistance: Float = 0.0 // パノラマカメラ距離 (0.0: 中心, >0.0: トンネル/リトルプラネット)
+        var panoProjection: UInt32 = 0 // 0: トンネル (BackSide), 1: リトルプラネット (FrontSide)
     }
 
     public let device: MTLDevice
@@ -824,7 +834,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 pad2: ldiSplitThresh,
                 isPanoramaMode: isPano ? 1 : 0,
                 fovDegrees: depthParams.fovDegrees,
-                ipdMeters: 0.065
+                ipdMeters: 0.065,
+                panoDistance: depthParams.panoramaDistance,
+                panoProjection: UInt32(depthParams.panoramaProjection)
             )
 
             if useTwoLayerLDI,
@@ -898,6 +910,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         uint isPanoramaMode;
         float fovDegrees;
         float ipdMeters;
+        float panoDistance;
+        uint panoProjection;
     };
 
     struct VertexOut {
@@ -1104,56 +1118,165 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float vers = float(u.invertDepth);
 
         // =====================================================================
-        // 360° 全天球パノラマ表示モード (Gururin 方式)
+        // 360° 全天球パノラマ表示モード (Gururin 完全互換 + 3D ODS 立体視)
         // =====================================================================
         if (u.isPanoramaMode != 0) {
             // 1. 画面中心 (0, 0) を原点とするアスペクト比対応の正規化ビューポート座標
             float2 scr = float2((in.uv.x - 0.5f) * u.vpAspect, 0.5f - in.uv.y);
 
-            // 2. ズーム倍率連動の視野角 (FOV: 15° ~ 150°) から焦点距離を算出
-            float baseFov = (u.fovDegrees > 1.0f) ? u.fovDegrees : 75.0f;
-            float effFov = clamp(baseFov / max(0.05f, u.camZoom), 15.0f, 150.0f);
+            // 2. ズーム倍率連動の視野角 (FOV: 1.0° ~ 175.0° のフルレンジ) から焦点距離を算出
+            float baseFov = (u.fovDegrees >= 1.0f) ? u.fovDegrees : 75.0f;
+            float effFov = clamp(baseFov / max(0.01f, u.camZoom), 1.0f, 175.0f);
             float halfFovRad = effFov * 0.5f * (3.141592653589793f / 180.0f);
             float f = 0.5f / tan(halfFovRad);
 
             // 3. 未回転のカメラ光線ベクトル (右手系: 正面 -Z, 上 +Y, 右 +X)
-            float3 ray = normalize(float3(scr.x, scr.y, -f));
+            float3 dLocal = normalize(float3(scr.x, scr.y, -f));
 
-            // 4. カメラロール回転 (Z軸)
+            // 4. カメラ剛体回転（Roll -> Pitch -> Yaw）
+            // (a) ロール回転 (Z軸)
+            float3 d1 = dLocal;
             if (abs(u.camRoll) > 0.0001f) {
                 float cR = cos(u.camRoll);
                 float sR = sin(u.camRoll);
-                ray = float3(ray.x * cR - ray.y * sR, ray.x * sR + ray.y * cR, ray.z);
+                d1 = float3(dLocal.x * cR - dLocal.y * sR, dLocal.x * sR + dLocal.y * cR, dLocal.z);
             }
 
-            // 5. ピッチ回転 (上下見上げ/見下ろし X軸回転)
-            // camPanY: ドラッグによるチルト。真上・真下の特異点を避けるためクランプ
-            float pitch = clamp(-u.camPanY * 3.141592653589793f, -1.50f, 1.50f);
+            // (b) ピッチ回転 (上下チルト X軸回転: フルレンジ ±89.7° ほぼ真上真下まで)
+            // camPanY: ドラッグ/設定によるチルト。真上・真下を完全に見渡せるよう極めて広い範囲を開放
+            float pitch = clamp(-u.camPanY * 3.141592653589793f, -1.565f, 1.565f);
+            float3 d2 = d1;
             if (abs(pitch) > 0.0001f) {
                 float cP = cos(pitch);
                 float sP = sin(pitch);
-                ray = float3(ray.x, ray.y * cP - ray.z * sP, ray.y * sP + ray.z * cP);
+                d2 = float3(d1.x, d1.y * cP - d1.z * sP, d1.y * sP + d1.z * cP);
             }
 
-            // 6. ヨー回転 (水平360°全方位見回し Y軸回転)
+            // (c) ヨー回転 (水平360°全方位見回し Y軸回転)
             // camPanX: 水平ドラッグによる方位角回転 (Gururin 準拠の自然な見回し方向)
             float yaw = u.camPanX * (2.0f * 3.141592653589793f);
             float cY = cos(yaw);
             float sY = sin(yaw);
-            ray = float3(ray.x * cY - ray.z * sY, ray.y, ray.x * sY + ray.z * cY);
-            ray = normalize(ray);
+            float3 dWorld = normalize(float3(d2.x * cY - d2.z * sY, d2.y, d2.x * sY + d2.z * cY));
 
-            // 7. 光線方向から Equirectangular 球面座標 (方位角 theta, 仰角 phi) への変換
-            float theta = atan2(ray.x, -ray.z); // [-PI, PI]
-            float phi = asin(clamp(ray.y, -1.0f, 1.0f)); // [-PI/2, PI/2]
+            // 5. カメラ距離・投影方式
+            // u.panoProjection: 
+            // 0 = トンネルビュー (球体内面 BackSide レイトレーシング / Gururin互換)
+            // 1 = 3D惑星 (球体外面 FrontSide レイトレーシング / 正像補正付き)
+            // 2 = 平射リトルプラネット (Stereographic Fisheye / 地面中心の美しい小惑星投影)
+            float D = max(0.0f, u.panoDistance);
+            float3 pWorld;
+            float sphereAlpha = 1.0f; // 球の外側を判定するアルファ
+
+            if (u.panoProjection == 2) {
+                // --- 投影方式 2: 平射リトルプラネット (Stereographic Fisheye Little Planet) ---
+                // 画面中心 (0, 0) からの極座標系で、地面 (真下 -Y) を中心として周囲に360°空が広がるリトルプラネット
+                float r = length(scr);
+                float alpha = atan2(scr.x, scr.y); // 上方向を0として時計回り
+
+                // ズーム・FOV・panoDistance に連動した立体角スケール
+                // D を上げることで惑星がキュッと丸まり、地平線から空までがダイナミックに巻き込まれる
+                float scale = (0.5f / tan(halfFovRad)) * (1.0f / max(0.15f, 1.0f + D * 1.8f));
+                float psi = 2.0f * atan(r / max(0.001f, scale)); // 天底 (-Y) からの極角 [0, PI]
+
+                if (psi > 3.14159265f) {
+                    sphereAlpha = clamp((3.20f - psi) * 15.0f, 0.0f, 1.0f);
+                }
+
+                // 未回転のローカル天底中心ベクトル (真下 -Y が psi=0)
+                float sinPsi = sin(min(psi, 3.14159265f));
+                float cosPsi = cos(min(psi, 3.14159265f));
+                float3 pLocal = float3(sinPsi * sin(alpha), -cosPsi, -sinPsi * cos(alpha));
+
+                // カメラ剛体回転（Roll -> Pitch -> Yaw）の適用
+                float3 pr1 = pLocal;
+                if (abs(u.camRoll) > 0.0001f) {
+                    float cR = cos(u.camRoll);
+                    float sR = sin(u.camRoll);
+                    pr1 = float3(pLocal.x * cR - pLocal.y * sR, pLocal.x * sR + pLocal.y * cR, pLocal.z);
+                }
+                float3 pr2 = pr1;
+                if (abs(pitch) > 0.0001f) {
+                    float cP = cos(pitch);
+                    float sP = sin(pitch);
+                    pr2 = float3(pr1.x, pr1.y * cP - pr1.z * sP, pr1.y * sP + pr1.z * cP);
+                }
+                pWorld = normalize(float3(pr2.x * cY - pr2.z * sY, pr2.y, pr2.x * sY + pr2.z * cY));
+
+            } else if (D < 0.005f) {
+                // --- 中心視点 (標準内部パノラマ): 計算コストゼロで光線方向がそのまま球面交点 ---
+                pWorld = dWorld;
+            } else {
+                // --- 球体レイトレーシング (トンネルビュー / 3D惑星) ---
+                // カメラが球の中心からオフセットしている場合:
+                // 未回転のカメラ位置: (0, 0, D)。これを同一の回転でワールド座標へ変換
+                float3 cLocal = float3(0.0f, 0.0f, D);
+                float3 c1 = cLocal;
+                if (abs(u.camRoll) > 0.0001f) {
+                    float cR = cos(u.camRoll);
+                    float sR = sin(u.camRoll);
+                    c1 = float3(cLocal.x * cR - cLocal.y * sR, cLocal.x * sR + cLocal.y * cR, cLocal.z);
+                }
+                float3 c2 = c1;
+                if (abs(pitch) > 0.0001f) {
+                    float cP = cos(pitch);
+                    float sP = sin(pitch);
+                    c2 = float3(c1.x, c1.y * cP - c1.z * sP, c1.y * sP + c1.z * cP);
+                }
+                float3 cWorld = float3(c2.x * cY - c2.z * sY, c2.y, c2.x * sY + c2.z * cY);
+
+                // レイと球の交差: ||cWorld + t * dWorld||^2 = 1.0 (R=1.0)
+                // t^2 + 2 * t * dot(cWorld, dWorld) + (dot(cWorld, cWorld) - 1.0) = 0
+                float b = dot(cWorld, dWorld);
+                float c = dot(cWorld, cWorld) - 1.0f; // D*D - 1.0f
+                float delta = b * b - c;
+
+                if (D < 1.0f) {
+                    // カメラが球の内部にある場合: 常に交差する
+                    float t = -b + sqrt(max(0.0f, delta));
+                    pWorld = normalize(cWorld + t * dWorld);
+                } else {
+                    // カメラが球の外部にある場合 (D >= 1.0):
+                    if (delta < 0.0f) {
+                        // 球の外側（背景・宇宙空間）
+                        return float4(0.0f, 0.0f, 0.0f, 1.0f);
+                    }
+                    float sqrtDelta = sqrt(delta);
+                    float tNear = -b - sqrtDelta;
+                    float tFar  = -b + sqrtDelta;
+
+                    if (tFar < 0.0f) {
+                        // 球がカメラの後方にある場合
+                        return float4(0.0f, 0.0f, 0.0f, 1.0f);
+                    }
+
+                    // 投影方式: 0 = トンネルビュー (球の奥側の内面 BackSide), 1 = 3D惑星 (球の手前外面 FrontSide)
+                    float tHit = (u.panoProjection == 1 && tNear > 0.0f) ? tNear : tFar;
+                    pWorld = normalize(cWorld + tHit * dWorld);
+
+                    // 球の輪郭部 (delta が 0 付近) でのサブピクセル・アンチエイリアシング
+                    sphereAlpha = clamp(sqrtDelta * 35.0f, 0.0f, 1.0f);
+                }
+            }
+
+            // 6. 球面交点 pWorld から Equirectangular (方位角 theta, 仰角 phi) への変換
+            float theta = atan2(pWorld.x, -pWorld.z); // [-PI, PI]
+            // 3D惑星 (凸面外面 FrontSide) では、外側から球を見ているため左右を反転させて正像にする
+            if (u.panoProjection == 1 && D >= 1.0f) {
+                theta = -theta;
+            }
+            float phi = asin(clamp(pWorld.y, -1.0f, 1.0f)); // [-PI/2, PI/2]
 
             // UV 座標 (横方向はシームレスに 0.0〜1.0 でループ wrap)
             float uCoord = fract((theta / (2.0f * 3.141592653589793f)) + 0.5f);
             float vCoord = clamp(0.5f - (phi / 3.141592653589793f), 0.0f, 1.0f);
             float2 basePanoUV = float2(uCoord, vCoord);
 
-            // 8. ODS (全方位ステレオ) 高精度レイマーチング DIBR
+            // 7. ODS (全方位ステレオ) 高精度レイマーチング DIBR
             float totalCoff = u.coff + u.camMotionX;
+            if (D > 1.0f && u.panoProjection != 2) {
+                totalCoff *= clamp(1.0f / D, 0.3f, 1.0f);
+            }
             float2 finalPanoUV = depthMakerPanorama(
                 basePanoUV,
                 totalCoff,
@@ -1174,24 +1297,26 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 finalPanoUV.y = clamp(finalPanoUV.y - yDisparity, 0.0f, 1.0f);
             }
 
-            // 可視化モード
+            // 8. 可視化・ポートレート・通常カラー出力
+            float4 outColor;
             if (u.visualizationMode == 1) {
                 float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
                 dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                return float4(turboColormap(1.0f - dVis), 1.0f);
+                outColor = float4(turboColormap(1.0f - dVis), 1.0f);
             } else if (u.visualizationMode == 2) {
                 float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
                 dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                return float4(float3(dVis), 1.0f);
-            }
-
-            if (u.portraitDepthMode != 0) {
+                outColor = float4(float3(dVis), 1.0f);
+            } else if (u.portraitDepthMode != 0) {
                 float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
                 dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                return float4(float3(1.0f - dVis), 1.0f);
+                outColor = float4(float3(1.0f - dVis), 1.0f);
+            } else {
+                outColor = colorTex.sample(panoSampler, finalPanoUV);
             }
 
-            return colorTex.sample(panoSampler, finalPanoUV);
+            outColor.rgb *= sphereAlpha;
+            return outColor;
         }
 
         float2 uv = in.uv;

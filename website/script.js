@@ -2,18 +2,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // Translation Data
     const translations = {
         'ja': {
-            'meta-desc': 'DepthStereo - 2D写真から創る高精度AI 2.5D立体視 & Apple Vision Pro空間ビデオ制作スタジオ',
-            'title': 'DepthStereo | AI 2.5D 立体視 & 空間ビデオ制作スタジオ',
-            'mac-exclusive': ' DepthStereo は macOS 専用アプリケーションです。',
+            'meta-desc': 'PanorStereo - 単眼360°全天球パノラマ写真から創る高精度AI全方位立体視 & 空間ビデオ制作スタジオ',
+            'title': 'PanorStereo | 360° 全天球パノラマ AI 立体視 & 空間ビデオ制作スタジオ',
+            'mac-exclusive': ' PanorStereo は macOS 専用アプリケーションです。',
             'nav-features': '機能',
             'nav-tech': 'テクノロジー',
             'nav-download': 'ダウンロード',
             'btn-get-beta': '無料ダウンロード',
             'hero-title': '<span>全天球を超え、</span><br><span>空間を再構築する。</span>',
-            'hero-version': 'v0.0.1 (2026.11.11)',
+            'hero-version': 'v0.1.0 (2026.11.13)',
             'hero-subtitle': 'PanorStereo は、単眼360°全天球パノラマ写真から先端AIが高精度な全方位深度を自動解析し、Gururin方式ビューアー・ODS立体視・空間ビデオを生成する macOS 専用アプリケーションです。',
             'about-desc': 'PanorStereo は、最先端のパノラマ深度推定AI技術（DAP 360° / MoGe-2 / Depth Anything 3 & V2 / Apple Depth Pro）を活用し、元パノラマ写真の解像度とディテールを100%無劣化で保ったまま高品質な全方位立体視（ODS）と空間ビデオを制作・鑑賞することに特化した、macOS専用のクリエイティブスタジオです。',
             'btn-try-free': '無料で試す',
+            'btn-view-features': '機能を見る',
             'story-badge': 'Development Story',
             'story-title': '書割の背後に広がる虚無を塗りつぶす作業について【じじネタ】',
             'story-description': '一枚の平面写真から立体映像を合成する最新技術は、被写体の裏側に生じる「空白の穴」や輪郭の滲みを埋めるために、涙ぐましいほどの数理的隠蔽工作を繰り返している。見てもいない裏側をもっともらしく捏造する技術の進化と、私たちが生きる社会の書割性について。',
@@ -33,6 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
             'about-sharp-content': `<p>DepthStereo は、マイクロソフト研究部門による幾何学重視の「<a href="https://github.com/microsoft/MoGe" target="_blank" class="tech-link">MoGe-2</a>」、最新世代「<a href="https://github.com/ByteDance-Seed/Depth-Anything-3" target="_blank" class="tech-link">Depth Anything 3</a>」、「<a href="https://github.com/DepthAnything/Depth-Anything-V2" target="_blank" class="tech-link">Depth Anything V2</a>」、Apple ML Research の「<a href="https://apple.github.io/ml-depth-pro/" target="_blank" class="tech-link">Apple Depth Pro</a>」に対応しています。最大 1536×1536 の超高精細深度メッシュをリアルタイムに生成し、MetalKit による 60fps+ の極めて滑らかな立体視描画を実現します。<br><span style="font-size: 0.9rem; color: #10b981; display: block; margin-top: 10px;">※本アプリは推論完了と同時にモデルメモリを100%自動解放する安心設計を採用しており、アプリ本体の動作を常に軽量に保ちます。</span></p>`,
             'upd-header-title': '更新履歴',
             'upd-header-subtitle': '安定性とパフォーマンスの向上のため、進化し続けます。',
+            'upd-010-1': '【PanorStereo 0.1.0 アップデート】Gururin 方式パノラマ映像演出システム（見回し・視軸傾きRoll・FOV 1°〜175°超望遠〜超広角フルレンジ・正面リセット）の本格統合。',
+            'upd-010-2': 'カメラ引き距離（Distance）による「リトルプラネット（3D惑星）」および「トンネルビュー」表現と球面レイトレーシングの実装。',
+            'upd-010-3': 'パノラマ専用 360° 回転モーションプリセット（水平・垂直・ロール回転）＆球面Slerp視点補間。',
+            'upd-010-4': 'インスペクターUIの体系的刷新（5タブ構成＆スコープ設計）および「全KF適用」一括反映機能の搭載。',
             'upd-021-1': '【DepthStereo 0.2.1 アップデート】動的視点連動デプスレンダリングの最適化：Metalシェーダー内のパイプライン順序を改善し、DIBRレイトレーシングおよびカメラモーション計算後にデプス可視化パスを実行。立体視モード「Depth」やポートレート写真出力において、視点移動やアニメーションにリアルタイム連動する正確な深度マップ生成を実現。',
             'upd-021-2': '輪郭保護（エッジマージン）統合：視点デプスパスにエッジ境界保護アルゴリズムを適用し、被写体輪郭の不自然なアーティファクトを抑制。',
             'upd-021-3': 'カスタム解像度＆オフスクリーン書き出しのカラーグレーディング完全反映：オフスクリーンレンダリングパスにおいて、明度・コントラスト・黒レベル復元および背景グラデーション設定が確実に反映されるようパイプラインを堅牢化。',
@@ -65,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-001-3': '新プロジェクト形式「.dstereo」完全対応：全設定を非破壊で保存し、Finderでの専用立体視バッジ付きカスタムサムネイルとQuick Lookプレビューに対応。',
             'upd-001-4': 'Apple Vision Pro空間ビデオ（MV-HEVC）および4K Side-by-Side動画・スイング立体動画・深度付きポートレートHEIC写真の直接書き出しに対応。',
             'dl-title': '体験を、今すぐ。',
-            'dl-subtitle': 'PanorStereo v0.0.1 がリリースされました。',
+            'dl-subtitle': 'PanorStereo v0.1.0 がリリースされました。',
             'btn-download': 'PanorStereo をダウンロード',
             'dl-support': 'Supported on macOS 14.0+ (Apple Silicon Required)',
             'foot-doc': 'オンラインマニュアル',
@@ -84,10 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'nav-download': 'Download',
             'btn-get-beta': 'Free Download',
             'hero-title': '<span>Beyond the Sphere,</span><br><span>Panoramas Reconstructed in 3D.</span>',
-            'hero-version': 'v0.0.1 (2026.11.11)',
+            'hero-version': 'v0.1.0 (2026.11.13)',
             'hero-subtitle': 'PanorStereo transforms monocular 360° equirectangular panoramas into immersive stereoscopic 3D scenes using advanced AI omnidirectional depth estimation.',
             'about-desc': 'PanorStereo harnesses cutting-edge AI depth models (DAP 360°, MoGe-2, Depth Anything 3 & V2, Apple Depth Pro) to craft pristine stereoscopic 3D while preserving 100% of original panorama resolution.',
             'btn-try-free': 'Try for Free',
+            'btn-view-features': 'Explore Features',
             'story-badge': 'Development Story',
             'story-title': 'On the Task of Filling in the Void Behind the Scenery [Current Events]',
             'story-description': 'Cutting-edge techniques for synthesizing 3D stereoscopic imagery from a single 2D photo perform meticulous mathematical maneuvers to fill disoccluded voids and edge halos. An authentic essay on the evolution of hallucinating unseen perspectives and the theatrical scenery of our modern society.',
@@ -107,6 +113,10 @@ document.addEventListener('DOMContentLoaded', () => {
             'about-sharp-content': `<p>DepthStereo supports Microsoft Research's geometry-focused <a href="https://github.com/microsoft/MoGe" target="_blank" class="tech-link">MoGe-2</a>, ByteDance's latest <a href="https://github.com/ByteDance-Seed/Depth-Anything-3" target="_blank" class="tech-link">Depth Anything 3</a>, <a href="https://github.com/DepthAnything/Depth-Anything-V2" target="_blank" class="tech-link">Depth Anything V2</a>, and Apple ML Research's <a href="https://apple.github.io/ml-depth-pro/" target="_blank" class="tech-link">Apple Depth Pro</a>. It constructs up to 1536px ultra-high-resolution surface meshes in real-time, rendered smoothly at 60fps+ with Apple Silicon Metal.<br><span style="font-size: 0.9rem; color: #10b981; display: block; margin-top: 10px;">*Inference automatically returns 100% of memory to macOS upon completion, ensuring your Mac remains fast and responsive.</span></p>`,
             'upd-header-title': 'Changelog',
             'upd-header-subtitle': 'Continuous evolution for peak stability and performance.',
+            'upd-010-1': '[PanorStereo 0.1.0 Update] Gururin-style panoramic cinematography tools (Yaw, Pitch, view-axis Roll, extended FOV 1° to 175°, and Front Horizon Reset).',
+            'upd-010-2': 'Camera Distance control enabling exterior Little Planet (3D Globe) and interior Tunnel View projections with analytic ray-sphere intersection.',
+            'upd-010-3': 'Dedicated 360° continuous rotation motion presets (Horizontal, Vertical, Barrel Roll) and spherical Slerp interpolation.',
+            'upd-010-4': 'Re-architected 5-tab studio inspector UI with one-click "Apply to All Keyframes" batch unification.',
             'upd-021-1': '[DepthStereo 0.2.1 Update] Dynamic Perspective Depth Rendering Optimization: Refactored Metal shader pipeline to execute the depth visualization pass after DIBR raytracing and camera motion synthesis. Real-time Depth display mode and Portrait photo export now accurately track dynamic camera viewpoints and animation loops.',
             'upd-021-2': 'Edge Guard Integration: Applied boundary edge protection to the perspective depth pass to eliminate border artifacts.',
             'upd-021-3': 'Full Color Grading & Background Pass-Through on Offscreen Export: Ensured brightness, contrast, black point restoration, and gradient background settings are faithfully applied during custom resolution and offscreen rendering exports.',
@@ -139,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'upd-001-3': 'Native .dstereo Project Format: Non-destructive saves with custom Finder thumbnails and Quick Look integration.',
             'upd-001-4': 'Direct export support for Apple Vision Pro Spatial Video (MV-HEVC), 4K Side-by-Side, Wigglegram swings, and Portrait HEIC photos.',
             'dl-title': 'Experience it, Right Now.',
-            'dl-subtitle': 'PanorStereo v0.0.1 has been released.',
+            'dl-subtitle': 'PanorStereo v0.1.0 has been released.',
             'btn-download': 'Download PanorStereo',
             'dl-support': 'Supported on macOS 14.0+ (Apple Silicon Required)',
             'foot-doc': 'Online Manual',
@@ -251,8 +261,219 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
-    
 
+    // =========================================================================
+    // Spatial Spherical Wireframe Background (Canvas)
+    // =========================================================================
+    const initSpatialCanvas = () => {
+        const canvas = document.getElementById('spatial-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
 
-    console.log('DepthStereo landing page active with dynamic CounterAPI support.');
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let isVisible = true;
+
+        const resize = () => {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = canvas.parentElement.offsetWidth || window.innerWidth;
+            height = canvas.parentElement.offsetHeight || window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+        };
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Pause animation when hero is off-screen to preserve battery/GPU
+        const heroSection = document.querySelector('.hero');
+        if (heroSection && 'IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                isVisible = entries[0].isIntersecting;
+            }, { threshold: 0.05 });
+            observer.observe(heroSection);
+        }
+
+        let rotY = 0;
+        let targetTiltX = 0;
+        let targetTiltY = 0;
+        let currentTiltX = 0;
+        let currentTiltY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            const nx = (e.clientX / window.innerWidth) * 2 - 1;
+            const ny = (e.clientY / window.innerHeight) * 2 - 1;
+            targetTiltX = -ny * 0.18; // Pitch tilt
+            targetTiltY = nx * 0.25;  // Yaw tilt
+        }, { passive: true });
+
+        // Geometry definition
+        const parallels = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
+        const meridiansCount = 14;
+
+        const render = () => {
+            if (!isVisible) {
+                requestAnimationFrame(render);
+                return;
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Center of sphere (shifted slightly right on wide screens)
+            const cx = width > 1024 ? width * 0.62 : width * 0.5;
+            const cy = height * 0.52;
+            const radius = Math.min(width, height) * (width > 1024 ? 0.44 : 0.40);
+            const cameraDist = radius * 2.8;
+
+            rotY += 0.0012;
+            currentTiltX += (targetTiltX - currentTiltX) * 0.04;
+            currentTiltY += (targetTiltY - currentTiltY) * 0.04;
+
+            const totalYaw = rotY + currentTiltY;
+            const totalPitch = 0.22 + currentTiltX; // natural downward angle
+
+            const cosY = Math.cos(totalYaw);
+            const sinY = Math.sin(totalYaw);
+            const cosX = Math.cos(totalPitch);
+            const sinX = Math.sin(totalPitch);
+
+            const project = (x, y, z) => {
+                // Rotate around Y
+                const x1 = x * cosY + z * sinY;
+                const z1 = -x * sinY + z * cosY;
+                // Rotate around X
+                const y1 = y * cosX - z1 * sinX;
+                const z2 = y * sinX + z1 * cosX;
+
+                const proj = cameraDist / (cameraDist - z2);
+                return {
+                    x: cx + x1 * proj,
+                    y: cy - y1 * proj,
+                    z: z2,
+                    visible: z2 > -radius * 0.95
+                };
+            };
+
+            // 1. Draw Parallels (Latitude lines)
+            parallels.forEach(latDeg => {
+                const latRad = (latDeg * Math.PI) / 180;
+                const rLat = radius * Math.cos(latRad);
+                const y = radius * Math.sin(latRad);
+                const steps = 60;
+                const isEquator = latDeg === 0;
+
+                ctx.beginPath();
+                let started = false;
+
+                for (let i = 0; i <= steps; i++) {
+                    const lonRad = (i / steps) * Math.PI * 2;
+                    const x = rLat * Math.sin(lonRad);
+                    const z = rLat * Math.cos(lonRad);
+                    const p = project(x, y, z);
+
+                    if (!started) {
+                        ctx.moveTo(p.x, p.y);
+                        started = true;
+                    } else {
+                        ctx.lineTo(p.x, p.y);
+                    }
+                }
+
+                if (isEquator) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                    ctx.lineWidth = 1.6;
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+                    ctx.lineWidth = 0.9;
+                }
+                ctx.stroke();
+            });
+
+            // 2. Draw Meridians (Longitude lines)
+            for (let m = 0; m < meridiansCount; m++) {
+                const lonRad = (m / meridiansCount) * Math.PI * 2;
+                const steps = 44;
+                const isPrime = m === 0;
+
+                ctx.beginPath();
+                let started = false;
+
+                for (let i = 0; i <= steps; i++) {
+                    const latRad = -Math.PI / 2 + (i / steps) * Math.PI;
+                    const rLat = radius * Math.cos(latRad);
+                    const y = radius * Math.sin(latRad);
+                    const x = rLat * Math.sin(lonRad);
+                    const z = rLat * Math.cos(lonRad);
+                    const p = project(x, y, z);
+
+                    if (!started) {
+                        ctx.moveTo(p.x, p.y);
+                        started = true;
+                    } else {
+                        ctx.lineTo(p.x, p.y);
+                    }
+                }
+
+                if (isPrime) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                    ctx.lineWidth = 1.6;
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                    ctx.lineWidth = 0.85;
+                }
+                ctx.stroke();
+            }
+
+            requestAnimationFrame(render);
+        };
+
+        requestAnimationFrame(render);
+    };
+
+    // =========================================================================
+    // Hero 3D Studio Window Interactive Parallax
+    // =========================================================================
+    const initHeroParallax = () => {
+        const showcase = document.getElementById('hero-showcase');
+        const stage = document.getElementById('layer-stage');
+        if (!showcase || !stage) return;
+
+        let targetRotX = 8;
+        let targetRotY = -14;
+        let curRotX = 8;
+        let curRotY = -14;
+
+        showcase.addEventListener('mousemove', (e) => {
+            const rect = showcase.getBoundingClientRect();
+            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+
+            targetRotY = -14 + nx * 10; // -24deg ~ -4deg
+            targetRotX = 8 - ny * 8;    // 0deg ~ 16deg
+        });
+
+        showcase.addEventListener('mouseleave', () => {
+            targetRotX = 8;
+            targetRotY = -14;
+        });
+
+        const updateParallax = () => {
+            curRotX += (targetRotX - curRotX) * 0.08;
+            curRotY += (targetRotY - curRotY) * 0.08;
+
+            stage.style.transform = `rotateY(${curRotY.toFixed(2)}deg) rotateX(${curRotX.toFixed(2)}deg)`;
+            requestAnimationFrame(updateParallax);
+        };
+
+        requestAnimationFrame(updateParallax);
+    };
+
+    // Run canvas and parallax
+    initSpatialCanvas();
+    initHeroParallax();
+
+    console.log('PanorStereo Studio visual experience initialized.');
 });

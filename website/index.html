@@ -9,18 +9,18 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:title" content="PanorStereo | 360° 全天球パノラマ AI 立体視 & 空間ビデオ制作スタジオ">
     <meta property="og:description" content="単眼の360°全天球パノラマ写真から高精度な全方位深度とODS立体視空間を生成。DAP (Depth Any Panoramas) による全方位深度推定と Gururin方式全天球ビューアーを搭載した macOS 専用アプリ。">
-    <meta property="og:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.0.1">
+    <meta property="og:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.1.0">
     <meta property="og:type" content="website">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="PanorStereo | 360° 全天球パノラマ AI 立体視 & 空間ビデオ制作スタジオ">
     <meta name="twitter:description" content="単眼の360°全天球パノラマ写真から高精度な全方位深度とODS立体視空間を生成。DAP (Depth Any Panoramas) による全方位深度推定と Gururin方式全天球ビューアーを搭載した macOS 専用アプリ。">
-    <meta name="twitter:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.0.1">
+    <meta name="twitter:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.1.0">
 
-    <link rel="icon" type="image/png" href="favicon.png?v=0.0.1">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.0.1">
-    <link rel="stylesheet" href="styles.css?v=0.0.1">
+    <link rel="icon" type="image/png" href="favicon.png?v=0.1.0">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.0">
+    <link rel="stylesheet" href="styles.css?v=0.1.0">
 </head>
 <body>
 
@@ -41,19 +41,77 @@
     <div class="tategaki">全方位を、再定義する。</div>
 
     <section class="hero">
-        <div class="hero-background"></div>
+        <div class="hero-background">
+            <div class="hero-ambient-glow"></div>
+            <canvas id="spatial-canvas" class="hero-canvas"></canvas>
+        </div>
         <div class="hero-content">
-            <a href="#download" class="hero-app-icon reveal">
-                <img src="assets/app_icon.png?v=0.0.1" alt="PanorStereo Icon">
-            </a>
             <div class="hero-text-panel reveal">
-                <div class="hero-app-name"><span class="depth">Panor</span><span class="stereo">Stereo</span></div>
-                <div class="hero-version" data-i18n="hero-version">v0.0.1 (2026.11.11)</div>
+                <div class="hero-app-header">
+                    <a href="#download" class="hero-app-badge-icon" title="PanorStereo">
+                        <img src="assets/app_icon.png?v=0.1.0" alt="PanorStereo Icon">
+                    </a>
+                    <div>
+                        <div class="hero-app-name"><span class="depth">Panor</span><span class="stereo">Stereo</span></div>
+                        <div class="hero-version" data-i18n="hero-version">v0.1.0 (2026.11.13)</div>
+                    </div>
+                </div>
                 <div class="badge-zen">Next-Gen Panoramic Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>全天球を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">PanorStereo は、単眼360°全天球パノラマ写真から先端AIが高精度な全方位深度を自動解析し、Gururin方式ビューアー・ODS立体視・空間ビデオを生成する macOS 専用アプリケーションです。</p>
                 <div class="hero-btns">
                     <a href="#download" class="btn-cta" data-i18n="btn-try-free" style="padding: 16px 40px; font-size: 1.1rem;">無料で試す</a>
+                    <a href="#features" class="btn-secondary" data-i18n="btn-view-features">機能を見る</a>
+                </div>
+            </div>
+
+            <!-- 3D Studio Mockup Showcase -->
+            <div class="hero-showcase reveal" id="hero-showcase">
+                <div class="studio-window">
+                    <div class="window-header">
+                        <div class="traffic-lights">
+                            <span class="light close"></span>
+                            <span class="light minimize"></span>
+                            <span class="light maximize"></span>
+                        </div>
+                        <div class="window-title">
+                            <span class="window-brand">PanorStereo Studio</span>
+                            <span class="window-file">— sample_equirectangular_360.pstereo</span>
+                        </div>
+                        <div class="window-status-pill">
+                            <span class="status-dot"></span>
+                            <span>Metal Native 60fps</span>
+                        </div>
+                    </div>
+                    <div class="window-viewport">
+                        <div class="layer-stage" id="layer-stage">
+                            <!-- Layer 1: 2D Source Panorama -->
+                            <div class="stage-layer layer-pano" data-layer="pano">
+                                <div class="layer-tag">1. Monocular 360° ERP</div>
+                                <div class="layer-img-container">
+                                    <img src="assets/zen_hero.jpg?v=0.1.0" alt="2D Panorama Source">
+                                </div>
+                            </div>
+                            <!-- Layer 2: AI Metric Depth Map -->
+                            <div class="stage-layer layer-depth" data-layer="depth">
+                                <div class="layer-tag">2. AI Omnidirectional Metric Depth</div>
+                                <div class="depth-visual-surface"></div>
+                            </div>
+                            <!-- Layer 3: ODS Stereo Reconstruction -->
+                            <div class="stage-layer layer-stereo" data-layer="stereo">
+                                <div class="layer-tag">3. ODS Spatial 3D / Gururin</div>
+                                <div class="stereo-visual-surface">
+                                    <div class="stereo-grid-overlay"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Viewport HUD Overlay -->
+                        <div class="viewport-hud">
+                            <div class="hud-pill"><span class="hud-label">FOV</span> 75°</div>
+                            <div class="hud-pill"><span class="hud-label">Engine</span> DAP 360°</div>
+                            <div class="hud-pill active"><span class="hud-label">Stereo</span> ODS Active</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -64,6 +122,46 @@
             <p data-i18n="about-desc">
                 <!-- Content will be injected by script.js -->
             </p>
+        </div>
+    </section>
+
+    <!-- Stereo Creative Studio Trilogy Section -->
+    <section class="stereo-trilogy" id="trilogy">
+        <div class="container reveal">
+            <div class="trilogy-header">
+                <div class="badge-zen">Spatial Creative Studio Trilogy</div>
+                <h2>空間の可能性を切り拓く、3つのアプローチ</h2>
+                <p>対象フォーマットと数理的アプローチに特化した、Apple Silicon ネイティブの立体視スタジオ群。</p>
+            </div>
+            <div class="trilogy-banner">
+                <img src="assets/series_trilogy.jpg" alt="SplatStereo, DepthStereo, PanorStereo" class="trilogy-image">
+            </div>
+            <div class="trilogy-grid">
+                <div class="trilogy-card card-splat">
+                    <div class="card-header-badge">
+                        <div class="card-color-dot dot-red"></div>
+                        <span class="card-label">Red</span>
+                    </div>
+                    <h3>SplatStereo</h3>
+                    <p>3D Gaussian Splatting による高忠実度なシーン再構築と自由視点レンダリング。</p>
+                </div>
+                <div class="trilogy-card card-depth">
+                    <div class="card-header-badge">
+                        <div class="card-color-dot dot-green"></div>
+                        <span class="card-label">Green</span>
+                    </div>
+                    <h3>DepthStereo</h3>
+                    <p>単眼写真からAIメトリック深度を推定し、精密な2.5D視差と空間ビデオを生成。</p>
+                </div>
+                <div class="trilogy-card card-panor active-current">
+                    <div class="card-header-badge">
+                        <div class="card-color-dot dot-white"></div>
+                        <span class="card-label">White — Current</span>
+                    </div>
+                    <h3>PanorStereo</h3>
+                    <p>360°全天球パノラマ写真から全方位深度を解析し、無劣化なODS立体空間を構築。</p>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -101,7 +199,7 @@
                     <h3 data-i18n="feat-1-title">1枚の写真から無劣化2.5D空間へ</h3>
                     <p data-i18n="feat-1-desc">Apple Depth Pro (最大1536px) および Depth Anything V2 により、元写真の解像度を1ピクセルも損なうことなく高精細な立体空間を瞬時に立ち上げます。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.0.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.1.0');"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -110,7 +208,7 @@
                     <h3 data-i18n="feat-2-title">没入感を極める<br>立体視</h3>
                     <p data-i18n="feat-2-desc">SBS、アナグリフ、インターレースなど、多彩な立体視モードに対応。単なる映像を超え、その場にいるような「気配」までをも描き出します。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.0.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.1.0');"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -119,7 +217,7 @@
                     <h3 data-i18n="feat-3-title">自在な<br>カメラワーク</h3>
                     <p data-i18n="feat-3-desc">直感的なキーフレームエディタで、シネマティックな視点移動を自由に設計。空間の中を泳ぐような、滑らかなモーションを実現します。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.0.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.1.0');"></div>
             </div>
 
             <div class="feature-item reveal">
@@ -128,7 +226,7 @@
                     <h3 data-i18n="feat-4-title">洗練された<br>プロジェクト管理</h3>
                     <p data-i18n="feat-4-desc">すべての設定を一元管理。最新の macOS と Apple シリコンに最適化された、プロフェッショナルのための道具。作業そのものが心地よい体験に変わります。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.0.1');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.1.0');"></div>
             </div>
         </div>
     </section>
@@ -165,7 +263,7 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-emerald-glow); font-weight: 600; text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); margin-bottom: 40px;">PanorStereo v0.0.1 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-emerald-glow); font-weight: 600; text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); margin-bottom: 40px;">PanorStereo v0.1.0 がリリースされました。</p>
             <a href="https://panorstereo.p-media.jp/PanorStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">PanorStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 14.0+ (Apple Silicon Required)</p>
 
@@ -178,6 +276,20 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v0.1.0 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v0.1.0</span>
+                    <span class="version-date">2026.11.13</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-010-1">Gururin 方式パノラマ映像演出システム（見回し・視軸傾きRoll・FOV 1°〜175°・正面リセット）の本格統合</li>
+                    <li data-i18n="upd-010-2">カメラ引き距離（Distance）による「リトルプラネット（3D惑星）」および「トンネルビュー」表現と球面レイトレーシング</li>
+                    <li data-i18n="upd-010-3">パノラマ専用 360° 回転モーションプリセット（水平・垂直・ロール回転）＆球面Slerp視点補間</li>
+                    <li data-i18n="upd-010-4">インスペクターUIの体系的刷新（5タブ構成＆スコープ設計）および「全KF適用」一括反映機能の搭載</li>
+                </ul>
+            </div>
+
             <!-- v0.0.1 -->
             <div class="changelog-item">
                 <div class="version-header">
@@ -319,6 +431,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=0.0.1"></script>
+    <script src="script.js?v=0.1.0"></script>
 </body>
 </html>

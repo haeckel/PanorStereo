@@ -1,3 +1,61 @@
+PanorStereo v0.1.0 リリースノート / Release Notes (2026.11.13)
+
+==================================================
+【PanorStereo v0.1.0 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.1.0 新機能・ハイライト】
+- Gururin 方式パノラマ映像演出システムの本格統合:
+  - カメラ構図コントロール（見回し・引き・傾き）：
+    - 水平見回し（Yaw: 0°〜360°）、仰角チルト（Pitch: -90°〜+90°）
+    - 視軸傾き（Roll: -180°〜+180°）によるダイナミックな傾斜・バレルロール演出
+    - 視野角（FOV: 1.0°〜175.0°）超望遠から超広角魚眼までのフルレンジ対応
+    - カメラ引き距離（Distance: 0.00〜2.00+）による「リトルプラネット（3D惑星）」および「トンネルビュー」表現
+    - ワンクリック「正面リセット（Yaw: 180°, Pitch: 0°, Roll: 0°）」
+  - パノラマ専用 360° 回転モーションプリセット（動画演出）：
+    - 「360°水平回転」（右回転 / 左回転）
+    - 「360°垂直回転」（上回転 / 下回転）
+    - 「360°ロール」（時計回り / 反時計回り）
+  - パノラマ・球面 Slerp 視点補間 & 距離補間:
+    - キーフレーム間トランジション時に原点を中心とする球面Slerp補間を行い、視点距離を一定に保ちながら滑らかでドラマチックなカメラワークを生成。
+- インスペクターUIの体系的刷新（5タブ構造 & スコープ設計）:
+  - 「基本設定（作品全体）」「構図」「動画演出」「立体視・深度」「書き出し・出力」の5タブに再編。
+  - 各タブにグローバル設定とキーフレーム対象設定の適用スコープを明示するバッジ・ヘルプを新設。
+  - 「全KF適用」ボタンにより、現在の構図・立体演出・色調設定を全キーフレームへ一括適用可能に。
+- Metal パノラマ・レイトレーシングシェーダーの強化:
+  - 単位球体との交差判定（レイトレーシング）により、カメラ引き（D >= 1.0）時の「リトルプラネット（凸面 FrontSide）」および「トンネルビュー（内面 BackSide）」を完全描画。
+  - 球面輪郭部のサブピクセル・アンチエイリアシングおよび 3D ODS（Omni-directional Stereo）レイマーチング DIBR の最適化。
+- パノラマ画像専用ダイアログ・文言の刷新:
+  - パノラマ画像（JPG, PNG, HEIC）専用の開く・再リンクダイアログやツールバー、ステータスメッセージへ全面最適化。
+
+==================================================
+[v0.1.0 New Features & Highlights]
+==================================================
+- Full Integration of Gururin-Style Panorama Cinematic Tools:
+  - Comprehensive Camera Framing Controls:
+    - Panoramic Yaw (0° to 360°) and Pitch (-90° to +90°) navigation.
+    - View-axis Roll (-180° to +180°) for dynamic tilt and barrel-roll cinematography.
+    - Extended Field-of-View (FOV: 1.0° to 175.0°) covering extreme telephoto to ultra-wide fisheye.
+    - Camera Distance (0.00 to 2.00+) unlocking "Little Planet (3D Mini-Globe)" and "Tunnel View" visual effects.
+    - One-click "Reset Front Horizon" button (Yaw: 180°, Pitch: 0°, Roll: 0°).
+  - Dedicated Panoramic 360° Continuous Motion Presets:
+    - "360° Horizontal Orbit" (Clockwise / Counterclockwise).
+    - "360° Vertical Flip" (Upward / Downward).
+    - "360° Barrel Roll" (Clockwise / Counterclockwise).
+  - Panoramic Spherical Slerp Viewpoint & Distance Interpolation:
+    - Smooth keyframe transitions powered by spherical Slerp rotation around origin and distance blending.
+- Re-architected 5-Tab Studio Inspector UI & Scope Design:
+  - Categorized into "General (Global)", "Framing (KF)", "Motion (KF)", "Stereo & Depth", and "Export".
+  - Scope badges clearly distinguish global project-wide parameters from keyframe-specific animations.
+  - "Apply to All KF" buttons instantly propagate Framing, Stereo, and Color parameters across all keyframes.
+- Enhanced Metal Panoramic Raytracing Shaders:
+  - Ray-sphere intersection mathematics accurately render exterior convex "Little Planet" (FrontSide) and interior concave "Tunnel View" (BackSide) projections.
+  - Sub-pixel anti-aliasing along outer planetary silhouettes and optimized ODS stereoscopic raymarching.
+- Refined Panorama-Centric Dialogs & Terminology:
+  - Updated open/relink dialogs, toolbars, and prompts tailored exclusively for panoramic imagery (JPG, PNG, HEIC).
+
+--------------------------------------------------
+
 PanorStereo v0.0.1 リリースノート / Release Notes (2026.11.11)
 
 ==================================================

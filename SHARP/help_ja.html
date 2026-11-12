@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo ヘルプ - 公式マニュアル (v0.0.1)</title>
+    <title>PanorStereo ヘルプ - 公式マニュアル (v0.1.0)</title>
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
@@ -435,11 +435,11 @@ code {
             </div>
         </div>
         <div>
-            <span class="version-pill">Version 0.0.1 (Official Release)</span>
+            <span class="version-pill">Version 0.1.0 (Official Release)</span>
         </div>
         <p class="header-subtitle">
             単眼360°全天球パノラマ写真から、先端AI深度モデルが高精度な全方位奥行きを瞬時に解析。<br>
-            Gururin方式全天球ビューアー・ODS立体視・Apple Vision Pro 空間ビデオを創り出す専用スタジオ。
+            Gururin方式パノラマ映像演出・リトルプラネット・ODS立体視・Apple Vision Pro 空間ビデオを創り出す専用スタジオ。
         </p>
     </header>
 
@@ -467,9 +467,9 @@ code {
                 <p><strong>PanorStereo</strong> は、お手持ちの単眼 360° 全天球パノラマ写真（RICOH THETA、Insta360、GoPro MAX 等の 2:1 正距円筒図法）から、最先端の全方位ディープラーニング深度推定モデル（DAP）と Apple Silicon Native Metal レンダリング技術を活用し、<strong>元パノラマ画像の解像度とディテールを100%無劣化で保ったまま高品質な全方位立体視コンテンツ（ODS）・空間ビデオを制作する</strong> macOS 専用アプリケーションです。</p>
 
                 <div class="highlight-box">
-                    <strong>■ 360° パノラマ専用の全方位深度・立体視パイプライン</strong>
+                    <strong>■ 360° パノラマ専用の全方位深度・立体視パイプライン & Gururin 映像演出（v0.1.0 新機能）</strong>
                     <p>平面画像と異なり、360° 全方位パノラマでは真横を向いた際に視差が消失しないよう、視線円の接線方向から光線を射出する ODS（Omni-directional Stereo）幾何学と境界シームレス補間が不可欠です。<br>
-                    <strong>PanorStereo</strong> では、パノラマ専用のAI基盤モデル「DAP（Depth Any Panoramas 360°）」を搭載し、全天球画像全体を一括推論。さらに Gururin 方式のインタラクティブ全天球ビューアーによって、直感的な視点操作と没入型プレビューを実現しています。</p>
+                    <strong>PanorStereo v0.1.0</strong> では、パノラマ専用のAI基盤モデル「DAP（Depth Any Panoramas 360°）」に加え、Gururin方式の<strong>「カメラ構図（見回し・引き・視軸傾きRoll・超広角FOV 1°〜175°）」「リトルプラネット（3D惑星）/トンネルビュー」「360°回転モーションプリセット（水平・垂直・ロール）」「球面Slerp視点補間」「刷新された5タブインスペクター（全KF適用機能）」</strong>を完全統合。静止画1枚から映画のような全方位カメラワーク動画を制作できます。</p>
                 </div>
 
                 <div class="grid-cards">
@@ -478,16 +478,16 @@ code {
                         <p>Insta360 Research Team の最新基盤モデル DAP（1536×768 メトリック深度）を統合。全天球画像を一括推論し、水面反射や強い太陽光を自動補正します。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🌐 Gururin 方式 360° 全天球ビューアー</h4>
-                        <p>マウスドラッグで全方位（360°×180°）を自由に見渡せる球面ビューアー。FOVスライダー、数値入力、視点リセットを完備。</p>
+                        <h4>🪐 リトルプラネット & トンネルビュー</h4>
+                        <p>カメラ引き距離（Distance）により、球体の外側から惑星を見下ろす「リトルプラネット（3D惑星）」や球体奥側に吸い込まれる「トンネルビュー」を自在に表現。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Apple Silicon Native Metal ODS</h4>
-                        <p>±180°の継ぎ目を滑らかに補間するシームレス球面メッシュと、全方位で自然な立体視を提供するODS幾何パイプライン。</p>
+                        <h4>🎥 360° 回転モーション & 球面Slerp補間</h4>
+                        <p>キーフレーム不要の「360°水平・垂直・ロール回転」プリセットと、キーフレーム間の視点距離を一定保持する球面Slerp補間を完備。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📁 新拡張子 .pstereo</h4>
-                        <p>全天球パノラマ深度マップ、視点、立体視設定を独自形式 <code>.pstereo</code> に保存。FinderでのQuick Lookサムネイル表示に対応。</p>
+                        <h4>🎛️ 5タブ構造インスペクター & 全KF適用</h4>
+                        <p>「基本設定」「構図」「動画演出」「立体視」「出力」の5タブに再編。構図や色調、立体演出をワンクリックで全キーフレームへ一括適用可能です。</p>
                     </div>
                 </div>
             </section>

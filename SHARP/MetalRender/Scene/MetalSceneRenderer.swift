@@ -191,16 +191,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return 0.0
     }
 
-    public func applyCurrentFrame() {
-        guard !bookmarks.isEmpty else { return }
-        let state = BookmarkAnimationEngine.evaluate(
-            at: currentPlaybackTime,
-            bookmarks: bookmarks,
-            isLoop: isLoopSequence
-        )
+    public func applyAnimationState(_ state: BookmarkAnimationState) {
         customCameraPosition = state.position
         customCameraTarget = state.target
         customCameraUp = state.up
+        roll = state.roll
         fovy = Angle(degrees: Double(state.fov))
         focus = state.focus
         depth = state.depth
@@ -217,6 +212,18 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         modelOffsetY = state.modelOffsetY
         modelOffsetZ = state.modelOffsetZ
         modelScale = state.modelScale
+        depthParameters.fovDegrees = state.fov
+        depthParameters.panoramaDistance = state.panoramaDistance
+    }
+
+    public func applyCurrentFrame() {
+        guard !bookmarks.isEmpty else { return }
+        let state = BookmarkAnimationEngine.evaluate(
+            at: currentPlaybackTime,
+            bookmarks: bookmarks,
+            isLoop: isLoopSequence
+        )
+        applyAnimationState(state)
     }
 
     public func resetToSelectedOrFirstKeyframe() {
@@ -230,29 +237,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 bookmarks: bookmarks,
                 isLoop: true
             )
-            customCameraPosition = state.position
-            customCameraTarget = state.target
-            customCameraUp = state.up
-            fovy = Angle(degrees: Double(state.fov))
-            focus = state.focus
-            depth = state.depth
-            brightness = state.brightness
-            contrast = state.contrast
-            restoreBlackPoint = state.restoreBlackPoint
-            lightingEnabled = state.lightingEnabled
-            lightAzimuth = state.lightAzimuth
-            lightElevation = state.lightElevation
-            lightIntensity = state.lightIntensity
-            ambientIntensity = state.ambientIntensity
-            shadowContrast = state.shadowContrast
-            modelOffsetX = state.modelOffsetX
-            modelOffsetY = state.modelOffsetY
-            modelOffsetZ = state.modelOffsetZ
-            modelScale = state.modelScale
-            modelOffsetX = state.modelOffsetX
-            modelOffsetY = state.modelOffsetY
-            modelOffsetZ = state.modelOffsetZ
-            modelScale = state.modelScale
+            applyAnimationState(state)
             metalKitView.needsDisplay = true
         } else {
             customCameraPosition = SIMD3<Float>(0, 0, -3.0)
@@ -398,7 +383,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         if Self.isImageFile(model) {
             let inference = try await DepthAnythingRunner.shared.inferDepth(
                 from: model,
-                preferEmbeddedHEIC: AppSettings.shared.preferEmbeddedHEICDepth
+                preferEmbeddedHEIC: false
             )
             let depthMesh = try DepthMeshRenderer(
                 device: device,
@@ -990,10 +975,27 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         )
     }
 
+    /// 現在のコンテンツが 360° 全天球パノラマモードとして動作しているかの判定
+    public var isPanoramaMode: Bool {
+        if AppSettings.shared.panoramaViewMode == 1 { return true }
+        if AppSettings.shared.panoramaViewMode == 2 { return false }
+        if let aspect = depthMeshRenderer?.imageAspectRatio {
+            return aspect >= 1.7 && aspect <= 2.3
+        }
+        let w = AppSettings.shared.originalImageWidth
+        let h = AppSettings.shared.originalImageHeight
+        if w > 0 && h > 0 {
+            let r = w / h
+            return r >= 1.7 && r <= 2.3
+        }
+        return false
+    }
+
     public func orbit(deltaX: Float, deltaY: Float, viewHeight: Float = 600.0, swingPivot: Float = 0.0) {
         guard let pos = customCameraPosition, let tgt = customCameraTarget else { return }
         let vHeight = max(100.0, viewHeight)
-        let s = swingPivot
+        let isPano = isPanoramaMode
+        let s = isPano ? 0.0 : swingPivot // パノラマモード時はステレオのスイングピボットを完全に除外
         var pivotDist: Float = 0
         var originalTarget: SIMD3<Float>? = nil
         var distance: Float = 0
@@ -1015,8 +1017,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             pivotTarget = tgt
         }
 
-        // 2.5D DIBR モード時はドラッグ感度を穏やかにし、裏面へ回り込まないよう安全角度内にクランプ
-        let sensitivityScale: Float = (depthMeshRenderer != nil) ? 0.35 : 1.0
+        // 2.5D DIBR モード時はドラッグ感度を穏やかに。パノラマ時は Gururin 準拠の自然で軽快な 1.0 倍
+        let sensitivityScale: Float = (depthMeshRenderer != nil && !isPano) ? 0.35 : 1.0
         let angleX = (2.0 * Float.pi * deltaX / vHeight) * sensitivityScale
         let angleY = (2.0 * Float.pi * deltaY / vHeight) * sensitivityScale
 
@@ -1049,7 +1051,6 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             customCameraTarget = pivotTarget
         }
 
-        // 2.5D DIBR モード時は水平 ±40°、垂直 ±24° の破綻しないスイートスポットにクランプ
         if depthMeshRenderer != nil, let curPos = customCameraPosition, let curTgt = customCameraTarget {
             let curRel = curPos - curTgt
             let r = max(0.001, length(curRel))
@@ -1057,20 +1058,34 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             if thetaDeg < 0 { thetaDeg += 360.0 }
             let phiDeg = acos(max(-1.0, min(1.0, Double(curRel.y) / Double(r)))) * 180.0 / .pi
 
-            var deltaTheta = thetaDeg - 180.0
-            if deltaTheta > 180.0 { deltaTheta -= 360.0 }
-            if deltaTheta < -180.0 { deltaTheta += 360.0 }
-            let clampedTheta = 180.0 + max(-40.0, min(40.0, deltaTheta))
-            let clampedPhi = 90.0 + max(-24.0, min(24.0, phiDeg - 90.0))
+            if isPano {
+                // パノラマモード: 水平360°全方位エンドレス回転（クランプ解除）、垂直チルトは天頂〜天底（0.3°〜179.7°）
+                let clampedPhi = max(0.3, min(179.7, phiDeg))
+                let tRad = Float(thetaDeg * .pi / 180.0)
+                let pRad = Float(clampedPhi * .pi / 180.0)
+                let clampedRel = SIMD3<Float>(
+                    r * sinf(pRad) * sinf(tRad),
+                    r * cosf(pRad),
+                    r * sinf(pRad) * cosf(tRad)
+                )
+                customCameraPosition = curTgt + clampedRel
+            } else {
+                // 通常 2.5D DIBR モード時は水平 ±40°、垂直 ±24° の破綻しないスイートスポットにクランプ
+                var deltaTheta = thetaDeg - 180.0
+                if deltaTheta > 180.0 { deltaTheta -= 360.0 }
+                if deltaTheta < -180.0 { deltaTheta += 360.0 }
+                let clampedTheta = 180.0 + max(-40.0, min(40.0, deltaTheta))
+                let clampedPhi = 90.0 + max(-24.0, min(24.0, phiDeg - 90.0))
 
-            let tRad = Float(clampedTheta * .pi / 180.0)
-            let pRad = Float(clampedPhi * .pi / 180.0)
-            let clampedRel = SIMD3<Float>(
-                r * sinf(pRad) * sinf(tRad),
-                r * cosf(pRad),
-                r * sinf(pRad) * cosf(tRad)
-            )
-            customCameraPosition = curTgt + clampedRel
+                let tRad = Float(clampedTheta * .pi / 180.0)
+                let pRad = Float(clampedPhi * .pi / 180.0)
+                let clampedRel = SIMD3<Float>(
+                    r * sinf(pRad) * sinf(tRad),
+                    r * cosf(pRad),
+                    r * sinf(pRad) * cosf(tRad)
+                )
+                customCameraPosition = curTgt + clampedRel
+            }
         }
 
         metalKitView.needsDisplay = true
@@ -1195,7 +1210,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 
     var currentViewParams: ViewParams {
-        let fovVal = fovy.degrees
+        let fovVal = isPanoramaMode ? Double(depthParameters.fovDegrees) : fovy.degrees
         return ViewParams(
             fov: fovVal,
             roll: Double(roll),
@@ -1218,7 +1233,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             shadowContrast: shadowContrast,
             restoreBlackPoint: Double(restoreBlackPoint),
             brightness: Double(brightness),
-            contrast: Double(contrast)
+            contrast: Double(contrast),
+            panoramaDistance: Double(depthParameters.panoramaDistance)
         )
     }
 
@@ -1227,6 +1243,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let radRoll = roll * Float.pi / 180.0
         customCameraUp = SIMD3<Float>(sinf(radRoll), -cosf(radRoll), 0.0)
         fovy = Angle(degrees: params.fov)
+        depthParameters.fovDegrees = Float(params.fov)
+        depthParameters.panoramaDistance = Float(params.panoramaDistance)
         focus = Float(params.focus)
         depth = Float(params.depth)
         popOutRatio = Float(params.stereoPopOutRatio)
@@ -1370,14 +1388,15 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                     position: [Double(curPos.x), Double(curPos.y), Double(curPos.z)],
                     target: [Double(curTarget.x), Double(curTarget.y), Double(curTarget.z)],
                     up: [Double(curUp.x), Double(curUp.y), Double(curUp.z)],
-                    fov: fovy.degrees,
+                    fov: isPanoramaMode ? Double(depthParameters.fovDegrees) : fovy.degrees,
                     roll: Double(roll),
                     focus: Double(focus),
                     depth: Double(depth),
                     duration: 3.0,
                     videoPreset: defaultVideoPreset,
                     swingPivot: Double(swingPivot),
-                    stereoPopOutRatio: Double(popOutRatio)
+                    stereoPopOutRatio: Double(popOutRatio),
+                    panoramaDistance: Double(depthParameters.panoramaDistance)
                 )]
             }()
 
@@ -1393,25 +1412,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 bookmarks: effectiveBookmarks,
                 isLoop: isLoopSequence
             )
-            customCameraPosition = state.position
-            customCameraTarget = state.target
-            customCameraUp = state.up
-            fovy = Angle(degrees: Double(state.fov))
-            focus = state.focus
-            depth = state.depth
-            brightness = state.brightness
-            contrast = state.contrast
-            restoreBlackPoint = state.restoreBlackPoint
-            lightingEnabled = state.lightingEnabled
-            lightAzimuth = state.lightAzimuth
-            lightElevation = state.lightElevation
-            lightIntensity = state.lightIntensity
-            ambientIntensity = state.ambientIntensity
-            shadowContrast = state.shadowContrast
-            modelOffsetX = state.modelOffsetX
-            modelOffsetY = state.modelOffsetY
-            modelOffsetZ = state.modelOffsetZ
-            modelScale = state.modelScale
+            applyAnimationState(state)
 
             if reachedNonLoopEnd {
                 didFinishPlaybackNaturally = true

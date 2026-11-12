@@ -81,6 +81,7 @@ struct ResetButton: View {
             Image(systemName: "arrow.counterclockwise")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(isModified ? .blue : .secondary.opacity(0.3))
+                .frame(width: 14, height: 14)
                 .padding(4)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
@@ -88,6 +89,7 @@ struct ResetButton: View {
                 )
         }
         .buttonStyle(.plain)
+        .frame(width: 24, height: 24)
         .disabled(!isModified)
         .help("デフォルト値にリセット")
     }
@@ -290,4 +292,137 @@ struct InspectorGridButton: View {
         }
     }
 }
+
+---
+
+## 8. Anti-Jitter Inspector Container Pattern (Quadruple Width-Locking)
+
+To completely eliminate horizontal flickering, inspector width jittering, and slider thumb detachment during drag operations, strictly enforce width locking across all 4 container layers:
+
+```swift
+// 0. Force Overlay Scroller & Eliminate Inset Scrollers (prevents macOS legacy scroller width compression)
+struct ScrollViewAntiJitterConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> ConfiguratorView { ConfiguratorView() }
+    func updateNSView(_ nsView: ConfiguratorView, context: Context) { nsView.applyConfiguration() }
+    
+    class ConfiguratorView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in self?.applyConfiguration() }
+        }
+        override func viewDidMoveToSuperview() {
+            super.viewDidMoveToSuperview()
+            DispatchQueue.main.async { [weak self] in self?.applyConfiguration() }
+        }
+        func applyConfiguration() {
+            guard let sv = findParentScrollView() else { return }
+            sv.scrollerStyle = .overlay
+            sv.autohidesScrollers = true
+            sv.hasVerticalScroller = false
+            sv.hasHorizontalScroller = false
+            sv.verticalScroller = nil
+            sv.horizontalScroller = nil
+        }
+        private func findParentScrollView() -> NSScrollView? {
+            if let sv = self.enclosingScrollView { return sv }
+            var curr: NSView? = self.superview
+            while let c = curr {
+                if let sv = c as? NSScrollView { return sv }
+                if let sv = c.enclosingScrollView { return sv }
+                for sub in c.subviews { if let sv = sub as? NSScrollView { return sv } }
+                curr = c.superview
+            }
+            return nil
+        }
+    }
+}
+
+// 1. Parent HStack Placement
+HStack(spacing: 0) {
+    detailView
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .layoutPriority(1)
+
+    Divider().opacity(0.25)
+
+    sidebarView(width: inspectorWidth)
+        .frame(width: inspectorWidth, alignment: .topLeading) // Essential: prevent default .center jitter
+        .layoutPriority(2) // Protect sidebar width from main view compression
+        .clipped()
+}
+
+// 2. Sidebar Root Container (Anti-Jitter: Strictly Guaranteed Content Width)
+@ViewBuilder
+private func sidebarView(width: CGFloat) -> some View {
+    let sidePadding: CGFloat = 12
+    let contentWidth = width - (sidePadding * 2) // 400 - 24 = 376pt（完全左右対称固定幅）
+
+    VStack(alignment: .leading, spacing: 0) {
+        sidebarBranding
+            .padding(.top, 8)
+            .padding(.horizontal, sidePadding)
+            .padding(.bottom, 8)
+            .frame(width: width, alignment: .leading)
+        Divider().opacity(0.15)
+        
+        ScrollViewReader { proxy in
+            ScrollView([.vertical], showsIndicators: false) {
+                // 3. Scroll Content Container (Fixed Width: Gutter Independent)
+                VStack(alignment: .leading, spacing: 12) {
+                    // Zones and Cards
+                    Spacer()
+                }
+                .frame(width: contentWidth, alignment: .topLeading)
+                .padding(.bottom, 10)
+                .background(ScrollViewAntiJitterConfigurator())
+            }
+            .scrollIndicators(.never)
+            .frame(width: contentWidth, alignment: .topLeading)
+            .clipped()
+            .onChange(of: scrollTarget) { _, target in ... }
+        }
+        .frame(width: contentWidth, alignment: .topLeading)
+        .padding(.horizontal, sidePadding)
+    }
+    .frame(width: width, alignment: .topLeading)
+    .clipped()
+}
+
+// 4. Section Card / DisclosureGroup (SidebarZone)
+struct SidebarZone<Content: View>: View {
+    let titleKey: String
+    let icon: String
+    let tintColor: Color
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: Content
+    
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            content
+                .padding(.horizontal, 10)
+                .padding(.bottom, 12)
+                .padding(.top, 8)
+        } label: {
+            Label(LocalizedStringKey(titleKey), systemImage: icon)
+                .font(.title3.bold())
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(tintColor)
+                .cornerRadius(10)
+        }
+        .accentColor(.white)
+    }
+}
+
+// 5. Anti-Jitter Golden Rules: Control Grids over Segmented Pickers
+// セクション内の選択肢コントロールは、親の幅を 100% 確実に固定する LazyVGrid + InspectorGridButton で統一します。
+// （単独配置された Segmented Picker はスライダー操作時に 362〜378px で呼吸する脆弱性があるため禁止）
+LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+    InspectorGridButton(titleKey: "...", iconName: "...", ratio: nil, isSelected: ..., ...) { ... }
+}
+```
 ```

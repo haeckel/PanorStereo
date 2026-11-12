@@ -22,6 +22,7 @@ public struct BookmarkAnimationState {
     public var modelOffsetY: Float
     public var modelOffsetZ: Float
     public var modelScale: Float
+    public var panoramaDistance: Float
 
     public init(
         position: SIMD3<Float> = SIMD3<Float>(0, 0, -3),
@@ -43,7 +44,8 @@ public struct BookmarkAnimationState {
         modelOffsetX: Float = 0.0,
         modelOffsetY: Float = 0.0,
         modelOffsetZ: Float = 0.0,
-        modelScale: Float = 1.0
+        modelScale: Float = 1.0,
+        panoramaDistance: Float = 0.0
     ) {
         self.position = position
         self.target = target
@@ -65,6 +67,7 @@ public struct BookmarkAnimationState {
         self.modelOffsetY = modelOffsetY
         self.modelOffsetZ = modelOffsetZ
         self.modelScale = modelScale
+        self.panoramaDistance = panoramaDistance
     }
 }
 
@@ -166,7 +169,8 @@ struct BookmarkAnimationEngine {
                 modelOffsetX: Float(b.modelOffsetX),
                 modelOffsetY: Float(b.modelOffsetY),
                 modelOffsetZ: Float(b.modelOffset),
-                modelScale: Float(b.modelScale > 0 ? b.modelScale : 1.0)
+                modelScale: Float(b.modelScale > 0 ? b.modelScale : 1.0),
+                panoramaDistance: Float(b.panoramaDistance ?? 0.0)
             )
         }
 
@@ -285,10 +289,31 @@ struct BookmarkAnimationEngine {
 
         let fMoveT = Float(moveT)
 
-        // 基本位置・注視点の線形補間
+        // 基本位置・注視点の補間 (パノラマ・球面対応: 原点を中心とするSlerpにより視点距離を一定保持)
         let p1 = b1.position.count >= 3 ? SIMD3<Float>(Float(b1.position[0]), Float(b1.position[1]), Float(b1.position[2])) : SIMD3<Float>(0, 0, -3)
         let p2 = b2.position.count >= 3 ? SIMD3<Float>(Float(b2.position[0]), Float(b2.position[1]), Float(b2.position[2])) : p1
-        let basePos = simd_mix(p1, p2, SIMD3<Float>(repeating: fMoveT))
+        
+        let len1 = simd_length(p1)
+        let len2 = simd_length(p2)
+        let basePos: SIMD3<Float>
+        if len1 > 0.001 && len2 > 0.001 {
+            let n1 = p1 / len1
+            let n2 = p2 / len2
+            let dotVal = min(1.0, max(-1.0, simd_dot(n1, n2)))
+            let omega = acos(dotVal)
+            if omega > 0.001 {
+                let sinOmega = sin(omega)
+                let s1 = sin((1.0 - fMoveT) * omega) / sinOmega
+                let s2 = sin(fMoveT * omega) / sinOmega
+                let slerpDir = simd_normalize(n1 * s1 + n2 * s2)
+                let curLen = len1 + (len2 - len1) * fMoveT
+                basePos = slerpDir * curLen
+            } else {
+                basePos = simd_mix(p1, p2, SIMD3<Float>(repeating: fMoveT))
+            }
+        } else {
+            basePos = simd_mix(p1, p2, SIMD3<Float>(repeating: fMoveT))
+        }
 
         let t1 = b1.target.count >= 3 ? SIMD3<Float>(Float(b1.target[0]), Float(b1.target[1]), Float(b1.target[2])) : SIMD3<Float>(0, 0, 0)
         let t2 = b2.target.count >= 3 ? SIMD3<Float>(Float(b2.target[0]), Float(b2.target[1]), Float(b2.target[2])) : t1
@@ -368,6 +393,10 @@ struct BookmarkAnimationEngine {
         let mScale2 = Float(b2.modelScale > 0 ? b2.modelScale : 1.0)
         let modelScale = mScale1 + (mScale2 - mScale1) * fMoveT
 
+        let pd1 = Float(b1.panoramaDistance ?? 0.0)
+        let pd2 = Float(b2.panoramaDistance ?? 0.0)
+        let panoramaDistance = pd1 + (pd2 - pd1) * fMoveT
+
         var state = BookmarkAnimationState(
             position: basePos,
             target: baseTarget,
@@ -388,7 +417,8 @@ struct BookmarkAnimationEngine {
             modelOffsetX: modelOffsetX,
             modelOffsetY: modelOffsetY,
             modelOffsetZ: modelOffsetZ,
-            modelScale: modelScale
+            modelScale: modelScale,
+            panoramaDistance: panoramaDistance
         )
 
         // プリセットモーション効果 (orbit, pan, swing, infinity, circular_swing, pulse) の適用
@@ -428,6 +458,44 @@ struct BookmarkAnimationEngine {
 
         if preset != "bookmark" && preset != "handheld" {
             switch preset {
+            case "pano_orbit_h", "pano_horizontal":
+                // パノラマ 360°水平回転 (Gururin 水平回転互換)
+                // orbitDirection: +1 = 右回転 (CW) / -1 = 左回転 (CCW)
+                let totalAngle = 360.0 * orbitDirection * Float(repeats)
+                let angleRad = (totalAngle * Float.pi) / 180.0
+                let currentAngle = Float(localT) * angleRad
+                let rotQuat = simd_quaternion(currentAngle, SIMD3<Float>(0, 1, 0))
+                let rotatedDir = simd_act(rotQuat, baseDir)
+                state.position = baseTarget + rotatedDir * distance
+                state.target = baseTarget
+
+            case "pano_orbit_v", "pano_vertical":
+                // パノラマ 360°垂直宙返り回転 (Gururin 垂直回転互換)
+                // orbitDirection: +1 = 上回転 / -1 = 下回転
+                let totalAngle = 360.0 * orbitDirection * Float(repeats)
+                let angleRad = (totalAngle * Float.pi) / 180.0
+                let currentAngle = Float(localT) * angleRad
+                let rightDir = simd_normalize(simd_cross(upVector, baseDir))
+                let rotQuat = simd_quaternion(currentAngle, rightDir)
+                let rotatedDir = simd_act(rotQuat, baseDir)
+                let rotatedUp = simd_act(rotQuat, upVector)
+                state.position = baseTarget + rotatedDir * distance
+                state.target = baseTarget
+                state.up = rotatedUp
+
+            case "pano_roll", "pano_barrel_roll":
+                // パノラマ 360°視軸バレルロール回転 (Gururin ロール互換)
+                // orbitDirection: +1 = 時計回り / -1 = 反時計回り
+                let totalAngle = 360.0 * orbitDirection * Float(repeats)
+                let angleRad = (totalAngle * Float.pi) / 180.0
+                let currentAngle = Float(localT) * angleRad
+                let rotQuat = simd_quaternion(currentAngle, -baseDir)
+                let rotatedUp = simd_act(rotQuat, upVector)
+                state.position = basePos
+                state.target = baseTarget
+                state.up = rotatedUp
+                state.roll += Float(currentAngle * 180.0 / Float.pi)
+
             case "orbit":
                 let totalAngle = Float(bookmark.orbitAngle) * orbitDirection * Float(repeats)
                 let angleRad = (totalAngle * Float.pi) / 180.0

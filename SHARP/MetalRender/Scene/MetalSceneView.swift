@@ -1128,6 +1128,22 @@ struct MetalSceneView: NSViewRepresentable {
                             NotificationCenter.default.post(name: NSNotification.Name("SpatialFrameCaptured"), object: [left, right])
                         }
                     }
+                } else if erpFormat == 3 {
+                    // 現在選択中の立体視方式 (インスペクター設定) をそのまま 360° ERP で書き出し
+                    let isHalfSBS = AppSettings.shared.isHalfSBS
+                    let isFullSBS = (parent.stereoMode == 0 && !isHalfSBS)
+                    let perEyeSize = isFullSBS
+                        ? CGSize(width: max(64, targetSize.width / 2.0), height: targetSize.height)
+                        : targetSize
+                    let img = renderer.renderEquirectangularODSWithCurrentStereoMode(
+                        perEyeSize: perEyeSize,
+                        isHalfSBS: isHalfSBS
+                    )
+                    DispatchQueue.main.async {
+                        if let img = img {
+                            NotificationCenter.default.post(name: NSNotification.Name("FrameCaptured"), object: img)
+                        }
+                    }
                 } else {
                     // Meta Quest / YouTube VR (.mp4 + st3d/sv3d)
                     let isTB = (erpFormat == 1)
@@ -1154,7 +1170,7 @@ struct MetalSceneView: NSViewRepresentable {
             // CRITICAL: Post notifications asynchronously on main thread so that
             // SwiftUI's updateNSView cycle completes cleanly before the sheet modifies state.
             DispatchQueue.main.async {
-                if parent.exportDepthVideo {
+                if parent.exportDepthVideo || parent.stereoMode == 7 {
                     // デプス動画 (Z-Depth): 現在のカメラ視点のアニメーション深度パス単体
                     let (_, depthImg) = renderer.renderPortraitSnapshot(targetSize: targetSize)
                     if let img = depthImg {

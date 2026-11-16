@@ -2498,6 +2498,15 @@ struct ContentView: View {
     // MARK: - 360° 全天球 ERP 出力 (ODS) セクション
     private var equirectangularExportSection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            Text(String(localized: "erp_export_mode_notice", defaultValue: "※ プレビューの構図（リトルプラネット等）ではなく、VR・360° プレーヤー向けの 360° 全天球展開図として書き出されます。プレビュー通りの構図を書き出す場合は「🎥 構図切り出し」を使用してください。"))
+                .appSemanticFont(.caption)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.brightPurple.opacity(0.1))
+                .cornerRadius(8)
+
             // 1. 共通解像度 (最大 8K)
             VStack(alignment: .leading, spacing: 6) {
                 Text("全天球 2:1 解像度 (1眼あたり)")
@@ -2563,6 +2572,7 @@ struct ContentView: View {
                     Text("Vision Pro 空間ビデオ (MV-HEVC + APMP)").tag(0)
                     Text("Meta Quest / YouTube VR (.mp4 TB)").tag(1)
                     Text("Meta Quest / YouTube VR (.mp4 SBS)").tag(2)
+                    Text(String(localized: "erp_video_format_current_stereo", defaultValue: "現在の立体視方式 (インスペクター設定)")).tag(3)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -2598,10 +2608,11 @@ struct ContentView: View {
 
                 Button(action: startEquirectangularVideoExport) {
                     Label("360° 全天球動画を書き出す", systemImage: "video.fill")
+                        .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.brightPurple)
+                .tint(.darkPurple)
                 .disabled(!settings.isModelLoaded || isPreviewing || videoExporter.isExporting)
             }
         }
@@ -2668,7 +2679,8 @@ struct ContentView: View {
                     let erpEyeH = max(256, (erpEyeW / 2) - ((erpEyeW / 2) % 16))
                     let computedExportWidth: Double = {
                         if settings.exportOutputTrack == 1 {
-                            return settings.erpVideoFormat == 2 ? Double(erpEyeW * 2) : Double(erpEyeW)
+                            let isFullSBS = settings.erpVideoFormat == 2 || (settings.erpVideoFormat == 3 && settings.stereoMode == 0 && !settings.isHalfSBS)
+                            return isFullSBS ? Double(erpEyeW * 2) : Double(erpEyeW)
                         }
                         return max(128.0, Double(exportEvenW))
                     }()
@@ -3804,6 +3816,22 @@ struct ContentView: View {
         saveImageSignal += 1
     }
     
+    private func currentStereoFileSuffix() -> String {
+        let baseSuffix: String
+        switch settings.stereoMode {
+        case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
+        case 1: baseSuffix = "_lrrl"
+        case 2: baseSuffix = "_ana_dubois"
+        case 3: baseSuffix = "_ana_color"
+        case 4: baseSuffix = "_ana_gray"
+        case 5: baseSuffix = "_intl"
+        case 7: baseSuffix = "_depth"
+        default: baseSuffix = "_2d"
+        }
+        let swapSuffix = (settings.stereoMode != 6 && settings.stereoMode != 7 && settings.isSwapped) ? "_x" : ""
+        return baseSuffix + swapSuffix
+    }
+
     fileprivate func startVideoExport() {
         stopPreview()
         
@@ -3843,17 +3871,7 @@ struct ContentView: View {
         } else if exportRGBDVideo {
             suffix = "_rgbd"
         } else {
-            let baseSuffix: String
-            switch settings.stereoMode {
-            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
-            case 1: baseSuffix = "_lrrl"
-            case 2: baseSuffix = "_ana_dubois"
-            case 3: baseSuffix = "_ana_color"
-            case 4: baseSuffix = "_ana_gray"
-            case 5: baseSuffix = "_intl"
-            default: baseSuffix = "_2d"
-            }
-            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            suffix = currentStereoFileSuffix()
         }
         let ext = exportSpatialVideo ? ".mov" : ".mp4"
         savePanel.nameFieldStringValue = baseName + suffix + ext
@@ -3955,6 +3973,11 @@ struct ContentView: View {
             outputSize = CGSize(width: eyeW, height: eyeH * 2)
             projMode = .questTopBottom360
             suffix = "_360_tb"
+        case 3:
+            let isFullSBS = (settings.stereoMode == 0 && !settings.isHalfSBS)
+            outputSize = isFullSBS ? CGSize(width: eyeW * 2, height: eyeH) : CGSize(width: eyeW, height: eyeH)
+            projMode = .rectilinear
+            suffix = "_360" + currentStereoFileSuffix()
         default:
             outputSize = CGSize(width: eyeW * 2, height: eyeH)
             projMode = .questSBS360
@@ -4025,17 +4048,7 @@ struct ContentView: View {
         } else if exportRGBDVideo {
             suffix = "_rgbd"
         } else {
-            let baseSuffix: String
-            switch settings.stereoMode {
-            case 0: baseSuffix = settings.isHalfSBS ? "_hsbs" : "_sbs"
-            case 1: baseSuffix = "_lrrl"
-            case 2: baseSuffix = "_ana_dubois"
-            case 3: baseSuffix = "_ana_color"
-            case 4: baseSuffix = "_ana_gray"
-            case 5: baseSuffix = "_intl"
-            default: baseSuffix = "_2d"
-            }
-            suffix = baseSuffix + (settings.isSwapped ? "_x" : "")
+            suffix = currentStereoFileSuffix()
         }
         let ext = exportSpatialVideo ? ".mov" : ".mp4"
         savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
@@ -4080,6 +4093,20 @@ struct ContentView: View {
         }
     }
     
+    private var supportedImageContentTypes: [UTType] {
+        var types: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP, .bmp]
+        for ext in MetalSceneRenderer.supportedImageExtensions {
+            if let ut = UTType(filenameExtension: ext), !types.contains(ut) {
+                types.append(ut)
+            }
+        }
+        return types
+    }
+
+    private var supportedProjectContentTypes: [UTType] {
+        [.json, UTType(filenameExtension: "pstereo"), UTType(filenameExtension: "dstereo")].compactMap { $0 }
+    }
+
     private func selectFile(mode: FileSelectMode = .all) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
@@ -4090,12 +4117,12 @@ struct ContentView: View {
         case .model:
             panel.message = String(localized: "dialog_open_panorama_message", defaultValue: "編集するパノラマ画像（JPG, PNG, HEIC）を選択してください")
             panel.prompt = String(localized: "dialog_open_button", defaultValue: "開く")
-            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image]
+            panel.allowedContentTypes = supportedImageContentTypes
         case .project:
             panel.message = String(localized: "dialog_open_project_message", defaultValue: "開くプロジェクトファイルを選択してください")
-            panel.allowedContentTypes = [.json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = supportedProjectContentTypes
         case .all:
-            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image, .json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = supportedImageContentTypes + supportedProjectContentTypes
         }
         
         if panel.runModal() == .OK {
@@ -4139,7 +4166,7 @@ struct ContentView: View {
         panel.canChooseFiles = true
         panel.message = String(localized: "dialog_relink_panorama_message", defaultValue: "見つからないパノラマ画像ファイルを選択してください")
         panel.prompt = String(localized: "dialog_relink_button", defaultValue: "再リンク")
-        panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image]
+        panel.allowedContentTypes = supportedImageContentTypes
         
         if panel.runModal() == .OK, let url = panel.url {
             processDroppedURL(url, shouldReset: false)
@@ -4255,6 +4282,7 @@ struct ContentView: View {
         useFrameDrop = false
         exportFrameDrop = 6
         exportSpatialVideo = false
+        settings.exportOutputTrack = 0
         exportSpatialPhoto = false
         exportPortraitPhoto = false
         exportRGBDPhoto = false
@@ -4509,7 +4537,7 @@ struct ContentView: View {
     fileprivate func processDroppedURL(_ url: URL, shouldReset: Bool = true) {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
-        let isImage = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "webp", "bmp"].contains(ext)
+        let isImage = MetalSceneRenderer.isImageFile(url)
         let isProject = ext == "pstereo" || ext == "json"
 
         let finalizeLoad: (URL, Data?) -> Void = { effectiveURL, rgbdDepthPNG in
@@ -4892,6 +4920,9 @@ extension View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ReleaseAIModelsRequested"))) { _ in
+                DepthAnythingRunner.shared.releaseModel()
             }
             .onAppear {
                 if !parent.hasInitializedOnLaunch {

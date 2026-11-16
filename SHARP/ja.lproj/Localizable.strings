@@ -541,13 +541,13 @@
 "outpaint_margin_label" = "拡張幅:";
 "outpaint_extra_margin_label" = "追加マージン:";
 "outpaint_aspect_original" = "元比率";
-"outpaint_mode_desc" = "元画像の周囲を高精細AI（LaMa CoreML）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま3DGS (.ply) を生成できます。";
+"outpaint_mode_desc" = "元画像の周囲を高精細AI（LaMa CoreML）で自然に拡張・プレビュー表示します。拡張画像を確認後、そのまま全方位パノラマ立体視を生成できます。";
 "msg_outpaint_analyzing_gemma" = "EmbeddingGemma 2 でシーン・背景を解析中...";
 "msg_outpaint_colorizing" = "モノクロ写真をAIカラー化中...";
 "msg_outpaint_generating" = "画像の周囲を拡張補完中...";
 "outpaint_colorize_toggle" = "モノクロ写真をカラー化";
 "outpaint_monochrome_detected_badge" = "モノクロ検出";
-"outpaint_colorize_desc" = "AIセマンティック解析で元のディテールを保ちながら自然に着色し、周辺拡張と3DGS生成を行います。";
+"outpaint_colorize_desc" = "AIセマンティック解析で元のディテールを保ちながら自然に着色し、周辺拡張とパノラマ立体視生成を行います。";
 "settings_auto_models_title" = "自動取得AIモデル (DDColor / LaMa)";
 "settings_auto_models_desc" = "モノクロ写真のAIカラー化 (DDColor) および周辺拡張 (LaMa) に使用されるモデルです。初回利用時にアプリが必要に応じて自動ダウンロード（計約360MB）するため、事前の手動ダウンロードは不要です。";
 "auto_models_all_ready" = "ダウンロード完了済み";
@@ -563,7 +563,7 @@
 "outpaint_guide_toggle" = "元枠ガイド";
 "outpaint_save_2d_btn" = "拡張2D画像を保存...";
 "outpaint_generating_preview" = "周辺拡張2D画像を生成中...";
-"outpaint_ready_badge" = "この周辺拡張2D画像を元画像として3DGS(.ply)を生成します";
+"outpaint_ready_badge" = "この周辺拡張2D画像を元画像として全方位パノラマ立体空間を生成します";
 "btn_expand_image" = "画像拡張";
 "btn_expanding_image" = "画像拡張中...";
 "outpaint_hint_press_expand" = "設定完了後、「画像拡張」ボタンを押してプレビューを生成してください";
@@ -591,8 +591,8 @@
 
 
 /* AI Model Memory Management */
-"release_models_after_generation_label" = "3DGS生成後にAIモデルを解放（メモリ優先）";
-"release_models_after_generation_description" = "オンにすると、生成画面を閉じた時点でSHARP・周辺拡張などのAIモデル（約2〜3GB）を解放し、メモリを返却します。次回生成時はモデルの再読み込みで数秒〜十数秒かかります。オフにするとモデルを常駐させ、連続生成を高速化します。";
+"release_models_after_generation_label" = "深度推定後にAIモデルを解放（メモリ優先）";
+"release_models_after_generation_description" = "オンにすると、深度推定や画像処理の完了後に読み込んだCore MLモデル（最大約2GB前後）を自動解放し、メモリを返却します。次回推論時はモデルの再読み込みで数秒かかる場合があります。オフにするとモデルを常駐させ、連続処理を高速化します。";
 "release_models_now_button" = "常駐中のAIモデルを今すぐ解放";
 
 /* 3DGS Generation Engine */

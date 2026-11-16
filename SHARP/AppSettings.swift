@@ -157,8 +157,8 @@ class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepth
     @AppStorage("enablePatchHybridInference") var enablePatchHybridInference: Bool = false
 
     // MARK: - 360° 全天球 Equirectangular 3D 出力設定
-    /// 出力トラック (0: 構図切り出し出力, 1: 360° 全天球 ERP 出力)
-    @AppStorage("exportOutputTrack") var exportOutputTrack: Int = 0
+    /// 出力トラック (0: 構図切り出し出力, 1: 360° 全天球 ERP 出力) — 起動時・新規読込時は常に 0 (構図切り出し) をデフォルトとする
+    @Published var exportOutputTrack: Int = 0
     /// 全天球 ERP 出力解像度 ("4k", "8k", "native", "custom")
     @AppStorage("erpExportResolution") var erpExportResolution: String = "4k"
     /// 全天球 ERP カスタム横解像度 (1眼あたり, 256 ~ 8192)

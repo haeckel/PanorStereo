@@ -1301,7 +1301,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float d3 = fcus * maxPanoDisp;
         float xtmp = 0.0f;
 
-        const int kSteps = 24;
+        const int kSteps = 32;
         float step = maxPanoDisp / float(kSteps);
         float xin = basePanoUV.x - d3;
 
@@ -1462,8 +1462,13 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             float stereoAtten = poleAtten * nadirAtten;
 
             float totalCoff = u.coff + u.camMotionX;
-            if (D > 1.0f && u.panoProjection != 2) {
-                totalCoff *= clamp(1.0f / D, 0.3f, 1.0f);
+            if (u.isEquirectangularOutput == 0) {
+                // モニター上のパノラマプレビュー／構図切り出し時は、広角FOVほど360°視差が画面上で圧縮されるため、
+                // 45°を基準に視差を補正して平面モード (depth=20) と同等の自然な立体感を得る
+                float baseFov = (u.fovDegrees >= 1.0f) ? u.fovDegrees : 120.0f;
+                float effFov = clamp(baseFov, 1.0f, 179.0f);
+                float fovStereoScale = clamp(effFov / 45.0f, 1.0f, 3.5f);
+                totalCoff *= fovStereoScale;
             }
             float2 finalPanoUV = depthMakerPanorama(
                 basePanoUV,

@@ -541,13 +541,13 @@
 "outpaint_margin_label" = "Margin:";
 "outpaint_extra_margin_label" = "Extra Margin:";
 "outpaint_aspect_original" = "Original";
-"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (LaMa CoreML). Review the expanded preview before generating the 3DGS (.ply).";
+"outpaint_mode_desc" = "Outpaints the surrounding scene naturally using Generative AI (LaMa CoreML). Review the expanded preview before generating omnidirectional 3D.";
 "msg_outpaint_analyzing_gemma" = "Analyzing scene with EmbeddingGemma 2...";
 "msg_outpaint_colorizing" = "AI Colorizing monochrome photo...";
 "msg_outpaint_generating" = "Expanding image periphery...";
 "outpaint_colorize_toggle" = "Colorize Monochrome Photo";
 "outpaint_monochrome_detected_badge" = "B&W Detected";
-"outpaint_colorize_desc" = "Colorizes naturally using AI semantic analysis while preserving original details before outpainting and 3DGS generation.";
+"outpaint_colorize_desc" = "Colorizes naturally using AI semantic analysis while preserving original details before outpainting and panoramic stereo generation.";
 "settings_auto_models_title" = "Automatic AI Models (DDColor / LaMa)";
 "settings_auto_models_desc" = "AI models used for monochrome photo colorization (DDColor) and canvas outpainting (LaMa). The app automatically downloads them on first use (~360MB total), requiring no manual setup.";
 "auto_models_all_ready" = "Downloaded & Ready";
@@ -563,7 +563,7 @@
 "outpaint_guide_toggle" = "Frame Guide";
 "outpaint_save_2d_btn" = "Save 2D Image...";
 "outpaint_generating_preview" = "Generating 2D outpaint preview...";
-"outpaint_ready_badge" = "3DGS (.ply) will be generated from this expanded 2D image";
+"outpaint_ready_badge" = "Omnidirectional 3D will be generated from this expanded 2D image";
 "btn_expand_image" = "Expand Image";
 "btn_expanding_image" = "Expanding Image...";
 "outpaint_hint_press_expand" = "Configure settings and click 'Expand Image' to generate preview.";
@@ -591,8 +591,8 @@
 
 
 /* AI Model Memory Management */
-"release_models_after_generation_label" = "Release AI models after 3DGS generation (save memory)";
-"release_models_after_generation_description" = "When enabled, SHARP and outpainting AI models (about 2–3 GB) are released when the generation window closes. The next generation will take a few extra seconds to reload the models. Turn off to keep models resident for faster consecutive generation.";
+"release_models_after_generation_label" = "Release AI models after depth inference (save memory)";
+"release_models_after_generation_description" = "When enabled, loaded Core ML models (up to ~2 GB) are automatically released after depth inference completes. The next run may take a few extra seconds to reload the models. Turn off to keep models resident for faster consecutive processing.";
 "release_models_now_button" = "Release AI Models Now";
 
 /* 3DGS Generation Engine */

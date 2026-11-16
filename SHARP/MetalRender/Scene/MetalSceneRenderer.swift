@@ -67,7 +67,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private var cachedCompositeLibrary: MTLLibrary? = nil
 
     public static let supportedImageExtensions: Set<String> = [
-        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp"
+        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "bmp", "psd"
     ]
 
     public static func isImageFile(_ url: URL) -> Bool {
@@ -2552,6 +2552,198 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let lImg = exportLeftGradedTexture?.makeNSImage() ?? leftTex.makeNSImage()
         let rImg = exportRightGradedTexture?.makeNSImage() ?? rightTex.makeNSImage()
         return (lImg, rImg)
+    }
+
+    /// 2:1 Equirectangular 全天球のまま、現在選択中の立体視方式 (displayMode) で合成した画像をレンダリングする
+    public func renderEquirectangularODSWithCurrentStereoMode(perEyeSize: CGSize, isHalfSBS: Bool) -> NSImage? {
+        guard depthMeshRenderer != nil else { return nil }
+        let width = max(64, Int(perEyeSize.width))
+        let height = max(32, Int(perEyeSize.height))
+
+        if displayMode == .sbs {
+            let pair = renderEquirectangularODSEyePair(perEyeSize: perEyeSize)
+            guard let l = pair.leftEye, let r = pair.rightEye else { return nil }
+            return Self.combineEquirectangularStereo(left: l, right: r, layout: isHalfSBS ? .sideBySideHalf : .sideBySideFull)
+        }
+
+        let savedERP = depthParameters.isEquirectangularOutput
+        depthParameters.isEquirectangularOutput = true
+        defer { depthParameters.isEquirectangularOutput = savedERP }
+
+        ensureExportTextures(width: width, height: height,
+                             colorFormat: metalKitView.colorPixelFormat,
+                             depthFormat: metalKitView.depthStencilPixelFormat)
+        guard let outTex = exportOutputTexture,
+              let leftTex = exportLeftColorTexture,
+              let rightTex = exportRightColorTexture,
+              let leftDepth = exportLeftDepthTexture,
+              let rightDepth = exportRightDepthTexture,
+              let commandBuffer = commandQueue.makeCommandBuffer() else {
+            return nil
+        }
+
+        let aspect = Float(width) / Float(max(1, height))
+
+        do {
+            switch displayMode {
+            case .twoD, .depth:
+                let (eye, tgt, up, _, _) = baseCameraVectors
+                let centerViewMatrix: matrix_float4x4
+                if customCameraPosition != nil {
+                    centerViewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+                } else {
+                    let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                        * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+                    let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+                    centerViewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+                }
+                let centerProjMatrix = matrix_perspective_right_hand(
+                    fovyRadians: Float(fovy.radians),
+                    aspectRatio: aspect,
+                    nearZ: 0.1,
+                    farZ: MetalSceneConstants.farZ,
+                    shearX: 0
+                )
+                let centerVP = MetalViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: Double(width), height: Double(height), znear: 0, zfar: 1),
+                    projectionMatrix: centerProjMatrix,
+                    viewMatrix: centerViewMatrix,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let depthParams: MetalDepthModeParameters? = {
+                    guard displayMode == .depth else { return nil }
+                    let dist = max(0.1, length(tgt - eye))
+                    let depthRange = max(1.0, dist * 0.8)
+                    return MetalDepthModeParameters(near: max(0.1, dist - depthRange), far: dist + depthRange)
+                }()
+                _ = try renderSceneViewports([centerVP],
+                                             colorTexture: leftTex,
+                                             depthTexture: leftDepth,
+                                             depthModeParameters: depthParams,
+                                             stereoEyeMode: .center2D,
+                                             to: commandBuffer)
+                let copyState = try copyPipelineState()
+                if let enc = commandBuffer.makeComputeCommandEncoder() {
+                    enc.setComputePipelineState(copyState)
+                    enc.setTexture(leftTex, index: 0)
+                    enc.setTexture(outTex, index: 1)
+                    var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                    enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                    var bg = backgroundParams
+                    enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                    var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                    enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                    var isSBSDisabled: UInt32 = 0
+                    enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
+                    let w = copyState.threadExecutionWidth
+                    let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                    enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                        threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                    enc.endEncoding()
+                }
+
+            case .lrrl, .interlaced, .grayAnaglyph, .colorAnaglyph, .duboisAnaglyph:
+                let pairFull = computeDepthStereoCameras(aspectRatio: aspect)
+                let leftViewport = MetalViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: Double(width), height: Double(height), znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.leftProj,
+                    viewMatrix: pairFull.leftView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                let rightViewport = MetalViewportDescriptor(
+                    viewport: MTLViewport(originX: 0, originY: 0, width: Double(width), height: Double(height), znear: 0, zfar: 1),
+                    projectionMatrix: pairFull.rightProj,
+                    viewMatrix: pairFull.rightView,
+                    screenSize: SIMD2(x: width, y: height)
+                )
+                _ = try renderSceneViewports([leftViewport],
+                                             colorTexture: leftTex,
+                                             depthTexture: leftDepth,
+                                             sortReferenceViewports: [leftViewport, rightViewport],
+                                             stereoEyeMode: .leftEye,
+                                             to: commandBuffer)
+                _ = try renderSceneViewports([rightViewport],
+                                             colorTexture: rightTex,
+                                             depthTexture: rightDepth,
+                                             sortReferenceViewports: [leftViewport, rightViewport],
+                                             stereoEyeMode: .rightEye,
+                                             to: commandBuffer)
+
+                if displayMode == .lrrl {
+                    let lrrlState = try lrrlPipelineState()
+                    if let enc = commandBuffer.makeComputeCommandEncoder() {
+                        enc.setComputePipelineState(lrrlState)
+                        enc.setTexture(leftTex, index: 0)
+                        enc.setTexture(rightTex, index: 1)
+                        enc.setTexture(outTex, index: 2)
+                        var unif = LRRLUniforms(borderColor: parseColorHex(stereoBorderColor), borderSize: stereoBorderSize, isSwapped: swapEyes ? 1 : 0, brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                        enc.setBytes(&unif, length: MemoryLayout<LRRLUniforms>.stride, index: 0)
+                        var bg = backgroundParams
+                        enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                        var dfw = dfwParams
+                        enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 2)
+                        let w = lrrlState.threadExecutionWidth
+                        let h = max(1, lrrlState.maxTotalThreadsPerThreadgroup / w)
+                        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                        enc.endEncoding()
+                    }
+                } else if displayMode == .interlaced {
+                    let intlState = try interlacedPipelineState()
+                    if let enc = commandBuffer.makeComputeCommandEncoder() {
+                        enc.setComputePipelineState(intlState)
+                        enc.setTexture(leftTex, index: 0)
+                        enc.setTexture(rightTex, index: 1)
+                        enc.setTexture(outTex, index: 2)
+                        var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                        enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                        var yOff: UInt32 = 0
+                        enc.setBytes(&yOff, length: MemoryLayout<UInt32>.stride, index: 1)
+                        var bg = backgroundParams
+                        enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                        var dfw = dfwParams
+                        enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
+                        let w = intlState.threadExecutionWidth
+                        let h = max(1, intlState.maxTotalThreadsPerThreadgroup / w)
+                        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                        enc.endEncoding()
+                    }
+                } else {
+                    let anaState = try anaglyphPipelineState()
+                    if let enc = commandBuffer.makeComputeCommandEncoder() {
+                        enc.setComputePipelineState(anaState)
+                        enc.setTexture(leftTex, index: 0)
+                        enc.setTexture(rightTex, index: 1)
+                        enc.setTexture(outTex, index: 2)
+                        var mode = displayMode.anaglyphModeIndex
+                        enc.setBytes(&mode, length: MemoryLayout<UInt32>.stride, index: 0)
+                        var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                        enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 1)
+                        var bg = backgroundParams
+                        enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 2)
+                        var dfw = dfwParams
+                        enc.setBytes(&dfw, length: MemoryLayout<DFWParams>.stride, index: 3)
+                        let w = anaState.threadExecutionWidth
+                        let h = max(1, anaState.maxTotalThreadsPerThreadgroup / w)
+                        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                            threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                        enc.endEncoding()
+                    }
+                }
+
+            case .sbs:
+                break
+            }
+        } catch {
+            print("[MetalSceneRenderer] Equirectangular ODS composite error: \(error)")
+            return nil
+        }
+
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        return outTex.makeNSImage()
     }
 
     /// 左右の Equirectangular 画像を指定のレイアウト（Top-Bottom / SBS）に合成する

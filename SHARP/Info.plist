@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.3.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
@@ -40,7 +40,6 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.okano.panorstereo.project</string>
-				<string>com.okano.depthstereo.project</string>
 			</array>
 		</dict>
 	</array>
@@ -68,28 +67,6 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>pstereo</string>
-					<string>dstereo</string>
-				</array>
-			</dict>
-		</dict>
-	</array>
-	<key>UTImportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-				<string>public.content</string>
-			</array>
-			<key>UTTypeDescription</key>
-			<string>DepthStereo Project</string>
-			<key>UTTypeIdentifier</key>
-			<string>com.okano.depthstereo.project</string>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>dstereo</string>
 				</array>
 			</dict>
 		</dict>

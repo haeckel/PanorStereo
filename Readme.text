@@ -1,3 +1,75 @@
+【開発初期・現在開発中のお知らせ / Early Development Notice】
+PanorStereo は現在開発中であり、特に開発初期段階のアプリケーションです。ダウンロードしてご利用いただくユーザーの皆様には、実際の運用を通じたアプリの仕様向上・機能改善およびデバッグ作業にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、仕様・UIの大幅な変更が生じる可能性がありますので、あらかじめご了承のうえご利用ください。
+(PanorStereo is currently under active development and in an early stage of development. Users who download and use this app are participating in improving its specifications and debugging. Please expect potential instability, bugs, and breaking changes.)
+
+==================================================
+
+PanorStereo v0.3.0 リリースノート / Release Notes (2026.11.16)
+
+==================================================
+【PanorStereo v0.3.0 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.3.0 新機能・ハイライト】
+- パノラマ動画スタイルの同期強化と修正:
+  - 360°水平回転（pano_orbit_h）、360°垂直回転（pano_orbit_v）、360°ロール（pano_roll）をはじめとする各種動画プリセット（スイング、円形スイング、インフィニティ、ドリー＆スイング、フローティング、パン、パルス、デプス呼吸）において、パノラマ用Yaw/Pitch角度と3Dカメラベクトルの完全同期を実現。
+  - パノラマモードにおける回転アニメーションや手ブレ・揺れ演出が確実に再生・書き出しされるよう内部補間ロジックを修復。
+- 共通基盤フレームワーク「StereoStudioCore」への完全統合:
+  - エクスポーター群（空間写真・ポートレート写真・空間動画レンダリングエンジン）、ステレオエルゴノミクス計算、アクセシビリティ状態管理（StudioAccessibilityState）、プロジェクト変更検知（StudioDirtyTracker）をローカル Swift Package `StereoStudioCore` へ集約。
+  - アプリ内 AboutView / HelpView を Studio 共通ブランド設計（brand: .panorStereo）へ刷新。
+- RGB+D PNG 直接インポートとモデル共有:
+  - RGB+D PNG（*_rgbd.png）直接インポートに対応。左右のカラーと16-bit深度を自動分離し、AI再推論なしで即座に立体視編集が可能に。
+  - シリーズ横断の Core ML モデル共有探索とスタジオ設定コピー／ペースト（⌘⌥C / ⌘⌥V）をサポート。
+
+==================================================
+[v0.3.0 New Features & Highlights]
+==================================================
+- Full Restoration & Synchronization of Panoramic Motion Presets:
+  - Seamlessly synchronized spherical Yaw/Pitch coordinates with 3D camera vectors for all video presets including 360° Horizontal Orbit, 360° Vertical Flip, 360° Barrel Roll, Swing, Infinity, Dolly & Swing, and Floating.
+  - Fixed camera animation freezing in panoramic mode so all rotations and motion dynamics play and export accurately.
+- Complete Integration with Shared Framework "StereoStudioCore":
+  - Unified core export engines (Spatial Photos, Portrait Photos, Stereo Video Exporter), stereo ergonomics calculations, and UI components into local Swift package `StereoStudioCore`.
+- Direct RGB+D PNG Import & Cross-Series Studio Clipboard:
+  - Direct import for RGB+D PNG files (*_rgbd.png) with instant depth extraction.
+  - Cross-series Core ML model locator and Studio Clipboard (⌘⌥C / ⌘⌥V) support.
+
+==================================================
+
+PanorStereo v0.2.0 リリースノート / Release Notes (2026.11.13)
+
+==================================================
+【PanorStereo v0.2.0 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.2.0 新機能・ハイライト】
+- 共通基盤フレームワーク「StereoStudioCore」への完全統合:
+  - エクスポーター群（空間写真・ポートレート写真・空間動画レンダリングエンジン）、ステレオエルゴノミクス計算、アクセシビリティ状態管理（StudioAccessibilityState）、プロジェクト変更検知（StudioDirtyTracker）をローカル Swift Package `StereoStudioCore` へ集約。
+  - アプリ内 AboutView / HelpView を Studio 共通ブランド設計（brand: .panorStereo）へ刷新。
+  - 重複コードの徹底的な排除によりコードベースを大幅にスリム化し、保守性と堅牢性を向上。
+- インスペクターUIおよびナビゲーションの洗練:
+  - DepthInspectorView におけるアクセントカラー（PanorStereo テーマカラー）の適用と、デプストーンカーブ調整コントロールの洗練。
+  - メニューショートカットキー（Cmd+1〜5）の整理とオンラインマニュアルリンクの最適化。
+- 公式ウェブサイト & Spatial Creative Studio Trilogy 連携:
+  - trilogy-shared.js / trilogy-shared.css による 3 部作（DepthStereo, SplatStereo, PanorStereo）共通ナビゲーション、バナー、フッターの動的統合。
+  - 1950年代のステレオ写真ブームの金字塔「Stereo Realist」の精神を受け継ぐ Heritage セクションの新設。
+  - 全天球・単眼パノラマ深度推定モデル DAP（Depth Any Panoramas）に特化した機能解説とビジュアルアセットの刷新。
+
+==================================================
+[v0.2.0 New Features & Highlights]
+==================================================
+- Full Integration with Shared Framework "StereoStudioCore":
+  - Unified core export engines (Spatial Photos, Portrait Photos, Stereo Video Exporter), stereo ergonomics calculations, accessibility management, and dirty tracking into local Swift package `StereoStudioCore`.
+  - Upgraded in-app AboutView and HelpView with standardized brand-aware studio components (`brand: .panorStereo`).
+  - Streamlined project codebase by eliminating duplicated utilities, significantly improving maintainability and architectural robustness.
+- Refined Studio Inspector UI & Navigation:
+  - Applied PanorStereo accent theme colors across DepthInspectorView and refined depth tone curve controls.
+  - Standardized menu keyboard shortcuts (Cmd+1 to 5) and updated online documentation links.
+- Official Website Trilogy Integration & Heritage Section:
+  - Dynamic integration of Spatial Creative Studio Trilogy navigation, banners, and footers via shared scripts and styling.
+  - Introduced the "Stereo Realist Heritage" historical feature bridging vintage 1950s stereo photography with cutting-edge AI spatial computing.
+  - Overhauled website feature showcases, copy, and high-resolution visual assets tailored for monocular panoramic depth estimation.
+
+==================================================
 PanorStereo v0.1.0 リリースノート / Release Notes (2026.11.13)
 
 ==================================================

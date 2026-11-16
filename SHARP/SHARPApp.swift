@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import Combine
+import StereoStudioCore
 
 class AppDelegate: NSObject, NSApplicationDelegate {
 
@@ -162,6 +163,7 @@ struct PanorStereoApp: App {
     init() {
         // Disable automatic window tabbing (tab bar)
         NSWindow.allowsAutomaticWindowTabbing = false
+        UpdateManager.shared.configure(brand: .panorStereo)
     }
     
     var body: some Scene {
@@ -176,14 +178,14 @@ struct PanorStereoApp: App {
         WindowGroup("PanorStereo Help", id: "help") {
             let locale = Locale.current
             let isJapanese = locale.language.languageCode?.identifier == "ja"
-            HelpView(isJapanese: isJapanese)
+            HelpView(isJapanese: isJapanese, fallbackAppName: "PanorStereo")
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 800, height: 600)
         .handlesExternalEvents(matching: [])
 
         Window("About PanorStereo", id: "about") {
-            AboutView()
+            AboutView(brand: .panorStereo)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
@@ -389,10 +391,15 @@ struct PanorStereoApp: App {
                     }
                     .keyboardShortcut("3", modifiers: .command)
 
+                    Button("menu_navigate_stereo") {
+                        NotificationCenter.default.post(name: NSNotification.Name("NavigateStereo"), object: nil)
+                    }
+                    .keyboardShortcut("4", modifiers: .command)
+
                     Button("menu_navigate_image") {
                         NotificationCenter.default.post(name: NSNotification.Name("NavigateImage"), object: nil)
                     }
-                    .keyboardShortcut("4", modifiers: .command)
+                    .keyboardShortcut("5", modifiers: .command)
 
                     Divider()
 
@@ -615,6 +622,20 @@ struct PanorStereoApp: App {
                     }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
                     .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    
+                    Divider()
+                    
+                    Button("menu_copy_studio_preset") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerCopyStudioPreset"), object: nil)
+                    }
+                    .keyboardShortcut("c", modifiers: [.command, .option])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    
+                    Button("menu_paste_studio_preset") {
+                        NotificationCenter.default.post(name: NSNotification.Name("TriggerPasteStudioPreset"), object: nil)
+                    }
+                    .keyboardShortcut("v", modifiers: [.command, .option])
+                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 }
                 
                 CommandGroup(replacing: .help) {
@@ -623,7 +644,7 @@ struct PanorStereoApp: App {
                     }
                     .disabled(menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     Button("menu_online_manual") {
-                        if let url = URL(string: "https://depthstereo.p-media.jp/docs.html") {
+                        if let url = URL(string: "https://panorstereo.p-media.jp/docs.html") {
                             NSWorkspace.shared.open(url)
                         }
                     }
@@ -873,83 +894,21 @@ struct AppSettingsView: View {
                     }
 
                     Divider()
-                    
-                    // MARK: - Automatic AI Models Section (DDColor & LaMa)
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "sparkles")
-                                    .font(.title2)
-                                    .foregroundColor(.indigo)
-                                    .frame(width: 32)
-                                
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("settings_auto_models_title")
-                                        .font(.headline)
-                                    
-                                    let allReady = settings.isDDColorModelInstalled && settings.isLaMaModelInstalled
-                                    Text(allReady ? "auto_models_all_ready" : "auto_models_auto_download_notice")
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(allReady ? .palestineGreen : .blue)
-                                }
-                            }
-                            
-                            Text("settings_auto_models_desc")
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            
-                            // Model Status List
-                            VStack(spacing: 8) {
-                                HStack {
-                                    Image(systemName: "paintpalette.fill")
-                                        .foregroundColor(.orange)
-                                    Text("settings_model_ddcolor_label")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                    Spacer()
-                                    Text(settings.isDDColorModelInstalled ? "status_ready" : "status_auto_on_demand")
-                                        .font(.system(.caption, design: .rounded).bold())
-                                        .foregroundColor(settings.isDDColorModelInstalled ? .palestineGreen : .secondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Capsule().fill((settings.isDDColorModelInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
-                                }
-                                .padding(10)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
-                                
-                                HStack {
-                                    Image(systemName: "photo.badge.plus")
-                                        .foregroundColor(.indigo)
-                                    Text("settings_model_lama_label")
-                                        .font(.system(.subheadline, design: .rounded).bold())
-                                    Spacer()
-                                    Text(settings.isLaMaModelInstalled ? "status_ready" : "status_auto_on_demand")
-                                        .font(.system(.caption, design: .rounded).bold())
-                                        .foregroundColor(settings.isLaMaModelInstalled ? .palestineGreen : .secondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Capsule().fill((settings.isLaMaModelInstalled ? Color.palestineGreen : Color.secondary).opacity(0.12)))
-                                }
-                                .padding(10)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.06)))
-                            }
-                            
-                            // Reveal in Finder button for Models folder
-                            let modelsDir = DDColorRunner.modelsDir
-                            Button(action: {
-                                if !FileManager.default.fileExists(atPath: modelsDir.path) {
-                                    try? FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectories: true)
-                                }
-                                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: modelsDir.path)
-                            }) {
-                                Label("reveal_models_folder", systemImage: "folder.badge.gearshape")
-                                    .font(.system(.subheadline, design: .rounded))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundColor(.blue)
-                            .padding(.leading, 4)
+
+                    // Reveal in Finder button for Models folder
+                    let modelsDir = DepthAnythingRunner.defaultModelsDirectory
+                    Button(action: {
+                        if !FileManager.default.fileExists(atPath: modelsDir.path) {
+                            try? FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectories: true)
                         }
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.04)))
+                        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: modelsDir.path)
+                    }) {
+                        Label("reveal_models_folder", systemImage: "folder.badge.gearshape")
+                            .font(.system(.subheadline, design: .rounded))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.blue)
+                    .padding(.leading, 4)
                     }
                     .padding(20)
                     .padding(.bottom, 24)
@@ -962,184 +921,5 @@ struct AppSettingsView: View {
         }
     }
 
-// MARK: - Premium About View
-struct AboutView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) var colorScheme
-    @State private var isHoveringClose = false
-    
-    var body: some View {
-        ZStack {
-            // Premium Gradient Background (Dynamic for Light/Dark Mode)
-            LinearGradient(
-                gradient: Gradient(colors: colorScheme == .dark ? [
-                    Color(red: 0.05, green: 0.05, blue: 0.07),
-                    Color(red: 0.08, green: 0.08, blue: 0.11)
-                ] : [
-                    Color(red: 0.94, green: 0.95, blue: 0.97),
-                    Color(red: 0.97, green: 0.98, blue: 0.99)
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            
-            // Outer Border Glow (Dynamic)
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(
-                    LinearGradient(
-                        colors: colorScheme == .dark ? [
-                            Color.palestineGreen.opacity(0.35),
-                            Color.palestineRed.opacity(0.15),
-                            Color.clear
-                        ] : [
-                            Color.palestineGreen.opacity(0.20),
-                            Color.palestineRed.opacity(0.10),
-                            Color.clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.5
-                )
-                .ignoresSafeArea()
-            
-            // Subtle Grid pattern or radial glow (Dynamic)
-            RadialGradient(
-                gradient: Gradient(colors: [
-                    Color.palestineGreen.opacity(colorScheme == .dark ? 0.08 : 0.05),
-                    Color.clear
-                ]),
-                center: .center,
-                startRadius: 0,
-                endRadius: 300
-            )
-            .ignoresSafeArea()
-            
-            VStack(spacing: 22) {
-                // Top Close button
-                HStack {
-                    Spacer()
-                    Button(action: {
-                        dismiss()
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 20))
-                            .foregroundColor(isHoveringClose ? .palestineRed : .secondary.opacity(0.6))
-                            .scaleEffect(isHoveringClose ? 1.1 : 1.0)
-                            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isHoveringClose)
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        isHoveringClose = hovering
-                    }
-                }
-                .padding(.top, -10)
-                .padding(.trailing, -10)
-                
-                // Beautiful App Icon with shadow & border
-                ZStack {
-                    RoundedRectangle(cornerRadius: 28)
-                        .fill(Color.black.opacity(colorScheme == .dark ? 0.4 : 0.15))
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 10)
-                        .offset(y: 6)
-                    
-                    if let image = NSImage(named: "NSApplicationIcon") {
-                        Image(nsImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 112, height: 112)
-                            .clipShape(RoundedRectangle(cornerRadius: 26))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 26)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [.white.opacity(0.2), .clear],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ),
-                                        lineWidth: 1.5
-                                    )
-                            )
-                    } else {
-                        // High quality fallback
-                        RoundedRectangle(cornerRadius: 26)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.palestineGreen, Color(red: 0.0, green: 0.35, blue: 0.18)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                            .frame(width: 112, height: 112)
-                            .overlay(
-                                Text("P")
-                                    .font(.system(size: 64, weight: .black, design: .rounded))
-                                    .foregroundColor(.white)
-                            )
-                    }
-                }
-                
-                // App Title & Subtitle
-                VStack(spacing: 8) {
-                    HStack(spacing: 0) {
-                        Text("Panor")
-                            .font(.system(size: 34, weight: .black, design: .rounded))
-                            .foregroundColor(colorScheme == .dark ? .white : .black)
-                        Text("Stereo")
-                            .font(.system(size: 34, weight: .black, design: .rounded))
-                            .foregroundColor(.palestineGreen)
-                    }
-                    .shadow(color: Color.palestineGreen.opacity(colorScheme == .dark ? 0.4 : 0.25), radius: 12, x: 0, y: 0)
-                    
-                    Text("premium_subtitle")
-                        .font(.system(.subheadline, design: .rounded))
-                        .fontWeight(.semibold)
-                        .foregroundColor(colorScheme == .dark ? .gray : .secondary)
-                        .multilineTextAlignment(.center)
-                }
-                
-                // Version Block
-                VStack(spacing: 6) {
-                    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
-                    let buildNumber = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-                    Text("Version \(appVersion) (\(buildNumber))")
-                        .font(.system(.body, design: .monospaced))
-                        .fontWeight(.bold)
-                        .foregroundColor(colorScheme == .dark ? .white.opacity(0.95) : .primary)
-                    
-                    Text("Apple Silicon Native | Panoramic & High-Fidelity 2.5D Stereo Engine")
-                        .font(.system(.caption, design: .rounded))
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(colorScheme == .dark ? Color.white.opacity(0.03) : Color.black.opacity(0.03))
-                .cornerRadius(14)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(
-                            LinearGradient(
-                                colors: colorScheme == .dark ? [.white.opacity(0.08), .clear] : [.black.opacity(0.08), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 1
-                        )
-                )
-                
-                Spacer()
-                
-                // Copyright Notice
-                Text("© 2026 PanorStereo Project. All rights reserved.")
-                    .font(.system(size: 11, design: .rounded))
-                    .foregroundColor(.secondary.opacity(0.6))
-            }
-            .padding(28)
-        }
-        .frame(width: 520, height: 380)
-    }
-}
+
 

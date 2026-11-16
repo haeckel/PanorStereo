@@ -1,33 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import StereoStudioCore
 
-
-extension Color {
-    static let palestineGreen = Color(red: 0.0, green: 0.48, blue: 0.24) // #007A3D
-    static let palestineRed = Color(red: 0.81, green: 0.07, blue: 0.15) // #CE1126
-    
-    // 機能ごとの識別性を復元（国旗の緑と赤を取り入れつつ）
-    static let darkBlue = Color(red: 0.0, green: 0.3, blue: 0.75) // 表示・ビューアー (Blue)
-    static let keyframePurple = Color(red: 0.45, green: 0.3, blue: 0.9) // キーフレーム (Purple)
-    static let darkPurple = Color(red: 0.35, green: 0.2, blue: 0.75) // 立体視・深度 (Dark Purple)
-    static let motionPink = Color(red: 0.8, green: 0.25, blue: 0.6) // モーション (Pink)
-    static let videoTeal = palestineGreen // 動画書き出し (Flag Green)
-    static let brightGold = palestineRed // 画像書き出し (Flag Red)
-    
-    // 発光感のあるバリエーション
-    static let brightBlue = Color(red: 0.4, green: 0.8, blue: 1.0)
-    static let brightPurple = Color(red: 0.75, green: 0.65, blue: 1.0)
-    static let brightPink = Color(red: 0.95, green: 0.5, blue: 0.8)
-    static let brightTeal = Color(red: 0.0, green: 0.8, blue: 0.4)
-}
-
-// 3DGS 関連の拡張子定義
-extension UTType {
-    static var ply: UTType { UTType(filenameExtension: "ply")! }
-    static var splat: UTType { UTType(filenameExtension: "splat")! }
-    static var spz: UTType { UTType(filenameExtension: "spz")! }
-    static var ksplat: UTType { UTType(filenameExtension: "ksplat")! }
-}
 /// キーフレーム・グローバル設定・レンダラー間で一貫して共有される表示・カメラ構図パラメータ（Single Source of Truth）
 struct ViewParams: Codable, Equatable {
     var fov: Double
@@ -53,6 +27,8 @@ struct ViewParams: Codable, Equatable {
     var brightness: Double
     var contrast: Double
     var panoramaDistance: Double
+    var panoramaViewMode: Int
+    var panoramaProjection: Int
 }
 
 struct Bookmark: Identifiable, Codable, Equatable {
@@ -105,8 +81,12 @@ struct Bookmark: Identifiable, Codable, Equatable {
     var brightness: Double?
     var contrast: Double?
     var panoramaDistance: Double? = nil
+    var panoramaViewMode: Int? = nil
+    var panoramaProjection: Int? = nil
+    var panoramaYaw: Double? = nil
+    var panoramaPitch: Double? = nil
     
-    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.30, videoPreset: String = "bookmark", orbitAngle: Double = 15.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 0.75, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil, panoramaDistance: Double? = nil, pulseBeats: Int = 2) {
+    init(id: UUID, thumbnail: Data? = nil, position: [Double], target: [Double], up: [Double], fov: Double, roll: Double, focus: Double, depth: Double, duration: Double = 5.0, waitTime: Double = 0.0, interpolation: String = "smooth", fps: Int = 10, useFrameDrop: Bool = false, useCameraShake: Bool = false, shakeSpeed: Int = 5, shakeAmount: Double = 0.30, videoPreset: String = "bookmark", orbitAngle: Double = 15.0, orbitDirection: Int = 1, moveAxis: String = "horizontal", moveAmount: Double = 0.75, repeats: Double = 1.0, modelOffset: Double = 0.0, modelOffsetX: Double = 0.0, modelOffsetY: Double = 0.0, modelScale: Double = 1.0, swingPivot: Double = 0.0, isLocked: Bool = false, stereoPopOutRatio: Double? = nil, isCinemaRigMode: Bool? = nil, rigInteraxial: Double? = nil, rigConvergenceDistance: Double? = nil, rigFocalLength: Double? = nil, lightingEnabled: Bool? = nil, lightAzimuth: Double? = nil, lightElevation: Double? = nil, lightIntensity: Double? = nil, ambientIntensity: Double? = nil, shadowContrast: Double? = nil, restoreBlackPoint: Double? = nil, brightness: Double? = nil, contrast: Double? = nil, panoramaDistance: Double? = nil, panoramaViewMode: Int? = nil, panoramaProjection: Int? = nil, panoramaYaw: Double? = nil, panoramaPitch: Double? = nil, pulseBeats: Int = 2) {
         self.id = id
         self.thumbnail = thumbnail
         self.position = position
@@ -154,12 +134,16 @@ struct Bookmark: Identifiable, Codable, Equatable {
         self.brightness = brightness
         self.contrast = contrast
         self.panoramaDistance = panoramaDistance
+        self.panoramaViewMode = panoramaViewMode
+        self.panoramaProjection = panoramaProjection
+        self.panoramaYaw = panoramaYaw
+        self.panoramaPitch = panoramaPitch
     }
 
     enum CodingKeys: String, CodingKey {
         case id, thumbnail, position, target, up, fov, roll, focus, depth, duration, waitTime, interpolation, fps, useFrameDrop, useCameraShake, shakeSpeed, videoPreset, orbitAngle, orbitDirection, moveAxis, moveAmount, repeats, modelOffset, modelOffsetX, modelOffsetY, modelScale, swingPivot, shakeAmount, pulseBeats, isLocked, stereoPopOutRatio, isCinemaRigMode, rigInteraxial, rigConvergenceDistance, rigFocalLength
         case lightingEnabled, lightAzimuth, lightElevation, lightIntensity, ambientIntensity, shadowContrast
-        case restoreBlackPoint, brightness, contrast, panoramaDistance
+        case restoreBlackPoint, brightness, contrast, panoramaDistance, panoramaViewMode, panoramaProjection, panoramaYaw, panoramaPitch
     }
 
     init(from decoder: Decoder) throws {
@@ -211,6 +195,10 @@ struct Bookmark: Identifiable, Codable, Equatable {
         brightness = try container.decodeIfPresent(Double.self, forKey: .brightness)
         contrast = try container.decodeIfPresent(Double.self, forKey: .contrast)
         panoramaDistance = try container.decodeIfPresent(Double.self, forKey: .panoramaDistance)
+        panoramaViewMode = try container.decodeIfPresent(Int.self, forKey: .panoramaViewMode)
+        panoramaProjection = try container.decodeIfPresent(Int.self, forKey: .panoramaProjection)
+        panoramaYaw = try container.decodeIfPresent(Double.self, forKey: .panoramaYaw)
+        panoramaPitch = try container.decodeIfPresent(Double.self, forKey: .panoramaPitch)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -262,6 +250,10 @@ struct Bookmark: Identifiable, Codable, Equatable {
         try container.encodeIfPresent(brightness, forKey: .brightness)
         try container.encodeIfPresent(contrast, forKey: .contrast)
         try container.encodeIfPresent(panoramaDistance, forKey: .panoramaDistance)
+        try container.encodeIfPresent(panoramaViewMode, forKey: .panoramaViewMode)
+        try container.encodeIfPresent(panoramaProjection, forKey: .panoramaProjection)
+        try container.encodeIfPresent(panoramaYaw, forKey: .panoramaYaw)
+        try container.encodeIfPresent(panoramaPitch, forKey: .panoramaPitch)
     }
 
     /// キーフレームが保持する表示・構図パラメータ一式（Single Source of Truth 変換）
@@ -290,7 +282,9 @@ struct Bookmark: Identifiable, Codable, Equatable {
                 restoreBlackPoint: restoreBlackPoint ?? 0.0,
                 brightness: brightness ?? 0.0,
                 contrast: contrast ?? 0.0,
-                panoramaDistance: panoramaDistance ?? 0.0
+                panoramaDistance: panoramaDistance ?? 0.0,
+                panoramaViewMode: panoramaViewMode ?? AppSettings.shared.panoramaViewMode,
+                panoramaProjection: panoramaProjection ?? AppSettings.shared.panoramaProjection
             )
         }
         set {
@@ -317,6 +311,8 @@ struct Bookmark: Identifiable, Codable, Equatable {
             brightness = newValue.brightness
             contrast = newValue.contrast
             panoramaDistance = newValue.panoramaDistance
+            panoramaViewMode = newValue.panoramaViewMode
+            panoramaProjection = newValue.panoramaProjection
         }
     }
 
@@ -326,6 +322,8 @@ struct Bookmark: Identifiable, Codable, Equatable {
         position = content.position
         target = content.target
         up = content.up
+        panoramaYaw = content.panoramaYaw
+        panoramaPitch = content.panoramaPitch
         viewParams = content.viewParams
     }
 
@@ -370,7 +368,7 @@ struct ProjectSettings: Codable {
     let lightElevation: Double
     let lightIntensity: Double
 
-    // DepthStereo トーンカーブ & 輪郭保護設定
+    // 深度トーンカーブ & 輪郭保護設定
     let depthGamma: Double?
     let depthContrast: Double?
     let depthScale: Double?
@@ -530,7 +528,9 @@ struct ProjectSettings: Codable {
             restoreBlackPoint: 0.0,
             brightness: 0.0,
             contrast: 0.0,
-            panoramaDistance: panoramaDistance ?? 0.0
+            panoramaDistance: panoramaDistance ?? 0.0,
+            panoramaViewMode: panoramaViewMode ?? 0,
+            panoramaProjection: panoramaProjection ?? 0
         )
     }
 }
@@ -562,7 +562,9 @@ extension AppSettings {
                 restoreBlackPoint: restoreBlackPoint,
                 brightness: brightness,
                 contrast: contrast,
-                panoramaDistance: panoramaDistance
+                panoramaDistance: panoramaDistance,
+                panoramaViewMode: panoramaViewMode,
+                panoramaProjection: panoramaProjection
             )
         }
         set {
@@ -577,6 +579,8 @@ extension AppSettings {
             fov = newValue.fov
             panoramaFov = newValue.fov
             panoramaDistance = newValue.panoramaDistance
+            panoramaViewMode = newValue.panoramaViewMode
+            panoramaProjection = newValue.panoramaProjection
             modelOffset = newValue.modelOffset
             modelOffsetX = newValue.modelOffsetX
             modelOffsetY = newValue.modelOffsetY
@@ -657,8 +661,8 @@ struct ProjectData: Codable {
 
 
 struct ContentView: View {
-    @StateObject fileprivate var runner = SHARPModelRunner()
     @StateObject fileprivate var settings = AppSettings.shared
+    @ObservedObject fileprivate var depthRunner = DepthAnythingRunner.shared
     @Environment(\.undoManager) fileprivate var undoManager
     @StateObject fileprivate var updateManager = UpdateManager.shared
     @State fileprivate var isShowingUpdateSheet = false
@@ -928,6 +932,8 @@ struct ContentView: View {
                     case 2:
                         tabMotionView
                     case 3:
+                        tabStereoView
+                    case 4:
                         tabExportView
                     default:
                         tabGeneralView
@@ -973,10 +979,11 @@ struct ContentView: View {
             (0, "inspector_tab_general_short", "slider.horizontal.3", Color.darkPurple, Color.brightPurple, "⌘1"),
             (1, "inspector_tab_framing_short", "camera.viewfinder", Color.darkBlue, Color.brightBlue, "⌘2"),
             (2, "inspector_tab_motion_short", "sparkles", Color.motionPink, Color.brightPink, "⌘3"),
-            (3, "inspector_tab_export_short", "square.and.arrow.up.fill", Color.videoTeal, Color.brightTeal, "⌘4")
+            (3, "inspector_tab_stereo_short", "eyeglasses", Color.darkAmber, Color.brightAmber, "⌘4"),
+            (4, "inspector_tab_export_short", "square.and.arrow.up.fill", Color.videoTeal, Color.brightTeal, "⌘5")
         ]
         
-        return HStack(spacing: 6) {
+        return HStack(spacing: 5) {
             ForEach(tabs, id: \.index) { tab in
                 InspectorTabButton(
                     titleKey: tab.titleKey,
@@ -1198,6 +1205,10 @@ struct ContentView: View {
             triggerKeyframeFlash(id: id)
         }
         let message = String(format: NSLocalizedString("toast_applied_all_keyframes %lld", comment: ""), updatedIds.count)
+        showFeedbackToast(message)
+    }
+
+    fileprivate func showFeedbackToast(_ message: String) {
         withAnimation(.easeInOut(duration: 0.2)) {
             batchApplyFeedback = message
         }
@@ -1265,7 +1276,7 @@ struct ContentView: View {
         return VStack(alignment: .leading, spacing: 10) {
             keyframeSectionHeader(
                 titleKey: "section_stereo_framing",
-                accentColor: .brightBlue,
+                accentColor: .brightAmber,
                 applyAllHelpKey: "help_apply_all_stereo",
                 isActionDisabled: is2DOrDepth || isEditingDisabled,
                 onApplyAll: {
@@ -1320,7 +1331,7 @@ struct ContentView: View {
                             syncSelectedKeyframeFromGlobalSettings()
                         }
                     })
-                    .tint(.brightBlue)
+                    .tint(.brightAmber)
 
                     Button(action: {
                         isAutofocusActive = true
@@ -1338,16 +1349,16 @@ struct ContentView: View {
                             Text("auto_stereo_window_adjustment")
                                 .font(.system(size: 11, weight: .bold))
                         }
-                        .foregroundColor(.brightBlue)
+                        .foregroundColor(.brightAmber)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .frame(maxWidth: .infinity)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.brightBlue.opacity(0.1))
+                                .fill(Color.brightAmber.opacity(0.1))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .stroke(Color.brightBlue.opacity(0.4), lineWidth: 1)
+                                        .stroke(Color.brightAmber.opacity(0.4), lineWidth: 1)
                                 )
                         )
                     }
@@ -1401,7 +1412,7 @@ struct ContentView: View {
                             }
                         }
                     )
-                    .tint(.brightBlue)
+                    .tint(.brightAmber)
 
                     StereoSafetyIndicatorView(settings: settings, onSettingsChanged: {
                         syncSelectedKeyframeFromGlobalSettings()
@@ -1498,99 +1509,58 @@ struct ContentView: View {
 
     // MARK: - Tab 0: 基本設定 (Global General Settings)
     private var tabGeneralView: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let isEditingDisabled = isPreviewing || selectedBookmarkIds.count > 1 || isSelectedKeyframeLocked
+        return VStack(alignment: .leading, spacing: 14) {
             globalScopeBanner(accentColor: .brightPurple, subtitleKey: "scope_global_general_desc")
 
-            // 投影スタイル
-            VStack(alignment: .leading, spacing: 6) {
-                Text("360° 全天球パノラマ")
-                    .appSemanticFont(.headline, weight: .bold)
-                    .foregroundColor(.primary)
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                    InspectorGridButton(
-                        titleKey: "360° 全天球",
-                        iconName: "globe.asia.australia.fill",
-                        ratio: nil,
-                        isSelected: (settings.panoramaViewMode == 1 || settings.panoramaViewMode == 0) && settings.panoramaDistance <= 0.05,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        settings.panoramaViewMode = 1
-                        settings.panoramaDistance = 0.0
-                        syncSelectedKeyframeFromGlobalSettings()
-                    }
-                    InspectorGridButton(
-                        titleKey: "トンネル",
-                        iconName: "circle.circle.fill",
-                        ratio: nil,
-                        isSelected: settings.panoramaViewMode == 1 && settings.panoramaProjection == 0 && settings.panoramaDistance > 0.05,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        settings.panoramaViewMode = 1
-                        updateSettingsWithUndo(\.panoramaProjection, to: 0)
-                        if settings.panoramaDistance <= 0.05 { settings.panoramaDistance = 0.5 }
-                        syncSelectedKeyframeFromGlobalSettings()
-                    }
-                    InspectorGridButton(
-                        titleKey: "3D惑星",
-                        iconName: "globe.americas.fill",
-                        ratio: nil,
-                        isSelected: settings.panoramaViewMode == 1 && settings.panoramaProjection == 1,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        settings.panoramaViewMode = 1
-                        updateSettingsWithUndo(\.panoramaProjection, to: 1)
-                        if settings.panoramaDistance <= 0.05 { settings.panoramaDistance = 1.0 }
-                        syncSelectedKeyframeFromGlobalSettings()
-                    }
-                    InspectorGridButton(
-                        titleKey: "平射プラネット",
-                        iconName: "circle.dashed.inset.filled",
-                        ratio: nil,
-                        isSelected: settings.panoramaViewMode == 1 && settings.panoramaProjection == 2,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        settings.panoramaViewMode = 1
-                        updateSettingsWithUndo(\.panoramaProjection, to: 2)
-                        if settings.panoramaDistance <= 0.05 { settings.panoramaDistance = 1.2 }
-                        syncSelectedKeyframeFromGlobalSettings()
-                    }
-                    InspectorGridButton(
-                        titleKey: "平面展開図",
-                        iconName: "map.fill",
-                        ratio: nil,
-                        isSelected: settings.panoramaViewMode == 2,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        updateSettingsWithUndo(\.panoramaViewMode, to: 2)
-                    }
-                    InspectorGridButton(
-                        titleKey: "自動判定",
-                        iconName: "sparkles",
-                        ratio: nil,
-                        isSelected: settings.panoramaViewMode == 0,
-                        colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        shadowColor: Color.brightPurple,
-                        strokeColor: Color.brightPurple
-                    ) {
-                        updateSettingsWithUndo(\.panoramaViewMode, to: 0)
+            // 入力パノラマ画角・パッチ推論 (Mode B)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("入力パノラマ画角 (Mode B)")
+                        .appSemanticFont(.headline, weight: .bold)
+                        .foregroundColor(.primary)
+                    Spacer()
+                    if settings.originalImageWidth > 0 && settings.originalImageHeight > 0 {
+                        let ratio = settings.originalImageWidth / settings.originalImageHeight
+                        Text(String(format: "%.2f : 1", ratio))
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundColor(.secondary)
                     }
                 }
 
-                Text("panorama_distance_sync_hint")
-                    .font(.system(size: 9))
-                    .foregroundColor(.secondary)
-                    .padding(.top, 1)
+                Picker("", selection: $settings.panoramaInputType) {
+                    Text("自動判定").tag(0)
+                    Text("360° 全天球").tag(1)
+                    Text("180° 半天球").tag(2)
+                    Text("円筒 / 広角").tag(3)
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+
+                if settings.panoramaInputType == 3 {
+                    HStack(spacing: 8) {
+                        Text("水平画角 (HFOV)")
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                        Slider(value: $settings.panoramaInputHFOV, in: 90...360, step: 5)
+                            .tint(.brightPurple)
+                        Text("\(Int(settings.panoramaInputHFOV))°")
+                            .font(.system(size: 11, design: .monospaced))
+                            .frame(width: 38, alignment: .trailing)
+                    }
+                }
+
+                Toggle(isOn: $settings.enablePatchHybridInference) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("高精細パッチ融合推論を強制ON")
+                            .font(.system(size: 11, weight: .medium))
+                        Text("非2:1（180°/円筒）時は自動で30%オーバーラップ＋線形スケール整合を実行")
+                            .font(.system(size: 9))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
             }
 
             Divider().opacity(0.15)
@@ -1669,119 +1639,10 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
             }
-
-            Divider().opacity(0.15)
-
-            // 立体視方式
-            VStack(alignment: .leading, spacing: 6) {
-                Text("stereo_mode")
-                    .appSemanticFont(.headline, weight: .bold)
-                    .foregroundColor(.primary)
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                    InspectorGridButton(titleKey: "stereo_2d", iconName: "square", ratio: nil, isSelected: settings.stereoMode == 6, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 6)
-                    }
-                    InspectorGridButton(titleKey: "stereo_sbs", iconName: "rectangle.split.2x1", ratio: nil, isSelected: settings.stereoMode == 0, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 0)
-                    }
-                    InspectorGridButton(titleKey: "stereo_lrrl", iconName: "square.grid.2x2", ratio: nil, isSelected: settings.stereoMode == 1, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 1)
-                    }
-                    InspectorGridButton(titleKey: "stereo_dubois", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 2, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 2)
-                    }
-                    InspectorGridButton(titleKey: "stereo_color_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 3, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 3)
-                    }
-                    InspectorGridButton(titleKey: "stereo_gray_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 4, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 4)
-                    }
-                    InspectorGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", ratio: nil, isSelected: settings.stereoMode == 5, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 5)
-                    }
-                    InspectorGridButton(titleKey: "stereo_depth", iconName: "square.stack.3d.up.fill", ratio: nil, isSelected: settings.stereoMode == 7, colorTheme: LinearGradient(colors: [Color.darkPurple, Color.brightPurple], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPurple, strokeColor: Color.brightPurple) {
-                        updateSettingsWithUndo(\.stereoMode, to: 7)
-                    }
-                }
-            }
-
-            // 左右眼スワップ
-            Toggle(isOn: Binding(
-                get: { settings.isSwapped },
-                set: { updateSettingsWithUndo(\.isSwapped, to: $0) }
-            )) {
-                Label("swap_lr", systemImage: "arrow.left.and.right.square")
-                    .appSemanticFont(.subheadline, weight: .bold)
-            }
-            .toggleStyle(.switch)
-            .tint(.brightPurple)
-            .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
-            .opacity(settings.stereoMode == 6 || settings.stereoMode == 7 ? 0.5 : 1.0)
-            .help(String(localized: "swap_lr") + " (X)")
-
-            if settings.stereoMode == 1 {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("stereo_border_settings")
-                        .appSemanticFont(.headline, weight: .bold)
-                        .foregroundColor(.primary)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("stereo_border_size")
-                                .appSemanticFont(.headline, weight: .bold)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            ResetButton(isModified: settings.stereoBorderSize != 5.0) {
-                                settings.stereoBorderSize = 5.0
-                            }
-                            NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
-                        }
-                        Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
-                            if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
-                            else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
-                        })
-                        .tint(.brightPurple)
-                    }
-
-                    HStack {
-                        Text("stereo_border_color")
-                            .appSemanticFont(.callout)
-                        Spacer()
-                        ColorPicker("", selection: Binding(
-                            get: { Color(hex: settings.stereoBorderColor) ?? .black },
-                            set: { updateSettingsWithUndo(\.stereoBorderColor, to: $0.toHex() ?? "#000000FF") }
-                        ), supportsOpacity: true)
-                        .labelsHidden()
-                    }
-                }
-                .padding(.top, 4)
-                .transition(.opacity)
-            }
-
-            // デプス・トーンカーブ & 輪郭保護（デフォルト折り畳み）
-            DepthToneCurveSectionView()
-
-            Divider().opacity(0.15)
-
-            // 深度モデル可視化 & エンジン管理
-            DepthVisualizationSectionView(
-                currentModelURL: outputPLYURL,
-                onReloadDepthRequested: {
-                    if let currentURL = outputPLYURL {
-                        DepthAnythingRunner.shared.clearRestoredProjectDepth()
-                        settings.isDirty = true
-                        outputPLYURL = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                            self.processDroppedURL(currentURL, shouldReset: false)
-                        }
-                    }
-                }
-            )
         }
     }
 
-    // MARK: - Tab 1: 構図 (Keyframe Framing, Stereo & Look)
+    // MARK: - Tab 1: 構図 (Keyframe Framing & Look)
     private var tabFramingView: some View {
         let isEditingDisabled = isPreviewing || selectedBookmarkIds.count > 1 || isSelectedKeyframeLocked
         return VStack(alignment: .leading, spacing: 14) {
@@ -1851,11 +1712,11 @@ struct ContentView: View {
                         .tint(.brightBlue)
                     }
 
-                    // 2. 仰角チルト (Pitch) -90°〜+90° (リセット: 0°)
+                    // 2. 仰角チルト (Pitch) -89.5°〜+89.5° (Gururin OrbitControls 準拠, リセット: 0°)
                     let pitchBinding = Binding<Double>(
                         get: { 90.0 - cameraPhi },
                         set: {
-                            cameraPhi = 90.0 - $0
+                            cameraPhi = 90.0 - max(-89.5, min(89.5, $0))
                             syncSelectedKeyframeFromGlobalSettings()
                         }
                     )
@@ -1869,11 +1730,11 @@ struct ContentView: View {
                                 cameraPhi = 90.0
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: pitchBinding, range: -90...90, format: "%.1f°") {
+                            NumericInput(value: pitchBinding, range: -89.5...89.5, format: "%.1f°") {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: pitchBinding, in: -90...90, step: 0.5, onEditingChanged: { editing in
+                        Slider(value: pitchBinding, in: -89.5...89.5, step: 0.5, onEditingChanged: { editing in
                             if !editing {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
@@ -1904,16 +1765,16 @@ struct ContentView: View {
                         .tint(.brightBlue)
                     }
 
-                    // 4. 視野角 (FOV) 1°〜175° (リセット: 75°)
+                    // 4. 視野角 (FOV) 1°〜179° (Gururin デフォルト: 120°)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text("camera_fov_full")
                                 .appSemanticFont(.subheadline, weight: .semibold)
                                 .foregroundColor(.secondary)
                             Spacer()
-                            ResetButton(isModified: abs(settings.panoramaFov - 75.0) > 0.5) {
-                                settings.panoramaFov = 75.0
-                                settings.fov = 75.0
+                            ResetButton(isModified: abs(settings.panoramaFov - 120.0) > 0.5) {
+                                settings.panoramaFov = 120.0
+                                settings.fov = 120.0
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                             NumericInput(value: Binding(
@@ -1923,7 +1784,7 @@ struct ContentView: View {
                                     settings.fov = $0
                                     syncSelectedKeyframeFromGlobalSettings()
                                 }
-                            ), range: 1...175, format: "%.0f°") {
+                            ), range: 1...179, format: "%.0f°") {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
@@ -1933,7 +1794,7 @@ struct ContentView: View {
                                 settings.panoramaFov = $0
                                 settings.fov = $0
                             }
-                        ), in: 1...175, step: 1.0, onEditingChanged: { editing in
+                        ), in: 1...179, step: 1.0, onEditingChanged: { editing in
                             if !editing {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
@@ -1941,29 +1802,29 @@ struct ContentView: View {
                         .tint(.brightBlue)
                     }
 
-                    // 5. カメラ引き距離 (Distance) 0.00〜2.50 (リセット: 0.00)
+                    // 5. カメラ引き距離 (Distance) 501〜1212 (Gururin デフォルト: 606)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text("camera_distance_full")
                                 .appSemanticFont(.subheadline, weight: .semibold)
                                 .foregroundColor(.secondary)
                             Spacer()
-                            ResetButton(isModified: settings.panoramaDistance > 0.005) {
-                                settings.panoramaDistance = 0.0
+                            ResetButton(isModified: abs(settings.panoramaDistance - 606.0) > 0.5) {
+                                settings.panoramaDistance = 606.0
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $settings.panoramaDistance, range: 0.0...2.5, format: "%.2f") {
+                            NumericInput(value: $settings.panoramaDistance, range: 501.0...1212.0, format: "%.0f") {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $settings.panoramaDistance, in: 0.0...2.5, step: 0.01, onEditingChanged: { editing in
+                        Slider(value: $settings.panoramaDistance, in: 501.0...1212.0, step: 1.0, onEditingChanged: { editing in
                             if !editing {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         })
                         .tint(.brightBlue)
 
-                        Text("camera_distance_hint")
+                        Text("501=球面近接 / 606=Gururin標準 / 1212=最大引き")
                             .font(.system(size: 9))
                             .foregroundColor(.secondary)
                             .padding(.top, 1)
@@ -2021,12 +1882,7 @@ struct ContentView: View {
 
             Divider().opacity(0.15)
 
-            // 2. 立体演出 (Focus & Depth) - キーフレーム対象
-            stereoLookSectionView(isEditingDisabled: isEditingDisabled)
-
-            Divider().opacity(0.15)
-
-            // 3. ルック・色調演出 (Brightness / Contrast / RestoreBlackPoint) - デフォルト折り畳み・キーフレーム対象
+            // 2. ルック・色調演出 (Brightness / Contrast / RestoreBlackPoint) - デフォルト折り畳み・キーフレーム対象
             colorLookSectionView(isEditingDisabled: isEditingDisabled)
         }
     }
@@ -2036,9 +1892,9 @@ struct ContentView: View {
         cameraTheta = 180.0
         cameraPhi = 90.0
         settings.roll = 0.0
-        settings.panoramaFov = 75.0
-        settings.fov = 75.0
-        settings.panoramaDistance = 0.0
+        settings.panoramaFov = 120.0
+        settings.fov = 120.0
+        settings.panoramaDistance = 606.0
         syncSelectedKeyframeFromGlobalSettings()
         if let id = selectedBookmarkId {
             updatingBookmarkId = id
@@ -2087,11 +1943,207 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Tab 3: 書き出し (Export)
+    // MARK: - Tab 3: 立体視・深度 (Stereo & Depth)
+    private var tabStereoView: some View {
+        let isEditingDisabled = isPreviewing || selectedBookmarkIds.count > 1 || isSelectedKeyframeLocked
+        let isDepthReady = depthRunner.hasDepthMap
+        return VStack(alignment: .leading, spacing: 14) {
+            globalScopeBanner(accentColor: .brightAmber, subtitleKey: "scope_global_stereo_desc")
+
+            // 0. オンデマンド AI 深度マップ生成 (2D → 3D化)
+            if !isDepthReady {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "cube.transparent.fill")
+                            .foregroundColor(.brightAmber)
+                        Text("3D立体視の有効化（Depth Map 生成）")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(.primary)
+                    }
+                    Text("現在は2Dパノラマモードで表示中です。立体視（3D）を行うには、下のボタンからAI深度マップを生成してください。現在の構図やキーフレームはそのまま保持されます。")
+                        .appSemanticFont(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button(action: {
+                        NotificationCenter.default.post(name: NSNotification.Name("GenerateDepthRequested"), object: nil)
+                    }) {
+                        HStack(spacing: 6) {
+                            if depthRunner.isProcessing {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .tint(.white)
+                                Text(depthRunner.statusMessage.isEmpty ? "深度マップを生成中..." : depthRunner.statusMessage)
+                            } else {
+                                Image(systemName: "wand.and.stars")
+                                Text("AI深度マップを生成して3D化")
+                            }
+                        }
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(
+                            LinearGradient(
+                                colors: [Color.darkAmber, Color.brightAmber],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(depthRunner.isProcessing || outputPLYURL == nil)
+                    .opacity((depthRunner.isProcessing || outputPLYURL == nil) ? 0.6 : 1.0)
+                }
+                .padding(10)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.brightAmber.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(Color.brightAmber.opacity(0.35), lineWidth: 1)
+                        )
+                )
+            }
+
+            // 1. 立体視方式（作品全体）
+            VStack(alignment: .leading, spacing: 6) {
+                Text("stereo_mode")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                    InspectorGridButton(titleKey: "stereo_2d", iconName: "square", ratio: nil, isSelected: settings.stereoMode == 6, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 6)
+                    }
+                    InspectorGridButton(titleKey: "stereo_sbs", iconName: "rectangle.split.2x1", ratio: nil, isSelected: settings.stereoMode == 0, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 0)
+                    }
+                    InspectorGridButton(titleKey: "stereo_lrrl", iconName: "square.grid.2x2", ratio: nil, isSelected: settings.stereoMode == 1, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 1)
+                    }
+                    InspectorGridButton(titleKey: "stereo_dubois", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 2, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 2)
+                    }
+                    InspectorGridButton(titleKey: "stereo_color_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 3, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 3)
+                    }
+                    InspectorGridButton(titleKey: "stereo_gray_anaglyph", iconName: "eyeglasses", ratio: nil, isSelected: settings.stereoMode == 4, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 4)
+                    }
+                    InspectorGridButton(titleKey: "stereo_interlaced", iconName: "polarized.glasses", ratio: nil, isSelected: settings.stereoMode == 5, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 5)
+                    }
+                    InspectorGridButton(titleKey: "stereo_depth", iconName: "square.stack.3d.up.fill", ratio: nil, isSelected: settings.stereoMode == 7, colorTheme: LinearGradient(colors: [Color.darkAmber, Color.brightAmber], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightAmber, strokeColor: Color.brightAmber) {
+                        updateSettingsWithUndo(\.stereoMode, to: 7)
+                    }
+                }
+                .disabled(!isDepthReady)
+                .opacity(isDepthReady ? 1.0 : 0.45)
+            }
+
+            // 左右眼スワップ
+            Toggle(isOn: Binding(
+                get: { settings.isSwapped },
+                set: { updateSettingsWithUndo(\.isSwapped, to: $0) }
+            )) {
+                Label("swap_lr", systemImage: "arrow.left.and.right.square")
+                    .appSemanticFont(.subheadline, weight: .bold)
+            }
+            .toggleStyle(.switch)
+            .tint(.brightAmber)
+            .disabled(!isDepthReady || settings.stereoMode == 6 || settings.stereoMode == 7)
+            .opacity((!isDepthReady || settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
+            .help(String(localized: "swap_lr") + " (X)")
+
+            if settings.stereoMode == 1 {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("stereo_border_settings")
+                        .appSemanticFont(.headline, weight: .bold)
+                        .foregroundColor(.primary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("stereo_border_size")
+                                .appSemanticFont(.headline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            ResetButton(isModified: settings.stereoBorderSize != 5.0) {
+                                settings.stereoBorderSize = 5.0
+                            }
+                            NumericInput(value: $settings.stereoBorderSize, range: 0...10, format: "%.1f")
+                        }
+                        Slider(value: $settings.stereoBorderSize, in: 0...10, step: 0.5, onEditingChanged: { editing in
+                            if editing { startSliderUndo(for: "border_size", value: settings.stereoBorderSize) }
+                            else { endSliderUndo(for: "border_size", property: \.stereoBorderSize) }
+                        })
+                        .tint(.brightAmber)
+                    }
+
+                    HStack {
+                        Text("stereo_border_color")
+                            .appSemanticFont(.callout)
+                        Spacer()
+                        ColorPicker("", selection: Binding(
+                            get: { Color(hex: settings.stereoBorderColor) ?? .black },
+                            set: { updateSettingsWithUndo(\.stereoBorderColor, to: $0.toHex() ?? "#000000FF") }
+                        ), supportsOpacity: true)
+                        .labelsHidden()
+                    }
+                }
+                .padding(.top, 4)
+                .transition(.opacity)
+            }
+
+            Divider().opacity(0.15)
+
+            // 2. 立体演出 (Focus & Depth) - キーフレーム対象
+            keyframeScopeBanner(accentColor: .brightAmber, subtitleKey: "scope_keyframe_stereo_desc")
+            stereoLookSectionView(isEditingDisabled: isEditingDisabled || !isDepthReady)
+
+            // 3. デプス・トーンカーブ & 輪郭保護（デフォルト折り畳み・作品全体）
+            DepthToneCurveSectionView(accentColor: .brightAmber)
+                .disabled(!isDepthReady)
+                .opacity(isDepthReady ? 1.0 : 0.45)
+
+            Divider().opacity(0.15)
+
+            // 4. 深度モデル可視化 & エンジン管理（作品全体）
+            DepthVisualizationSectionView(
+                currentModelURL: outputPLYURL,
+                onReloadDepthRequested: {
+                    if outputPLYURL != nil {
+                        DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                        settings.isDirty = true
+                        NotificationCenter.default.post(name: NSNotification.Name("GenerateDepthRequested"), object: nil)
+                    }
+                }
+            )
+        }
+    }
+
+    // MARK: - Tab 4: 書き出し (Export)
     private var tabExportView: some View {
         VStack(alignment: .leading, spacing: 16) {
             globalScopeBanner(accentColor: .brightTeal, subtitleKey: "scope_global_export_desc")
 
+            // 出力トラック切り替え (構図切り出し / 360° 全天球 ERP)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("出力モード")
+                    .appSemanticFont(.caption, weight: .bold)
+                    .foregroundColor(.secondary)
+                Picker("", selection: $settings.exportOutputTrack) {
+                    Text("🎥 構図切り出し").tag(0)
+                    Text("🌐 360° 全天球 ERP").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+
+            if settings.exportOutputTrack == 1 {
+                equirectangularExportSection
+            } else {
             // A. 動画書き出し
             VStack(alignment: .leading, spacing: 12) {
                 Text("video_export_section")
@@ -2439,6 +2491,119 @@ struct ContentView: View {
                     .customTooltip(String(localized: depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map"), offsetY: 36)
                 }
             }
+            }
+        }
+    }
+
+    // MARK: - 360° 全天球 ERP 出力 (ODS) セクション
+    private var equirectangularExportSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // 1. 共通解像度 (最大 8K)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("全天球 2:1 解像度 (1眼あたり)")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+                Picker("", selection: $settings.erpExportResolution) {
+                    Text("4K (4096×2048)").tag("4k")
+                    Text("8K (8192×4096)").tag("8k")
+                    Text("元画像ネイティブ").tag("native")
+                    Text("カスタム").tag("custom")
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+
+                if settings.erpExportResolution == "custom" {
+                    HStack(spacing: 4) {
+                        NumericInput(value: $settings.erpCustomEyeWidth, range: 512...8192, format: "%.0f")
+                        Text("px (横: 512〜8192)")
+                            .appSemanticFont(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+
+            Divider().padding(.vertical, 2)
+
+            // 2. 全天球 3D 静止画書き出し
+            VStack(alignment: .leading, spacing: 8) {
+                Text("360° 全天球 3D 画像")
+                    .appSemanticFont(.subheadline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                Picker("", selection: $settings.erpImageLayout) {
+                    Text("Top-Bottom (Full 2:1/眼)").tag(0)
+                    Text("Top-Bottom (Half 2:1)").tag(1)
+                    Text("Side-by-Side (Full)").tag(2)
+                    Text("Side-by-Side (Half)").tag(3)
+                    Text("Vision Pro 空間写真 (HEIC)").tag(4)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+
+                Button(action: {
+                    NotificationCenter.default.post(name: NSNotification.Name("ExportEquirectangularImageRequested"), object: nil)
+                }) {
+                    Label("360° 全天球画像を書き出す", systemImage: "globe")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.brightTeal)
+                .disabled(!settings.isModelLoaded)
+            }
+
+            Divider().padding(.vertical, 2)
+
+            // 3. 全天球 3D 動画書き出し
+            VStack(alignment: .leading, spacing: 8) {
+                Text("360° 全天球 3D 動画")
+                    .appSemanticFont(.subheadline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                Picker("", selection: $settings.erpVideoFormat) {
+                    Text("Vision Pro 空間ビデオ (MV-HEVC + APMP)").tag(0)
+                    Text("Meta Quest / YouTube VR (.mp4 TB)").tag(1)
+                    Text("Meta Quest / YouTube VR (.mp4 SBS)").tag(2)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("video_fps")
+                        .appSemanticFont(.caption, weight: .bold)
+                    Picker("video_fps", selection: Binding(
+                        get: { exportFPS },
+                        set: { updateWithUndo(\.exportFPS, to: $0) }
+                    )) {
+                        Text("30").tag(30)
+                        Text("60").tag(60)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }
+
+                if bookmarks.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("出力尺 (静止パノラマ動画)")
+                                .appSemanticFont(.caption, weight: .semibold)
+                            Spacer()
+                            Text(String(format: "%.1f秒", settings.erpStillVideoDuration))
+                                .appSemanticFont(.caption, weight: .bold)
+                                .foregroundColor(.brightTeal)
+                        }
+                        Slider(value: $settings.erpStillVideoDuration, in: 1.0...30.0, step: 1.0)
+                            .tint(.brightTeal)
+                    }
+                }
+
+                Button(action: startEquirectangularVideoExport) {
+                    Label("360° 全天球動画を書き出す", systemImage: "video.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.brightPurple)
+                .disabled(!settings.isModelLoaded || isPreviewing || videoExporter.isExporting)
+            }
         }
     }
 
@@ -2491,8 +2656,31 @@ struct ContentView: View {
                     }()
                     let exportRawW = exportH * exportRatio + 1.0
                     let exportEvenW = (Int(exportRawW) / 2) * 2
-                    let computedExportWidth: Double = max(128.0, Double(exportEvenW))
-                    let computedExportHeight: Double = max(128.0, exportH)
+                    let erpEyeW: Int = {
+                        switch settings.erpExportResolution {
+                        case "8k": return 8192
+                        case "custom":
+                            let w = Int(settings.erpCustomEyeWidth)
+                            return min(8192, max(512, w - (w % 16)))
+                        default: return 4096
+                        }
+                    }()
+                    let erpEyeH = max(256, (erpEyeW / 2) - ((erpEyeW / 2) % 16))
+                    let computedExportWidth: Double = {
+                        if settings.exportOutputTrack == 1 {
+                            return settings.erpVideoFormat == 2 ? Double(erpEyeW * 2) : Double(erpEyeW)
+                        }
+                        return max(128.0, Double(exportEvenW))
+                    }()
+                    let computedExportHeight: Double = {
+                        if settings.exportOutputTrack == 1 {
+                            return settings.erpVideoFormat == 1 ? Double(erpEyeH * 2) : Double(erpEyeH)
+                        }
+                        return max(128.0, exportH)
+                    }()
+                    let effectiveIsSpatialVideo = (settings.exportOutputTrack == 1)
+                        ? (settings.erpVideoFormat == 0)
+                        : exportSpatialVideo
                     let previewConfig = PreviewExportConfig(
                         exportPreset: exportPreset,
                         orbitAngle: exportOrbitAngle,
@@ -2516,7 +2704,7 @@ struct ContentView: View {
                         exportHeight: computedExportHeight,
                         exportFrameSignal: exportFrameSignal,
                         exportProgress: exportProgress,
-                        isSpatialVideo: exportSpatialVideo
+                        isSpatialVideo: effectiveIsSpatialVideo
                     )
 
                     VStack(spacing: 0) {
@@ -2755,12 +2943,20 @@ struct ContentView: View {
                         .customTooltip(String(localized: "inspector_tab_motion") + " (⌘3)")
 
                         Button(action: { navigateToTab(3) }) {
+                            Label("inspector_tab_stereo_short", systemImage: "eyeglasses")
+                        }
+                        .foregroundStyle(selectedInspectorTab == 3 ? Color.white : Color.brightAmber)
+                        .background(selectedInspectorTab == 3 ? Color.brightAmber.opacity(0.3) : Color.clear)
+                        .cornerRadius(5)
+                        .customTooltip(String(localized: "inspector_tab_stereo") + " (⌘4)")
+
+                        Button(action: { navigateToTab(4) }) {
                             Label("inspector_tab_export_short", systemImage: "square.and.arrow.up.fill")
                         }
-                        .foregroundStyle(selectedInspectorTab == 3 ? Color.white : Color.brightTeal)
-                        .background(selectedInspectorTab == 3 ? Color.brightTeal.opacity(0.3) : Color.clear)
+                        .foregroundStyle(selectedInspectorTab == 4 ? Color.white : Color.brightTeal)
+                        .background(selectedInspectorTab == 4 ? Color.brightTeal.opacity(0.3) : Color.clear)
                         .cornerRadius(5)
-                        .customTooltip(String(localized: "inspector_tab_export") + " (⌘4)")
+                        .customTooltip(String(localized: "inspector_tab_export") + " (⌘5)")
                     }
                     .disabled(!isShowingPLYPreview || bookmarks.isEmpty || isPreviewing || settings.isModelFileMissing)
                 }
@@ -2895,17 +3091,26 @@ struct ContentView: View {
     
     private var premiumLandingView: some View {
         VStack(spacing: 48) {
-            // Background visual (Refined Sapphire & Ice Blue Glow)
+            // Background visual (Refined Platinum Silver & Ice Glow for PanorStereo)
             ZStack {
                 // Outer ambient glow
                 Circle()
-                    .fill(LinearGradient(colors: [Color(red: 0.2, green: 0.5, blue: 0.9).opacity(0.4), Color(red: 0.4, green: 0.8, blue: 1.0).opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.24),
+                                Color(red: 0.65, green: 0.85, blue: 1.0).opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
                     .frame(width: 400, height: 400)
                     .blur(radius: 80)
                 
                 // Inner core glow
                 Circle()
-                    .fill(Color(red: 0.3, green: 0.6, blue: 1.0).opacity(0.2))
+                    .fill(Color.white.opacity(0.14))
                     .frame(width: 260, height: 260)
                     .blur(radius: 40)
                 
@@ -2920,7 +3125,7 @@ struct ContentView: View {
                         .aspectRatio(contentMode: .fill)
                         .frame(width: 330, height: 330) // 220 * 1.5 = 330
                         .clipShape(RoundedRectangle(cornerRadius: 72)) // Adjusted corner radius
-                        .shadow(color: .black.opacity(0.35), radius: 30, x: 0, y: 20)
+                        .shadow(color: .black.opacity(0.45), radius: 32, x: 0, y: 20)
                         .scaleEffect(isHoveringWelcomeIcon ? 1.02 : 1.0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isHoveringWelcomeIcon)
                 }
@@ -2935,7 +3140,7 @@ struct ContentView: View {
                     .font(.system(size: 18, weight: .medium, design: .rounded))
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [.white, .white.opacity(0.6)],
+                            colors: [.white, .white.opacity(0.65)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -2943,12 +3148,12 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 60)
                 
-                // Quick Start Guide - Black Recovery Card
+                // Quick Start Guide - Platinum Glass Card
                 HStack(alignment: .top, spacing: 0) {
                     GuideItemButton(icon: "photo.on.rectangle.angled", 
                                     title: "guide_step_1_title", 
                                     desc: "guide_step_1_desc", 
-                                    color: Color(red: 0.2, green: 0.65, blue: 0.95)) {
+                                    color: Color(red: 0.30, green: 0.74, blue: 0.98)) {
                         isShowingStep1Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep1Tutorial, arrowEdge: .bottom) {
@@ -2957,7 +3162,7 @@ struct ContentView: View {
                             detail: "tutorial_step1_detail",
                             actionTitle: "tutorial_step1_action",
                             icon: "photo.on.rectangle.angled",
-                            color: Color(red: 0.2, green: 0.65, blue: 0.95)
+                            color: Color(red: 0.30, green: 0.74, blue: 0.98)
                         ) {
                             isShowingStep1Tutorial = false
                             handleUnsavedChanges(before: .selectModel)
@@ -2966,10 +3171,10 @@ struct ContentView: View {
                     
                     chevronSpacer
 
-                    GuideItemButton(icon: "waveform.path.ecg", 
+                    GuideItemButton(icon: "globe", 
                                     title: "guide_step_2_title", 
                                     desc: "guide_step_2_desc", 
-                                    color: Color(red: 0.2, green: 0.78, blue: 0.55)) {
+                                    color: Color(red: 0.24, green: 0.80, blue: 0.62)) {
                         isShowingStep2Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep2Tutorial, arrowEdge: .bottom) {
@@ -2977,8 +3182,8 @@ struct ContentView: View {
                             title: "tutorial_step2_title",
                             detail: "tutorial_step2_detail",
                             actionTitle: "tutorial_step2_action",
-                            icon: "waveform.path.ecg",
-                            color: Color(red: 0.2, green: 0.78, blue: 0.55)
+                            icon: "globe",
+                            color: Color(red: 0.24, green: 0.80, blue: 0.62)
                         ) {
                             isShowingStep2Tutorial = false
                             handleUnsavedChanges(before: .selectModel)
@@ -2990,7 +3195,7 @@ struct ContentView: View {
                     GuideItemButton(icon: "eyeglasses", 
                                     title: "guide_step_3_title", 
                                     desc: "guide_step_3_desc", 
-                                    color: Color(red: 0.3, green: 0.55, blue: 0.95)) {
+                                    color: Color(red: 0.45, green: 0.65, blue: 1.0)) {
                         isShowingStep3Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep3Tutorial, arrowEdge: .bottom) {
@@ -2999,7 +3204,7 @@ struct ContentView: View {
                             detail: "tutorial_step3_detail",
                             actionTitle: nil,
                             icon: "eyeglasses",
-                            color: Color(red: 0.3, green: 0.55, blue: 0.95)
+                            color: Color(red: 0.45, green: 0.65, blue: 1.0)
                         )
                     }
 
@@ -3008,7 +3213,7 @@ struct ContentView: View {
                     GuideItemButton(icon: "visionpro", 
                                     title: "guide_step_4_title", 
                                     desc: "guide_step_4_desc", 
-                                    color: Color(red: 0.55, green: 0.4, blue: 0.95)) {
+                                    color: Color(red: 0.62, green: 0.48, blue: 1.0)) {
                         isShowingStep4Tutorial = true
                     }
                     .popover(isPresented: $isShowingStep4Tutorial, arrowEdge: .bottom) {
@@ -3017,7 +3222,7 @@ struct ContentView: View {
                             detail: "tutorial_step4_detail",
                             actionTitle: nil,
                             icon: "visionpro",
-                            color: Color(red: 0.55, green: 0.4, blue: 0.95)
+                            color: Color(red: 0.62, green: 0.48, blue: 1.0)
                         )
                     }
                 }
@@ -3028,17 +3233,17 @@ struct ContentView: View {
                         // Glass background
                         RoundedRectangle(cornerRadius: 24)
                             .fill(.ultraThinMaterial)
-                            .opacity(0.8)
+                            .opacity(0.82)
                         
-                        // Subtle Metallic Border
+                        // Subtle Platinum Metallic Border
                         RoundedRectangle(cornerRadius: 24)
                             .stroke(
                                 LinearGradient(
                                     colors: [
-                                        .white.opacity(0.5), 
-                                        .blue.opacity(0.2), 
-                                        .white.opacity(0.1), 
-                                        .blue.opacity(0.3)
+                                        .white.opacity(0.45),
+                                        Color(white: 0.85).opacity(0.18),
+                                        .white.opacity(0.08),
+                                        Color(red: 0.75, green: 0.88, blue: 1.0).opacity(0.28)
                                     ],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
@@ -3047,23 +3252,21 @@ struct ContentView: View {
                             )
                     }
                 )
-                .shadow(color: .black.opacity(0.2), radius: 30, x: 0, y: 20)
+                .shadow(color: .black.opacity(0.25), radius: 30, x: 0, y: 20)
             }
             .padding(.horizontal, 20)
             
-
-            
             VStack(spacing: 6) {
-                Text("Supports .jpg, .png, .heic, .tiff, .webp & .pstereo (PanorStereo Project)")
+                Text("Supports 360° ERP & 2D (.jpg, .png, .heic, .tiff, .webp) · .pstereo (PanorStereo Project)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundColor(.secondary.opacity(0.8))
                 
                 // Version or status indicator
                 HStack(spacing: 8) {
                     Circle().fill(.green).frame(width: 6, height: 6)
-                    Text("Ready for Depth Stereo")
+                    Text("Ready for Panor Stereo")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.secondary.opacity(0.6))
+                        .foregroundColor(.secondary.opacity(0.65))
                         .kerning(1.0)
                         .textCase(.uppercase)
                 }
@@ -3072,14 +3275,26 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             ZStack {
+                Color(red: 0.03, green: 0.035, blue: 0.05)
+                    .ignoresSafeArea()
+
                 Image("HeroBackground")
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .ignoresSafeArea()
                 
-                // Darkening overlay for contrast
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
+                // Radial vignette to seamlessly blend edges into obsidian black
+                RadialGradient(
+                    colors: [
+                        Color.black.opacity(0.28),
+                        Color.black.opacity(0.45),
+                        Color(red: 0.03, green: 0.035, blue: 0.05).opacity(0.95)
+                    ],
+                    center: .center,
+                    startRadius: 120,
+                    endRadius: 680
+                )
+                .ignoresSafeArea()
             }
         )
     }
@@ -3380,14 +3595,16 @@ struct ContentView: View {
     
     fileprivate func navigateToSection(_ id: String) {
         switch id {
-        case "viewer_controls", "general", "stereo":
+        case "viewer_controls", "general":
             navigateToTab(0)
         case "keyframe_settings", "framing":
             navigateToTab(1)
         case "keyframe_motion", "motion":
             navigateToTab(2)
-        case "export_settings", "export":
+        case "stereo", "stereo_depth", "depth":
             navigateToTab(3)
+        case "export_settings", "export":
+            navigateToTab(4)
         default:
             navigateToTab(0)
         }
@@ -3710,6 +3927,70 @@ struct ContentView: View {
         }
     }
 
+    fileprivate func startEquirectangularVideoExport() {
+        stopPreview()
+
+        let eyeW: Int = {
+            switch settings.erpExportResolution {
+            case "8k": return 8192
+            case "custom":
+                let w = Int(settings.erpCustomEyeWidth)
+                return min(8192, max(512, w - (w % 16)))
+            default: return 4096
+            }
+        }()
+        let eyeH = max(256, (eyeW / 2) - ((eyeW / 2) % 16))
+        let format = settings.erpVideoFormat
+        let isSpatial = (format == 0)
+
+        let outputSize: CGSize
+        let projMode: VideoProjectionMode
+        let suffix: String
+        switch format {
+        case 0:
+            outputSize = CGSize(width: eyeW, height: eyeH)
+            projMode = .equirectangular360
+            suffix = "_360_spatial"
+        case 1:
+            outputSize = CGSize(width: eyeW, height: eyeH * 2)
+            projMode = .questTopBottom360
+            suffix = "_360_tb"
+        default:
+            outputSize = CGSize(width: eyeW * 2, height: eyeH)
+            projMode = .questSBS360
+            suffix = "_360_sbs"
+        }
+
+        let savePanel = NSSavePanel()
+        savePanel.allowedContentTypes = isSpatial ? [.quickTimeMovie] : [.mpeg4Movie]
+        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent
+            ?? outputPLYURL?.deletingPathExtension().lastPathComponent
+            ?? "panorama"
+        savePanel.nameFieldStringValue = baseName + suffix + (isSpatial ? ".mov" : ".mp4")
+
+        if savePanel.runModal() == .OK, let url = savePanel.url {
+            let duration = bookmarks.isEmpty ? settings.erpStillVideoDuration : totalSequenceDuration
+            isExportingVideo = true
+            isShowingVideoExportSheet = true
+            videoExporter.startExport(
+                to: url,
+                size: outputSize,
+                fps: exportFPS,
+                duration: duration,
+                isSpatial: isSpatial,
+                fov: 360.0,
+                projectionMode: projMode
+            ) { _ in
+                isExportingVideo = false
+                isShowingVideoExportSheet = false
+                exportFrameSignal += 1
+            }
+
+            exportProgress = 0.0
+            exportFrameSignal += 1
+        }
+    }
+
     fileprivate func startSelectedVideoExport() {
         guard !selectedBookmarkIds.isEmpty else { return }
         
@@ -3809,12 +4090,12 @@ struct ContentView: View {
         case .model:
             panel.message = String(localized: "dialog_open_panorama_message", defaultValue: "編集するパノラマ画像（JPG, PNG, HEIC）を選択してください")
             panel.prompt = String(localized: "dialog_open_button", defaultValue: "開く")
-            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image, .ply, .splat, .spz, .ksplat]
+            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image]
         case .project:
             panel.message = String(localized: "dialog_open_project_message", defaultValue: "開くプロジェクトファイルを選択してください")
             panel.allowedContentTypes = [.json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
         case .all:
-            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image, .ply, .splat, .spz, .ksplat, .json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
+            panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image, .json, UTType(filenameExtension: "pstereo") ?? .json, UTType(filenameExtension: "dstereo") ?? .json]
         }
         
         if panel.runModal() == .OK {
@@ -3858,7 +4139,7 @@ struct ContentView: View {
         panel.canChooseFiles = true
         panel.message = String(localized: "dialog_relink_panorama_message", defaultValue: "見つからないパノラマ画像ファイルを選択してください")
         panel.prompt = String(localized: "dialog_relink_button", defaultValue: "再リンク")
-        panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image, .ply, .splat, .spz, .ksplat]
+        panel.allowedContentTypes = [.image, .jpeg, .png, .heic, UTType(filenameExtension: "jpg") ?? .image]
         
         if panel.runModal() == .OK, let url = panel.url {
             processDroppedURL(url, shouldReset: false)
@@ -3884,7 +4165,8 @@ struct ContentView: View {
         settings.modelScale = 1.0
         
         // 2. サイドバー表示設定 (Display)
-        settings.stereoMode = 4
+        // Gururin 準拠 2Dファースト: 初期状態は 2D (stereoMode = 6) で表示し、立体視タブで Depth 生成後に 3D 化
+        settings.stereoMode = 6
         settings.displayMode = 7 // 7: 元画像比率 (aspect_original)
         settings.aspectFillMode = 1 // 1: フィル / Fill / 切り抜き
         settings.customAspectWidth = 16.0
@@ -3922,6 +4204,8 @@ struct ContentView: View {
         settings.edgeProtectionMode = 1
         settings.enableAILDIInpainting = false
         settings.edgeSoftness = 0.35
+        settings.enableNadirProtection = true
+        settings.nadirCutoffDegrees = -75.0
         
         // 3. サイドバーライティング・画像調整設定 (Lighting & Adjustments)
         settings.lightingEnabled = false
@@ -3935,16 +4219,7 @@ struct ContentView: View {
         settings.brightness = 0.0
         settings.contrast = 0.0
         
-        // 4. 周辺拡張 (Outpainting) 設定
-        settings.outpaintMode = 0
-        settings.outpaintDirection = 0
-        settings.outpaintAspectTarget = 0
-        settings.outpaintMargin = 0.15
-        settings.outpaintCustomWidth = 16.0
-        settings.outpaintCustomHeight = 9.0
-        settings.outpaintColorizeMonochrome = true
-        
-        // 5. キーフレーム・ブックマーク状態
+        // 4. キーフレーム・ブックマーク状態
         bookmarks = []
         selectedBookmarkId = nil
         selectedBookmarkIds = []
@@ -4235,20 +4510,24 @@ struct ContentView: View {
         let ext = url.pathExtension.lowercased()
         let is3DGS = ["ply", "splat", "spz", "ksplat"].contains(ext)
         let isImage = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "webp", "bmp"].contains(ext)
-        let isProject = ext == "pstereo" || ext == "dstereo" || ext == "json"
-        
-        DispatchQueue.main.async {
-            if isProject {
-                self.loadProject(url: url)
-            } else if is3DGS || isImage {
-                // DepthStereo: 2D画像または3DGSファイルをダイレクトにMetal立体視ビューアーへ読み込む
+        let isProject = ext == "pstereo" || ext == "json"
+
+        let finalizeLoad: (URL, Data?) -> Void = { effectiveURL, rgbdDepthPNG in
+            DispatchQueue.main.async {
                 if shouldReset {
                     DepthAnythingRunner.shared.clearRestoredProjectDepth()
+                }
+                if let depthPNG = rgbdDepthPNG {
+                    DepthAnythingRunner.shared.prepareRestoredProjectDepth(
+                        pngData: depthPNG,
+                        sourceTypeRaw: DepthAnythingRunner.DepthSourceType.externalDepthMap.rawValue,
+                        imageFileName: effectiveURL.lastPathComponent
+                    )
                 }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
                 self.settings.isModelLoading = true
-                self.outputPLYURL = url
+                self.outputPLYURL = effectiveURL
                 self.missingPLYPath = nil
                 self.settings.isModelFileMissing = false
                 self.isShowingPLYPreview = true
@@ -4257,13 +4536,30 @@ struct ContentView: View {
                     self.resetProjectAndSettingsToDefaults(unloadModel: false)
                 }
                 if isImage && shouldReset {
-                    self.matchDisplayAspectToImage(url: url)
+                    self.matchDisplayAspectToImage(url: effectiveURL)
                 }
                 self.undoManager?.removeAllActions()
                 self.settings.updateUndoRedoState(from: self.undoManager)
-                // 新しいシーンを表示する際、設定に応じてAIモデルを確実に解放
-                self.runner.releaseModelsIfConfigured()
+                if rgbdDepthPNG != nil {
+                    self.showFeedbackToast(NSLocalizedString("toast_rgbd_imported", comment: ""))
+                }
             }
+        }
+
+        if isProject {
+            DispatchQueue.main.async {
+                self.loadProject(url: url)
+            }
+        } else if isImage && RGBDImageCodec.isLikelyRGBDFilename(url) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                if let split = RGBDImageCodec.prepareTemporaryRGBDImportIfApplicable(url: url) {
+                    finalizeLoad(split.colorFileURL, split.depth16BitPNG)
+                } else {
+                    finalizeLoad(url, nil)
+                }
+            }
+        } else if is3DGS || isImage {
+            finalizeLoad(url, nil)
         }
     }
 
@@ -4282,6 +4578,9 @@ struct ContentView: View {
         let h = Double(isTransposed ? rawW : rawH)
         let aspect = w / h
 
+        // 新規画像読み込み時は基本設定タブをデフォルト表示にする
+        selectedInspectorTab = 0
+
         // 元画像の解像度を保持
         settings.originalImageWidth = w
         settings.originalImageHeight = h
@@ -4293,16 +4592,16 @@ struct ContentView: View {
             // Gururin 方式: 360° Equirectangular パノラマ画像を検出
             // 1. ビューアー表示を画面全体フィットに切り替え（球体内側からの見回し）
             settings.displayMode = 0
-            // 2. 全天球パノラマモードを自動有効化
+            // 2. 全天球パノラマモードを自動有効化 (Gururin デフォルト準拠)
             settings.panoramaViewMode = 1
-            settings.panoramaFov = 75.0
-            settings.fov = 75.0
-            settings.panoramaDistance = 0.0
+            settings.panoramaFov = 120.0
+            settings.fov = 120.0
+            settings.panoramaDistance = 606.0
             settings.panoramaProjection = 0
             // 3. 360° パノラマ専用深度モデル (DAP) を自動最優先選択
             settings.depthModelEngine = DepthAnythingRunner.DepthEngine.dapPanorama.rawValue
-            // 4. デフォルト動画プリセットをパノラマ360°水平回転に設定 (Gururin互換)
-            exportPreset = "pano_orbit_h"
+            // 4. デフォルト動画プリセットを「なし」に設定
+            exportPreset = "bookmark"
         } else {
             // 通常 2D 画像: 元画像比率
             settings.displayMode = 7
@@ -4430,7 +4729,8 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateViewer"))) { _ in parent.navigateToTab(0) }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateKeyframe"))) { _ in parent.navigateToTab(1) }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateVideo"))) { _ in parent.navigateToTab(2) }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToTab(3) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateStereo"))) { _ in parent.navigateToTab(3) }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NavigateImage"))) { _ in parent.navigateToTab(4) }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AddKeyframe"))) { _ in
                 if parent.isShowingPLYPreview {
                     parent.exportPrepareSignal += 1
@@ -4574,11 +4874,24 @@ extension View {
                     }
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerCopyStudioPreset"))) { _ in
+                let payload = parent.settings.buildPanorPresetPayload()
+                if StudioPresetClipboard.copyToPasteboard(payload) {
+                    parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_copied", comment: ""))
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerPasteStudioPreset"))) { _ in
+                guard let payload = StudioPresetClipboard.readFromPasteboard() else {
+                    parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_empty", comment: ""))
+                    return
+                }
+                parent.settings.applyPanorPresetPayload(payload)
+                parent.settings.isDirty = true
+                parent.syncSelectedKeyframeFromGlobalSettings()
+                parent.showFeedbackToast(NSLocalizedString("toast_studio_preset_pasted", comment: ""))
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerQuitCheck"))) { _ in
                 parent.handleUnsavedChanges(before: .quit)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ReleaseAIModelsRequested"))) { _ in
-                parent.runner.releaseAllModels()
             }
             .onAppear {
                 if !parent.hasInitializedOnLaunch {
@@ -4607,7 +4920,7 @@ extension View {
                     Text(error)
                 }
             }
-            .alert(String(localized: "update_already_latest", defaultValue: "お使いの DepthStereo は最新です"), isPresented: Binding(
+            .alert(String(localized: "update_already_latest", defaultValue: "お使いの PanorStereo は最新です"), isPresented: Binding(
                 get: { parent.updateManager.isUpToDateAlert },
                 set: { parent.updateManager.isUpToDateAlert = $0 }
             )) {
@@ -4936,10 +5249,36 @@ extension ContentView {
         }
     }
     
+    /// 選択中キーフレームのサムネイル画像を最新プレビュー状態で再キャプチャする
+    private func refreshSelectedKeyframeThumbnail() {
+        guard settings.isModelLoaded, !isPreviewing, !isExportingVideo, !isAutoCapturingInitialKeyframe else { return }
+        guard let id = selectedBookmarkId,
+              let bm = bookmarks.first(where: { $0.id == id }),
+              !bm.isLocked else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            guard !isPreviewing && !isExportingVideo && !isAutoCapturingInitialKeyframe,
+                  selectedBookmarkId == id else { return }
+            updatingBookmarkId = id
+            lastJumpedBookmarkId = id
+            captureBookmarkSignal += 1
+        }
+    }
+
     fileprivate func syncSelectedKeyframeFromGlobalSettings() {
         guard let id = selectedBookmarkId, let idx = bookmarks.firstIndex(where: { $0.id == id }) else { return }
         bookmarks[idx].viewParams = settings.viewParams
         bookmarks[idx].swingPivot = exportSwingPivot
+
+        var nextYaw = (cameraTheta - 180.0).truncatingRemainder(dividingBy: 360.0)
+        if nextYaw > 180.0 { nextYaw -= 360.0 }
+        if nextYaw < -180.0 { nextYaw += 360.0 }
+
+        var nextPitch = (90.0 - cameraPhi).truncatingRemainder(dividingBy: 360.0)
+        if nextPitch > 180.0 { nextPitch -= 360.0 }
+        if nextPitch < -180.0 { nextPitch += 360.0 }
+
+        bookmarks[idx].panoramaYaw = nextYaw
+        bookmarks[idx].panoramaPitch = nextPitch
         
         #if DEBUG
         assert(bookmarks[idx].viewParams == settings.viewParams, "[KeyframeSync] ViewParams mismatch after syncSelectedKeyframeFromGlobalSettings")
@@ -5275,7 +5614,7 @@ extension ContentView {
         }
 
         guard !targetBookmarks.isEmpty else {
-            return 5.0
+            return settings.exportOutputTrack == 1 ? settings.erpStillVideoDuration : 5.0
         }
 
         let oneCycle: Double
@@ -6517,263 +6856,6 @@ struct BookmarkCell: View {
     }
 }
 
-// MARK: - Color Hex Helpers
-extension Color {
-    init?(hex: String) {
-        var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        hexSanitized = hexSanitized.replacingOccurrences(of: "#", with: "")
-
-        var rgb: UInt64 = 0
-        Scanner(string: hexSanitized).scanHexInt64(&rgb)
-
-        if hexSanitized.count == 8 {
-            let r = Double((rgb & 0xFF000000) >> 24) / 255.0
-            let g = Double((rgb & 0x00FF0000) >> 16) / 255.0
-            let b = Double((rgb & 0x0000FF00) >> 8) / 255.0
-            let a = Double(rgb & 0x000000FF) / 255.0
-            self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
-        } else {
-            let r = Double((rgb & 0xFF0000) >> 16) / 255.0
-            let g = Double((rgb & 0x00FF00) >> 8) / 255.0
-            let b = Double(rgb & 0x0000FF) / 255.0
-            self.init(.sRGB, red: r, green: g, blue: b, opacity: 1.0)
-        }
-    }
-
-    func toHex() -> String? {
-        let components = NSColor(self).cgColor.components
-        guard let components = components, components.count >= 3 else { return nil }
-
-        let r = Float(components[0])
-        let g = Float(components[1])
-        let b = Float(components[2])
-        let a = Float(components.count > 3 ? components[3] : 1.0)
-
-        return String(format: "#%02lX%02lX%02lX%02lX", 
-                      lroundf(r * 255), 
-                      lroundf(g * 255), 
-                      lroundf(b * 255), 
-                      lroundf(a * 255))
-    }
-}
-
-// MARK: - Numeric Input Helper
-struct NumericInput: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    var format: String = "%.2f"
-    var onCommit: () -> Void = {}
-    
-    @State private var textValue: String = ""
-    @FocusState private var isFocused: Bool
-    
-    @Environment(\.undoManager) private var undoManager
-    @State private var initialValue: Double? = nil
-    @State private var isCommittingOnSubmit = false
-    
-    var body: some View {
-        ZStack {
-            TextField("", text: $textValue)
-                .textFieldStyle(.plain)
-                .font(Font.appSemantic(.headline).monospacedDigit())
-                .foregroundColor(.primary)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 60)
-                .padding(.horizontal, 4)
-                .background(Color.primary.opacity(0.08))
-                .cornerRadius(4)
-                .focused($isFocused)
-                .onSubmit {
-                    isCommittingOnSubmit = true
-                    apply()
-                    onCommit()
-                    dismissFocus()
-                    DispatchQueue.main.async {
-                        isCommittingOnSubmit = false
-                    }
-                }
-                .onExitCommand {
-                    cancel()
-                }
-                .onChange(of: isFocused) { _, focused in
-                    if focused {
-                        initialValue = value
-                    } else {
-                        if !isCommittingOnSubmit {
-                            apply()
-                            onCommit()
-                        }
-                    }
-                }
-                .onAppear {
-                    textValue = String(format: format, value)
-                }
-                .onChange(of: value) { _, newValue in
-                    if !isFocused {
-                        textValue = String(format: format, newValue)
-                    }
-                }
-            
-            if isFocused {
-                Button("") {
-                    cancel()
-                }
-                .keyboardShortcut(.escape, modifiers: [])
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                
-                Button("") {
-                    isFocused = false
-                    DispatchQueue.main.async {
-                        undoManager?.undo()
-                    }
-                }
-                .keyboardShortcut("z", modifiers: .command)
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                
-                Button("") {
-                    isFocused = false
-                    DispatchQueue.main.async {
-                        undoManager?.redo()
-                    }
-                }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-                .opacity(0)
-                .frame(width: 0, height: 0)
-            }
-        }
-    }
-    
-    private func dismissFocus() {
-        isFocused = false
-        DispatchQueue.main.async {
-            NSApp.keyWindow?.makeFirstResponder(nil)
-        }
-    }
-    
-    private func cancel() {
-        if let initVal = initialValue {
-            textValue = String(format: format, initVal)
-        } else {
-            textValue = String(format: format, value)
-        }
-        initialValue = nil
-        dismissFocus()
-    }
-    
-    private func apply() {
-        let cleanText = textValue.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
-        if let val = Double(cleanText) {
-            let clamped = max(range.lowerBound, min(range.upperBound, val))
-            let oldValue = value
-            if abs(oldValue - clamped) > 0.0001 {
-                let undoFromValue = initialValue ?? oldValue
-                if abs(undoFromValue - clamped) > 0.0001 {
-                    registerUndo(from: undoFromValue, to: clamped)
-                }
-                value = clamped
-                AppSettings.shared.isDirty = true
-            }
-            textValue = String(format: format, clamped)
-        } else {
-            textValue = String(format: format, value)
-        }
-        initialValue = nil
-    }
-    
-    private func registerUndo(from oldValue: Double, to newValue: Double) {
-        guard let um = undoManager else { return }
-        
-        um.registerUndo(withTarget: um) { [weak um] target in
-            value = oldValue
-            AppSettings.shared.isDirty = true
-            onCommit()
-            
-            if let target = um {
-                registerRedo(on: target, from: oldValue, to: newValue)
-            }
-        }
-    }
-    
-    private func registerRedo(on um: UndoManager, from oldValue: Double, to newValue: Double) {
-        um.registerUndo(withTarget: um) { [weak um] target in
-            value = newValue
-            AppSettings.shared.isDirty = true
-            onCommit()
-            
-            if um != nil {
-                registerUndo(from: oldValue, to: newValue)
-            }
-        }
-    }
-}
-
-// MARK: - ScrollView Anti-Jitter Configurator (Complete Gutter & Jitter Elimination)
-struct ScrollViewAntiJitterConfigurator: NSViewRepresentable {
-    func makeNSView(context: Context) -> ConfiguratorView {
-        return ConfiguratorView()
-    }
-    
-    func updateNSView(_ nsView: ConfiguratorView, context: Context) {
-        nsView.applyConfiguration()
-    }
-    
-    class ConfiguratorView: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            DispatchQueue.main.async { [weak self] in
-                self?.applyConfiguration()
-            }
-        }
-        
-        override func viewDidMoveToSuperview() {
-            super.viewDidMoveToSuperview()
-            DispatchQueue.main.async { [weak self] in
-                self?.applyConfiguration()
-            }
-        }
-        
-        func applyConfiguration() {
-            guard let sv = findParentScrollView() else { return }
-            // スクロールバーによるコンテンツ圧迫ガターとジッターを物理的に完全根絶
-            sv.scrollerStyle = .overlay
-            sv.autohidesScrollers = true
-            sv.hasVerticalScroller = false
-            sv.hasHorizontalScroller = false
-            sv.verticalScroller?.isHidden = true
-            sv.horizontalScroller?.isHidden = true
-            sv.verticalScroller?.scrollerStyle = .overlay
-            sv.horizontalScroller?.scrollerStyle = .overlay
-            sv.automaticallyAdjustsContentInsets = false
-            sv.contentInsets = NSEdgeInsetsZero
-            sv.scrollerInsets = NSEdgeInsetsZero
-        }
-        
-        private func findParentScrollView() -> NSScrollView? {
-            if let sv = self.enclosingScrollView {
-                return sv
-            }
-            var curr: NSView? = self.superview
-            while let c = curr {
-                if let sv = c as? NSScrollView {
-                    return sv
-                }
-                if let sv = c.enclosingScrollView {
-                    return sv
-                }
-                for sub in c.subviews {
-                    if let sv = sub as? NSScrollView {
-                        return sv
-                    }
-                }
-                curr = c.superview
-            }
-            return nil
-        }
-    }
-}
-
 // MARK: - UUID Helper for Popover
 struct IdentifiableUUID: Identifiable {
     let id: UUID
@@ -6844,8 +6926,8 @@ extension ContentView {
                 let imgH = max(1.0, settings.originalImageHeight)
                 let isPano = settings.panoramaViewMode == 1 || (imgW / imgH >= 1.7 && imgW / imgH <= 2.3)
                 if isPano {
-                    bm.videoPreset = "pano_orbit_h"
-                    exportPreset = "pano_orbit_h"
+                    bm.videoPreset = "bookmark"
+                    exportPreset = "bookmark"
                 } else {
                     bm.videoPreset = "swing"
                     bm.moveAmount = 1.5
@@ -7107,118 +7189,6 @@ struct GuideItemButton: View {
     }
 }
 
-// MARK: - Visual Effect View Wrapper
-struct VisualEffectView: NSViewRepresentable {
-    var material: NSVisualEffectView.Material
-    var blendingMode: NSVisualEffectView.BlendingMode
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
-    }
-}
-
-// MARK: - Custom Tooltip
-struct CustomTooltipModifier: ViewModifier {
-    let text: String
-    let delay: Double
-    var offsetY: CGFloat = 48
-    @State private var isHovering = false
-    @State private var showTooltip = false
-    @State private var timer: Timer?
-
-    func body(content: Content) -> some View {
-        content
-            .onHover { hovering in
-                isHovering = hovering
-                if hovering {
-                    timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
-                        if isHovering {
-                            withAnimation(.easeOut(duration: 0.15)) {
-                                showTooltip = true
-                            }
-                        }
-                    }
-                } else {
-                    timer?.invalidate()
-                    timer = nil
-                    withAnimation(.easeIn(duration: 0.1)) {
-                        showTooltip = false
-                    }
-                }
-            }
-            .overlay(
-                Group {
-                    if showTooltip {
-                        TooltipView(text: text)
-                            .offset(y: offsetY) // Position adjusted to avoid mouse cursor overlap
-                    }
-                }
-                , alignment: .top
-            )
-            .zIndex(showTooltip ? 100 : 0)
-    }
-}
-
-struct TooltipView: View {
-    let text: String
-    var body: some View {
-        Text(text)
-            .font(.system(size: 11, weight: .medium, design: .rounded))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 0.5)
-            )
-            .foregroundColor(.white)
-            .fixedSize()
-    }
-}
-
-extension View {
-    func customTooltip(_ text: String, delay: Double = 0.2, offsetY: CGFloat = 48) -> some View {
-        self.modifier(CustomTooltipModifier(text: text, delay: delay, offsetY: offsetY))
-    }
-}
-
-struct ResetButton: View {
-    let isModified: Bool
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(isModified ? .blue : .secondary.opacity(0.3))
-                .frame(width: 14, height: 14)
-                .padding(4)
-                .background(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(isModified ? Color.blue.opacity(0.1) : Color.clear)
-                )
-        }
-        .buttonStyle(.plain)
-        .frame(width: 24, height: 24)
-        .disabled(!isModified)
-        .help("デフォルト値にリセット")
-    }
-}
-
-
 // MARK: - Swing Pivot Depth Gauge HUD View
 
 struct SwingPivotDepthGaugeView: View {
@@ -7413,140 +7383,6 @@ struct SwingPivotDepthGaugeView: View {
 
 // MARK: - Premium UI Custom Selectors
 
-struct AnaglyphGlassesView: View {
-    let isSelected: Bool
-    
-    var body: some View {
-        HStack(spacing: 0) {
-            // 左ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-            
-            Spacer().frame(width: 1)
-            
-            // 左レンズ (シアン/青)
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.0, green: 0.7, blue: 0.95).opacity(0.85))
-                    .frame(width: 11, height: 11)
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            // ブリッジ (鼻あて)
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 3))
-                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
-            }
-            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-            .frame(width: 4, height: 4)
-            
-            // 右レンズ (赤)
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.9, green: 0.1, blue: 0.15).opacity(0.85))
-                    .frame(width: 11, height: 11)
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            Spacer().frame(width: 1)
-            
-            // 右ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-        }
-        .frame(width: 38, height: 18)
-    }
-}
-
-struct PolarizedGlassesView: View {
-    let isSelected: Bool
-    
-    var body: some View {
-        HStack(spacing: 0) {
-            // 左ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-            
-            Spacer().frame(width: 1)
-            
-            // 左レンズ (偏光: 斜め45度スリット「／」)
-            ZStack {
-                // レンズベース (偏光フィルターのダークグレー半透明)
-                Circle()
-                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
-                    .frame(width: 11, height: 11)
-                
-                // 偏光スリット線「／」
-                GeometryReader { geo in
-                    Path { path in
-                        for i in stride(from: -5, through: 15, by: 3) {
-                            path.move(to: CGPoint(x: CGFloat(i), y: geo.size.height))
-                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: 0))
-                        }
-                    }
-                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
-                }
-                .frame(width: 11, height: 11)
-                .clipShape(Circle())
-                
-                // フレーム枠
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            // ブリッジ (鼻あて)
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 3))
-                path.addQuadCurve(to: CGPoint(x: 4, y: 3), control: CGPoint(x: 2, y: 0))
-            }
-            .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-            .frame(width: 4, height: 4)
-            
-            // 右レンズ (偏光: 斜め-45度スリット「＼」)
-            ZStack {
-                // レンズベース (偏光フィルターのダークグレー半透明)
-                Circle()
-                    .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
-                    .frame(width: 11, height: 11)
-                
-                // 偏光スリット線「＼」
-                GeometryReader { geo in
-                    Path { path in
-                        for i in stride(from: -5, through: 15, by: 3) {
-                            path.move(to: CGPoint(x: CGFloat(i), y: 0))
-                            path.addLine(to: CGPoint(x: CGFloat(i + 10), y: geo.size.height))
-                        }
-                    }
-                    .stroke(isSelected ? Color.white.opacity(0.8) : Color.primary.opacity(0.6), lineWidth: 0.8)
-                }
-                .frame(width: 11, height: 11)
-                .clipShape(Circle())
-                
-                // フレーム枠
-                Circle()
-                    .stroke(isSelected ? Color.white : Color.primary, lineWidth: 1.8)
-                    .frame(width: 14, height: 14)
-            }
-            
-            Spacer().frame(width: 1)
-            
-            // 右ヒンジ
-            RoundedRectangle(cornerRadius: 1)
-                .fill(isSelected ? Color.white : Color.primary)
-                .frame(width: 2, height: 6)
-        }
-        .frame(width: 38, height: 18)
-    }
-}
-
 struct DirectionButton: View {
     let titleKey: String
     let isSelected: Bool
@@ -7578,156 +7414,6 @@ struct DirectionButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-    }
-}
-
-/// インスペクター上部のセグメントタブボタン（縦積みアイコン＋発光グラデーション型）
-struct InspectorTabButton: View {
-    let titleKey: String
-    let icon: String
-    let darkColor: Color
-    let brightColor: Color
-    let shortcut: String
-    let isSelected: Bool
-    let action: () -> Void
-    
-    @State private var isHovered = false
-    
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .appSystemFont(size: 16, weight: .bold)
-                    .foregroundColor(isSelected ? .white : brightColor.opacity(0.9))
-                    .frame(height: 18)
-                
-                Text(LocalizedStringKey(titleKey))
-                    .appSystemFont(size: 11.5, weight: .bold)
-                    .foregroundColor(isSelected ? .white : .primary.opacity(0.88))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .padding(.vertical, 4)
-            .padding(.horizontal, 4)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(
-                            LinearGradient(
-                                colors: [darkColor, brightColor],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .shadow(color: brightColor.opacity(0.45), radius: 5, x: 0, y: 2)
-                } else {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.white.opacity(isHovered ? 0.11 : 0.05))
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(
-                        isSelected ? brightColor : Color.white.opacity(isHovered ? 0.25 : 0.12),
-                        lineWidth: isSelected ? 1.5 : 1.0
-                    )
-            }
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(isHovered ? 1.02 : 1.0)
-        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isHovered)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: isSelected)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-        .customTooltip(String(localized: String.LocalizationValue(titleKey)) + " (\(shortcut))")
-    }
-}
-
-struct InspectorGridButton: View {
-    let titleKey: String
-    let iconName: String?
-    let ratio: CGFloat? // アスペクト比判定用 (0 = 画面サイズ, -1 = 数値入力, -2 = 元画像比率, nil = 通常システムアイコン)
-    let isSelected: Bool
-    let colorTheme: LinearGradient // 選択時のグラデーション (青＝グローバル、紫＝キーフレーム)
-    let shadowColor: Color // 選択時の影の色
-    let strokeColor: Color // 選択時の枠線の色
-    let action: () -> Void
-    
-    @State private var isHovered = false
-    
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                ZStack {
-                    if let ratio = ratio {
-                        if ratio == 0 {
-                            Image(systemName: "macbook.and.ipad")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else if ratio == -1 {
-                            Image(systemName: "pencil.and.ruler")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else if ratio == -2 {
-                            Image(systemName: "photo")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(isSelected ? .white : .secondary)
-                        } else {
-                            RoundedRectangle(cornerRadius: 2)
-                                .stroke(isSelected ? Color.white : Color.primary.opacity(0.6), lineWidth: 1.2)
-                                .background(RoundedRectangle(cornerRadius: 2).fill(isSelected ? Color.white.opacity(0.2) : Color.clear))
-                                .frame(width: ratio >= 1.0 ? 16 : 16 * ratio, height: ratio >= 1.0 ? 16 / ratio : 16)
-                        }
-                    } else if let iconName = iconName {
-                        if iconName == "eyeglasses" {
-                            AnaglyphGlassesView(isSelected: isSelected)
-                                .scaleEffect(0.8)
-                                .frame(height: 14)
-                        } else if iconName == "polarized.glasses" {
-                            PolarizedGlassesView(isSelected: isSelected)
-                                .scaleEffect(0.8)
-                                .frame(height: 14)
-                        } else {
-                            Image(systemName: iconName)
-                                .font(.system(size: 13, weight: .bold))
-                        }
-                    }
-                }
-                .frame(width: 20, height: 18)
-                
-                Text(LocalizedStringKey(titleKey))
-                    .font(.system(size: 11, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundColor(isSelected ? .white : .primary)
-            .padding(.vertical, 6)
-            .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(colorTheme)
-                        .shadow(color: shadowColor.opacity(0.35), radius: 3, x: 0, y: 1.5)
-                } else {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.primary.opacity(isHovered ? 0.08 : 0.04))
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? strokeColor : Color.clear, lineWidth: 1.2)
-            }
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(isHovered ? 1.03 : 1.0)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isHovered)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isSelected)
         .onHover { hovering in
             isHovered = hovering
         }

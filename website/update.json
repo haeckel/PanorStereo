@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.1.0",
-  "release_date": "2026/11/13",
+  "latest_version": "0.3.0",
+  "release_date": "2026/11/16",
   "download_url": "https://panorstereo.p-media.jp/PanorStereo.dmg",
   "changelog": {
-    "ja": "【PanorStereo 0.1.0 アップデート】\n・Gururin 方式パノラマ映像演出システムの本格統合（水平・仰角見回し、視軸傾きRoll、FOV 1°〜175°超望遠〜超広角フルレンジ、正面リセット）。\n・カメラ引き距離（Distance）による「リトルプラネット（3D惑星）」および「トンネルビュー」表現と球面レイトレーシングの実装。\n・パノラマ専用 360° 回転モーションプリセット（水平回転・垂直回転・ロール回転）。\n・キーフレーム間の球面Slerp視点補間および距離補間による滑らかなカメラワーク。\n・インスペクターUIの体系的刷新（基本設定・構図・動画演出・立体視・出力の5タブ構成）と全キーフレーム一括適用機能の搭載。",
-    "en": "[PanorStereo 0.1.0 Update]\n- Gururin-style panoramic cinematography tools (Yaw, Pitch, view-axis Roll, extended FOV 1° to 175°, and Front Horizon Reset).\n- Camera Distance control enabling exterior Little Planet (3D Globe) and interior Tunnel View projections with analytic ray-sphere intersection.\n- Dedicated 360° continuous rotation motion presets (Horizontal, Vertical, Barrel Roll).\n- Spherical Slerp viewpoint and distance interpolation across timeline keyframes.\n- Re-architected 5-tab studio inspector UI with one-click 'Apply to All Keyframes' batch unification."
+    "ja": "【PanorStereo 0.3.0 アップデート】\n・パノラマ動画スタイル（360°水平回転・360°垂直回転・360°ロール・スイング・インフィニティ等）の完全修復：全天球パノラマ用Yaw/Pitch角度と3Dカメラベクトルの完全同期を実現し、回転や揺れ演出が確実に動作するよう修正。\n・StereoStudioCore 共通パッケージ統合による基盤の刷新（Spatial Photo・Portrait HEIC・ステレオ動画エクスポーター・人間工学計算・About/Help UIの共通化）。\n・Core ML モデル共有探索の自動化（PanorStereo / DepthStereo / SplatStereo 間でダウンロード済みモデルを再ダウンロード不要で自動共有）。\n・RGB+D PNG（*_rgbd.png）直接インポートに対応：左右のカラーと16-bit深度を自動分離し、AI再推論なしで即座に立体視編集が可能に。\n・シリーズ横断の「スタジオ設定コピー／ペースト（⌘⌥C / ⌘⌥V）」機能を搭載し、3アプリ間でステレオ視差・深度・色調設定をワンキーで引き継ぎ可能に。",
+    "en": "[PanorStereo 0.3.0 Update]\n- Fixed and restored panoramic video motion presets (360° Horizontal Orbit, 360° Vertical Flip, 360° Roll, Swing, Infinity, etc.): seamlessly synchronized spherical Yaw/Pitch coordinates with 3D camera vectors for flawless panoramic animation playback.\n- Integrated StereoStudioCore shared framework (unified Spatial Photo, Portrait Depth HEIC, and stereo video exporters, ergonomic calculations, and About/Help UI).\n- Cross-series Core ML model locator: automatically reuses downloaded models shared across PanorStereo, DepthStereo, and SplatStereo.\n- Direct RGB+D PNG (*_rgbd.png) import: automatically splits side-by-side RGB and 16-bit depth without re-running AI depth estimation.\n- Added Cross-Series Studio Preset Copy/Paste (⌘⌥C / ⌘⌥V) to transfer stereo, depth calibration, and color settings seamlessly across apps."
   },
   "minimum_supported_version": "0.0.1"
 }

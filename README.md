@@ -1,16 +1,32 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.1.0-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.3.0-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
 
 **PanorStereo** is a specialized macOS creative studio application designed to transform monocular 360° Equirectangular (ERP) panorama photos into pristine, high-fidelity stereoscopic 3D and immersive VR media using state-of-the-art panoramic AI depth estimation and Apple Silicon native Metal rendering.
+
+> [!WARNING]
+> **Early Development Status & User Participation / 開発初期段階のお知らせ**
+> **PanorStereo** is currently under **active development** and in an **early stage of development** (現在開発中・特に開発初期段階). Users who download and use this application are participating in **improving the app's specifications and debugging** (アプリの仕様向上およびデバッグ作業へのご協力). Please expect potential instability, unexpected bugs, and breaking changes to features or UI as development evolves.
 
 Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStereo preserves 100% of your ultra-high-resolution 360° panorama image quality** without degradation or resampling blur, driving interactive spherical projection, dynamic Little Planet / Tunnel View cinematography, and Omni-directional Stereo (ODS) synthesis with pixel-accurate metric depth maps.
 
 ---
 
 ## 🚀 Key Features
+
+### 🔄 Panoramic Motion Presets & Video Styles (Refined in v0.3.0)
+- **Flawless 360° Spherical Motion**: Full mathematical synchronization between spherical Yaw/Pitch coordinates and 3D camera vectors ensures smooth, continuous playback of 360° Horizontal Orbit, 360° Vertical Flip, 360° Barrel Roll, Swings, and organic breathing presets.
+- **Fixed Panoramic Animation**: Restored full keyframe animation dynamics under 360° equirectangular projection mode.
+
+### 🧩 StereoStudioCore & Cross-Series Workflow (New in v0.2.0)
+- **Unified Engine Integration**: Deep integration with the modular `StereoStudioCore` framework, sharing core spatial media exporters (Spatial Photo, Portrait Depth HEIC, Stereo Video rendering), precision stereoscopic ergonomics calculations, and dirty tracking across the Spatial Creative Studio Trilogy.
+- **Cross-Series Model Sharing**: Automatically discovers and reuses downloaded Core ML models across `PanorStereo`, `DepthStereo`, and `SplatStereo`.
+- **Direct RGB+D PNG Import (`*_rgbd.png`)**: Automatically separates side-by-side color and 16-bit lossless depth maps on import without triggering redundant AI inference.
+- **Cross-Series Studio Preset Clipboard (`⌘⌥C` / `⌘⌥V`)**: Copy and paste stereo calibration, depth curve, and color settings seamlessly between apps.
+- **Brand-Unified Studio Components**: Standardized About and Help views seamlessly matching the Dark-First creative studio aesthetic.
 
 ### 🌐 360° Equirectangular Panoramic Pipeline
 - **Native Equirectangular (2:1) Ingestion**: Directly loads panoramic photos from RICOH THETA, Insta360, GoPro MAX, DSLR pano-heads, and AI-generated equirectangular imagery (JPEG, PNG, HEIC, TIFF, WebP).
@@ -48,7 +64,7 @@ Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStere
 - **Real-Time Stereoscopic Modes**: Parallel (Side-by-Side), Cross-Eye, Anaglyph (Dubois, Color, Red-Cyan), Interlaced, and Real-Time Z-Depth map preview (`S` key shortcut).
 
 ### 📁 Unified `.pstereo` Project Format & Quick Look
-- **Non-Destructive Project Preservation**: Saves panoramic depth data, camera positions, FOV settings, and stereo calibration non-destructively in `.pstereo` (with backward compatibility for `.dstereo`).
+- **Non-Destructive Project Preservation**: Saves panoramic depth data, camera positions, FOV settings, and stereo calibration non-destructively in `.pstereo`.
 - **PanorStereoThumbnail Extension**: Native macOS Quick Look and Finder thumbnail provider for instant project previews.
 
 ---
@@ -84,6 +100,18 @@ flowchart LR
 3. **AI Depth Estimation**: Select **DAP Panorama 360° (1536x768)** from the Depth Engine menu to infer metric depth.
 4. **Explore the 360° Scene**: Click and drag to look around in any direction. Adjust the FOV slider to zoom in or widen your perspective.
 5. **Stereo & Depth Export**: Choose your preferred display mode (Parallel, Anaglyph, or Top-Bottom) and export high-resolution stereoscopic files or 16-bit depth maps.
+
+---
+
+## 🎨 Spatial Creative Studio Trilogy
+
+PanorStereo is part of the three-pillar Apple Silicon native stereoscopic creative studio series:
+
+| Studio | Theme Color | Focus & Pipeline | Official Website |
+| :--- | :--- | :--- | :--- |
+| **SplatStereo** | 🔴 Red | 3D Gaussian Splatting & Free-viewpoint Synthesis | [https://splatstereo.p-media.jp/](https://splatstereo.p-media.jp/) |
+| **DepthStereo** | 🟢 Green | 2.5D Monocular AI Metric Depth & Spatial Video | [https://depthstereo.p-media.jp/](https://depthstereo.p-media.jp/) |
+| **PanorStereo** | ⚪️ White | 360° Equirectangular Panoramic AI Depth & ODS Stereo | [https://panorstereo.p-media.jp/](https://panorstereo.p-media.jp/) |
 
 ---
 

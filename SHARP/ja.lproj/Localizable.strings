@@ -292,6 +292,7 @@
 "menu_navigate_viewer" = "基本設定タブへ移動";
 "menu_navigate_keyframe" = "構図タブへ移動";
 "menu_navigate_video" = "動画演出タブへ移動";
+"menu_navigate_stereo" = "立体視・深度タブへ移動";
 "menu_navigate_image" = "出力タブへ移動";
 "menu_toggle_fullscreen" = "フルスクリーンにする";
 "menu_sidebar" = "サイドバーを表示";
@@ -399,7 +400,7 @@
 "video_rendering_msg" = "ビデオをレンダリングしています...";
 "video_cancel_export" = "書き出しをキャンセル";
 "video_frame_captured" = "フレームキャプチャ完了";
-"premium_subtitle" = "AI深度推定による無劣化2.5D立体視・空間ビデオスタジオ";
+"premium_subtitle" = "360°全天球 AI深度推定・全方位立体視 & 空間ビデオスタジオ";
 
 "unsaved_changes_title" = "プロジェクトへの変更を保存しますか？";
 "unsaved_changes_message" = "保存しない場合、変更内容は失われます。";
@@ -409,13 +410,13 @@
 
 /* Quick Start Guide */
 "guide_step_1_title" = "写真の読み込み";
-"guide_step_1_desc" = "2D写真をドラッグ＆ドロップ";
-"guide_step_2_title" = "AI深度推定";
-"guide_step_2_desc" = "高精度深度マップを自動解析";
-"guide_step_3_title" = "立体視・視差調整";
-"guide_step_3_desc" = "スイングや視差を自在にデザイン";
+"guide_step_1_desc" = "360°パノラマ・2D写真をドロップ";
+"guide_step_2_title" = "360° AI深度推定";
+"guide_step_2_desc" = "DAP 360°等で全方位深度を解析";
+"guide_step_3_title" = "構図・立体視演出";
+"guide_step_3_desc" = "リトルプラネットやODS立体視";
 "guide_step_4_title" = "空間ビデオ出力";
-"guide_step_4_desc" = "Vision Pro空間ビデオや4K出力";
+"guide_step_4_desc" = "Vision Pro・360°/VR180書出";
 
 "relink_button" = "再リンク...";
 "file_missing" = "ファイルが見つかりません";
@@ -423,18 +424,18 @@
 
 /* Interactive Tutorial Popovers */
 "tutorial_step1_title" = "写真の読み込み";
-"tutorial_step1_detail" = "PanorStereoでは、一般的な2D画像ファイル（JPEG、PNG、HEIC、TIFF、WebP等）を直接読み込んで制作を開始できます。\n\n【操作方法】\n1. 写真ファイルをこのウインドウに直接ドラッグ＆ドロップします。\n2. または下のボタンから画像ファイルを選択して読み込みます。";
-"tutorial_step1_action" = "画像ファイルを開く…";
+"tutorial_step1_detail" = "PanorStereoでは、RICOH THETAやInsta360等の360°全天球パノラマ画像をはじめ、一般的な2D画像（JPEG、PNG、HEIC、TIFF、WebP等）を直接読み込んで制作を開始できます。\n\n【操作方法】\n1. 写真ファイルをこのウインドウに直接ドラッグ＆ドロップします。\n2. または下のボタンから画像ファイルを選択して読み込みます。";
+"tutorial_step1_action" = "パノラマ・画像を開く…";
 
-"tutorial_step2_title" = "AI深度推定";
-"tutorial_step2_detail" = "読み込んだ写真から、先端AIモデル（Apple Depth Pro / Depth Anything V2）が被写体と背景の奥行き（深度マップ）を高精細に自動推定します。\n\n【特徴】\n・Apple Depth Pro: 最大1536pxの高解像度メッシュを瞬時に生成。\n・Depth Anything V2: 高速かつ正確な奥行き推定を実現。\n・深度のガンマ値やコントラストは右側インスペクターで自由に微調整可能です。";
+"tutorial_step2_title" = "360° AI深度推定";
+"tutorial_step2_detail" = "読み込んだパノラマや写真から、全方位専用AIモデル「DAP 360°」をはじめとする先端エンジンが奥行き（深度マップ）を高精細に自動推定します。\n\n【搭載エンジン】\n・DAP 360° (1536×768): 360°全天球パノラマ専用の全方位メトリック深度推定。\n・MoGe-2 / Depth Anything 3 & V2 / Depth Pro: 用途に応じた高精度な幾何学・単眼深度推定。\n・深度トーンカーブや輪郭保護は右側インスペクターでリアルタイム調整可能です。";
 "tutorial_step2_action" = "画像を選択して深度推定…";
 
-"tutorial_step3_title" = "立体視・視差調整";
-"tutorial_step3_detail" = "生成された2.5D空間で、視差や立体感をリアルタイムに確認・調整できます。\n\n【立体視プレビューモード】\n・スイング（ウォブル）: 左右に揺れて自然な立体感を裸眼で確認。\n・アナグリフ: 赤青メガネによる立体視。\n・Side-by-Side: VRゴーグルや平行法・交差法での立体視。\n・キーフレーム: カメラの動きをタイムラインに記録し、思い通りのカメラワークを演出可能。";
+"tutorial_step3_title" = "構図・立体視演出";
+"tutorial_step3_detail" = "全方位3D空間で、カメラ構図と立体視をリアルタイムに確認・演出できます。\n\n【主な機能】\n・360°自由見回し & 引き構図: リトルプラネット（3D惑星）やトンネルビュー、超広角FOV（1°〜175°）を表現。\n・立体視プレビュー: スイング、アナグリフ、Side-by-Side等で立体感を即座に確認。\n・動画演出: 360°回転モーションプリセットや球面Slerpキーフレームで滑らかなカメラワークを作成。";
 
 "tutorial_step4_title" = "空間ビデオ出力";
-"tutorial_step4_detail" = "調整した立体視シーンを、様々な空間フォーマットで書き出すことができます。\n\n【書き出しフォーマット】\n・Apple Vision Pro対応「空間ビデオ (MV-HEVC)」形式\n・左右分割ステレオ動画 (Side-by-Side)\n・アナグリフ立体動画\n・高解像度4K動画レンダリング";
+"tutorial_step4_detail" = "作成した立体視シーンや全方位カメラワークを、高品質な空間フォーマットで書き出せます。\n\n【書き出しフォーマット】\n・Apple Vision Pro対応「空間ビデオ (MV-HEVC)」形式\n・左右分割ステレオ動画 (Side-by-Side)\n・アナグリフ立体動画\n・高解像度4K動画・静止画レンダリング";
 
 "show_fps_label" = "プレビューFPSを表示";
 "show_fps_description" = "プレビューエリアの左上に、3Dレンダリングの現在のフレームレート（FPS）をリアルタイムで表示します。";
@@ -655,18 +656,20 @@
 
 /* Scope & Batch Apply */
 "scope_global_badge" = "基本設定（作品全体に共通）";
-"scope_global_general_desc" = "投影スタイル・比率・立体視方式・深度など作品全体に適用されます。";
+"scope_global_general_desc" = "360°投影スタイルやアスペクト比ガイドなど作品全体の表示設定を行います。";
+"scope_global_stereo_desc" = "立体視方式・深度トーンカーブ・AI深度エンジンは作品全体に適用されます。";
 "scope_global_export_desc" = "シーケンス全体のループ再生や動画・静止画の書き出し設定を行います。";
 "scope_keyframe_badge" = "キーフレーム対象";
-"scope_keyframe_framing_desc" = "構図・立体演出・色調は選択中キーフレームに保存され、再生時に補間されます。";
+"scope_keyframe_framing_desc" = "構図・色調は選択中キーフレームに保存され、再生時に補間されます。";
+"scope_keyframe_stereo_desc" = "Focus・Depth の立体演出は選択中キーフレームに保存され、再生時に補間されます。";
 "scope_keyframe_motion_desc" = "選択中キーフレームの動作プリセット・再生時間・手ブレ・補間を設定します。";
 "scope_keyframe_editing_fmt %lld %lld" = "編集中: キーフレーム #%lld / %lld";
 "scope_keyframe_locked_badge" = "ロック中";
 "scope_keyframe_multi_fmt %lld" = "%lld 件を選択中（単一選択時に編集可能）";
 "section_stereo_framing" = "立体演出（Focus & Depth）";
 "section_color_look" = "ルック・色調演出";
-"stereo_disabled_2d_hint" = "「基本設定」の立体視方式が 2D / Depth のため、視差パラメータは現在無効です。";
-"panorama_distance_sync_hint" = "※投影スタイルに応じた初期引き距離のみ選択中キーフレームに反映されます。";
+"stereo_disabled_2d_hint" = "立体視方式が 2D / Depth のため、視差パラメータは現在無効です。";
+"panorama_distance_sync_hint" = "※選択中のキーフレームに保存され、再生時はキーフレーム間で滑らかに変形します。";
 "btn_apply_all_keyframes" = "全KF適用";
 "help_apply_all_framing" = "現在の 視軸傾き (Roll)・視野角 (FOV)・引き距離 を全キーフレームに統一適用します（各見回し向きは保持）。";
 "help_apply_all_stereo" = "現在の ステレオウインドウ (Focus)・ステレオベース (Depth) を全キーフレームに統一適用します。";
@@ -685,3 +688,11 @@
 "btn_reset_front_horizon_short" = "正面リセット";
 "btn_reset_front_horizon_help" = "正面水平ビュー (Yaw: 180°, Pitch: 0°, Roll: 0°) にリセット";
 "btn_add_keyframe_from_framing" = "現在の構図をキーフレームに追加";
+
+/* Cross-App Studio Preset Clipboard */
+"menu_copy_studio_preset" = "ステレオ・表示設定をコピー";
+"menu_paste_studio_preset" = "ステレオ・表示設定を貼り付け";
+"toast_studio_preset_copied" = "ステレオ・表示設定をクリップボードへコピーしました";
+"toast_studio_preset_pasted" = "ステレオ・表示設定を貼り付けました";
+"toast_studio_preset_empty" = "クリップボードに有効な Stereo Studio 設定がありません";
+"toast_rgbd_imported" = "RGB+D 画像からカラーと深度マップを自動読み込みしました";

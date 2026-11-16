@@ -23,6 +23,13 @@ public struct BookmarkAnimationState {
     public var modelOffsetZ: Float
     public var modelScale: Float
     public var panoramaDistance: Float
+    public var panoramaViewMode: Int
+    public var fromPanoramaProjection: Int
+    public var toPanoramaProjection: Int
+    public var projectionBlend: Float
+    public var panoramaMix: Float
+    public var panoramaYaw: Double?
+    public var panoramaPitch: Double?
 
     public init(
         position: SIMD3<Float> = SIMD3<Float>(0, 0, -3),
@@ -45,7 +52,14 @@ public struct BookmarkAnimationState {
         modelOffsetY: Float = 0.0,
         modelOffsetZ: Float = 0.0,
         modelScale: Float = 1.0,
-        panoramaDistance: Float = 0.0
+        panoramaDistance: Float = 0.0,
+        panoramaViewMode: Int = 0,
+        fromPanoramaProjection: Int = 0,
+        toPanoramaProjection: Int = 0,
+        projectionBlend: Float = 0.0,
+        panoramaMix: Float = 1.0,
+        panoramaYaw: Double? = nil,
+        panoramaPitch: Double? = nil
     ) {
         self.position = position
         self.target = target
@@ -68,6 +82,13 @@ public struct BookmarkAnimationState {
         self.modelOffsetZ = modelOffsetZ
         self.modelScale = modelScale
         self.panoramaDistance = panoramaDistance
+        self.panoramaViewMode = panoramaViewMode
+        self.fromPanoramaProjection = fromPanoramaProjection
+        self.toPanoramaProjection = toPanoramaProjection
+        self.projectionBlend = projectionBlend
+        self.panoramaMix = panoramaMix
+        self.panoramaYaw = panoramaYaw
+        self.panoramaPitch = panoramaPitch
     }
 }
 
@@ -138,10 +159,15 @@ struct BookmarkAnimationEngine {
     static func evaluate(
         at progressTime: Double,
         bookmarks: [Bookmark],
-        isLoop: Bool = true
+        isLoop: Bool = true,
+        defaultIsPanorama: Bool = true
     ) -> BookmarkAnimationState {
         guard !bookmarks.isEmpty else {
             return BookmarkAnimationState()
+        }
+
+        func mixForViewMode(_ vm: Int) -> Float {
+            return defaultIsPanorama ? 1.0 : 0.0
         }
 
         func stateFromBookmark(_ b: Bookmark) -> BookmarkAnimationState {
@@ -149,6 +175,7 @@ struct BookmarkAnimationEngine {
             let tgt = b.target.count >= 3 ? SIMD3<Float>(Float(b.target[0]), Float(b.target[1]), Float(b.target[2])) : SIMD3<Float>(0, 0, 0)
             let rad = Float(b.roll) * Float.pi / 180.0
             let up = SIMD3<Float>(sinf(rad), -cosf(rad), 0.0)
+            let vm = defaultIsPanorama ? 1 : 0
             return BookmarkAnimationState(
                 position: pos,
                 target: tgt,
@@ -170,7 +197,14 @@ struct BookmarkAnimationEngine {
                 modelOffsetY: Float(b.modelOffsetY),
                 modelOffsetZ: Float(b.modelOffset),
                 modelScale: Float(b.modelScale > 0 ? b.modelScale : 1.0),
-                panoramaDistance: Float(b.panoramaDistance ?? 0.0)
+                panoramaDistance: Float(b.panoramaDistance ?? 606.0),
+                panoramaViewMode: vm,
+                fromPanoramaProjection: 0,
+                toPanoramaProjection: 0,
+                projectionBlend: 0.0,
+                panoramaMix: mixForViewMode(vm),
+                panoramaYaw: b.panoramaYaw,
+                panoramaPitch: b.panoramaPitch
             )
         }
 
@@ -393,9 +427,38 @@ struct BookmarkAnimationEngine {
         let mScale2 = Float(b2.modelScale > 0 ? b2.modelScale : 1.0)
         let modelScale = mScale1 + (mScale2 - mScale1) * fMoveT
 
-        let pd1 = Float(b1.panoramaDistance ?? 0.0)
-        let pd2 = Float(b2.panoramaDistance ?? 0.0)
+        let vm = defaultIsPanorama ? 1 : 0
+        let panoramaMix = mixForViewMode(vm)
+        let panoramaViewMode = vm
+
+        let pd1 = Float(b1.panoramaDistance ?? 606.0)
+        let pd2 = Float(b2.panoramaDistance ?? 606.0)
         let panoramaDistance = pd1 + (pd2 - pd1) * fMoveT
+
+        let proj1 = 0
+        let proj2 = 0
+
+        var interpYaw: Double? = nil
+        var interpPitch: Double? = nil
+        if let y1 = b1.panoramaYaw, let y2 = b2.panoramaYaw,
+           let p1 = b1.panoramaPitch, let p2 = b2.panoramaPitch {
+            var dY = (y2 - y1).truncatingRemainder(dividingBy: 360.0)
+            if dY > 180.0 { dY -= 360.0 }
+            if dY < -180.0 { dY += 360.0 }
+            var finalY = (y1 + dY * moveT).truncatingRemainder(dividingBy: 360.0)
+            if finalY > 180.0 { finalY -= 360.0 }
+            if finalY < -180.0 { finalY += 360.0 }
+
+            var dP = (p2 - p1).truncatingRemainder(dividingBy: 360.0)
+            if dP > 180.0 { dP -= 360.0 }
+            if dP < -180.0 { dP += 360.0 }
+            var finalP = (p1 + dP * moveT).truncatingRemainder(dividingBy: 360.0)
+            if finalP > 180.0 { finalP -= 360.0 }
+            if finalP < -180.0 { finalP += 360.0 }
+
+            interpYaw = finalY
+            interpPitch = finalP
+        }
 
         var state = BookmarkAnimationState(
             position: basePos,
@@ -418,7 +481,14 @@ struct BookmarkAnimationEngine {
             modelOffsetY: modelOffsetY,
             modelOffsetZ: modelOffsetZ,
             modelScale: modelScale,
-            panoramaDistance: panoramaDistance
+            panoramaDistance: panoramaDistance,
+            panoramaViewMode: panoramaViewMode,
+            fromPanoramaProjection: proj1,
+            toPanoramaProjection: proj2,
+            projectionBlend: fMoveT,
+            panoramaMix: panoramaMix,
+            panoramaYaw: interpYaw,
+            panoramaPitch: interpPitch
         )
 
         // プリセットモーション効果 (orbit, pan, swing, infinity, circular_swing, pulse) の適用
@@ -448,6 +518,23 @@ struct BookmarkAnimationEngine {
         state: inout BookmarkAnimationState
     ) {
         let preset = bookmark.videoPreset.lowercased()
+        var effectiveBasePos = basePos
+        var effectiveUpVector = upVector
+        if let pYaw = state.panoramaYaw, let pPitch = state.panoramaPitch {
+            let baseDist = max(0.001, simd_distance(basePos, baseTarget))
+            let pRad = Float(pPitch * Double.pi / 180.0)
+            let yRad = Float(pYaw * Double.pi / 180.0)
+            let sinP = sinf(pRad), cosP = cosf(pRad)
+            let sinY = sinf(yRad), cosY = cosf(yRad)
+            let rel = SIMD3<Float>(-sinY * cosP, sinP, -cosY * cosP)
+            effectiveBasePos = baseTarget + rel * baseDist
+            effectiveUpVector = SIMD3<Float>(-sinY * sinP, -cosP, -cosY * sinP)
+            state.position = effectiveBasePos
+            state.up = effectiveUpVector
+        }
+
+        let basePos = effectiveBasePos
+        let upVector = effectiveUpVector
         let distance = simd_distance(basePos, baseTarget)
         guard distance > 0.0001 else { return }
 
@@ -455,6 +542,7 @@ struct BookmarkAnimationEngine {
         let repeats = max(0.1, bookmark.repeats)
         let moveAmount = Float(bookmark.moveAmount)
         let orbitDirection = Float(bookmark.orbitDirection)
+        var didModifyCameraPose = false
 
         if preset != "bookmark" && preset != "handheld" {
             switch preset {
@@ -468,6 +556,9 @@ struct BookmarkAnimationEngine {
                 let rotatedDir = simd_act(rotQuat, baseDir)
                 state.position = baseTarget + rotatedDir * distance
                 state.target = baseTarget
+                if let baseYaw = state.panoramaYaw {
+                    state.panoramaYaw = baseYaw + Double(totalAngle) * localT
+                }
 
             case "pano_orbit_v", "pano_vertical":
                 // パノラマ 360°垂直宙返り回転 (Gururin 垂直回転互換)
@@ -475,13 +566,16 @@ struct BookmarkAnimationEngine {
                 let totalAngle = 360.0 * orbitDirection * Float(repeats)
                 let angleRad = (totalAngle * Float.pi) / 180.0
                 let currentAngle = Float(localT) * angleRad
-                let rightDir = simd_normalize(simd_cross(upVector, baseDir))
+                let rightDir = simd_normalize(simd_cross(effectiveUpVector, baseDir))
                 let rotQuat = simd_quaternion(currentAngle, rightDir)
                 let rotatedDir = simd_act(rotQuat, baseDir)
-                let rotatedUp = simd_act(rotQuat, upVector)
+                let rotatedUp = simd_act(rotQuat, effectiveUpVector)
                 state.position = baseTarget + rotatedDir * distance
                 state.target = baseTarget
                 state.up = rotatedUp
+                if let basePitch = state.panoramaPitch {
+                    state.panoramaPitch = basePitch + Double(totalAngle) * localT
+                }
 
             case "pano_roll", "pano_barrel_roll":
                 // パノラマ 360°視軸バレルロール回転 (Gururin ロール互換)
@@ -753,6 +847,11 @@ struct BookmarkAnimationEngine {
             default:
                 break
             }
+            if preset != "pano_orbit_h" && preset != "pano_horizontal" &&
+               preset != "pano_orbit_v" && preset != "pano_vertical" &&
+               preset != "pano_roll" && preset != "pano_barrel_roll" {
+                didModifyCameraPose = true
+            }
         }
 
         // 手ブレ効果 (Camera Shake)
@@ -767,6 +866,14 @@ struct BookmarkAnimationEngine {
             let shakeOffset = SIMD3<Float>(Float(sX), Float(sY), Float(sZ))
             state.position += shakeOffset
             state.target += shakeOffset * 0.4
+            didModifyCameraPose = true
+        }
+
+        // パノラマモードでは panoramaYaw / panoramaPitch が優先されるため、
+        // 3Dベクトルベースで位置・向きを動かした場合はクリアしてベクトルからの逆算を有効化する
+        if didModifyCameraPose {
+            state.panoramaYaw = nil
+            state.panoramaPitch = nil
         }
     }
 }

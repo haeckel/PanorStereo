@@ -30,12 +30,26 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var aspectFillMode: Bool = true
         /// 360° 全天球パノラマ表示モード (Gururin 方式)
         public var isPanoramaMode: Bool = false
-        /// パノラマ視野角 (度数, 既定 75°, 範囲 1.0° ~ 175.0°)
-        public var fovDegrees: Float = 75.0
-        /// パノラマカメラ距離 (0.0: 中心視点/標準パノラマ, >0.0: トンネルビュー／リトルプラネット球体交差)
-        public var panoramaDistance: Float = 0.0
-        /// パノラマ投影方式 (0: トンネルビュー/内面BackSide, 1: リトルプラネット/凸面FrontSide)
+        /// パノラマ視野角 (度数, Gururin デフォルト 120°, 範囲 1.0° ~ 179.0°)
+        public var fovDegrees: Float = 120.0
+        /// パノラマカメラ距離 (Gururin 球半径500基準: 501 ~ 1212, デフォルト 606)
+        public var panoramaDistance: Float = 606.0
+        /// パノラマ投影方式 (0: Gururin 単一 BackSide 球面投影固定)
         public var panoramaProjection: Int = 0
+        /// 遷移先パノラマ投影方式 (モーフィング補間用)
+        public var toPanoramaProjection: Int = 0
+        /// 投影方式間のモーフィング補間係数 (0.0 = panoramaProjection, 1.0 = toPanoramaProjection)
+        public var projectionBlend: Float = 0.0
+        /// 平面展開図 (0.0) ⇄ パノラマ投影 (1.0) のモーフィング係数
+        public var panoramaMix: Float = 1.0
+        /// 天底三脚マスク（Nadir Protection）の有効/無効
+        public var enableNadirProtection: Bool = true
+        /// 天底三脚マスクのカットオフ仰角（度数: -88.0° ~ -55.0°）
+        public var nadirCutoffDegrees: Float = -75.0
+        /// 直接 2:1 Equirectangular ODS 出力モード（オフスクリーン全天球書き出し用）
+        public var isEquirectangularOutput: Bool = false
+        /// 平面展開図表示時のズーム基準補正倍率 (例: パノラマFOV 50° 基準の場合は 50/35)
+        public var flatZoomScale: Float = 1.0
 
         public init(
             gamma: Float = 1.0,
@@ -48,9 +62,16 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             edgeSoftness: Float = 0.35,
             aspectFillMode: Bool = true,
             isPanoramaMode: Bool = false,
-            fovDegrees: Float = 75.0,
-            panoramaDistance: Float = 0.0,
-            panoramaProjection: Int = 0
+            fovDegrees: Float = 120.0,
+            panoramaDistance: Float = 606.0,
+            panoramaProjection: Int = 0,
+            toPanoramaProjection: Int? = nil,
+            projectionBlend: Float = 0.0,
+            panoramaMix: Float? = nil,
+            enableNadirProtection: Bool = true,
+            nadirCutoffDegrees: Float = -75.0,
+            isEquirectangularOutput: Bool = false,
+            flatZoomScale: Float = 1.0
         ) {
             self.gamma = gamma
             self.contrast = contrast
@@ -65,6 +86,13 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.fovDegrees = fovDegrees
             self.panoramaDistance = panoramaDistance
             self.panoramaProjection = panoramaProjection
+            self.toPanoramaProjection = toPanoramaProjection ?? panoramaProjection
+            self.projectionBlend = projectionBlend
+            self.panoramaMix = panoramaMix ?? (isPanoramaMode ? 1.0 : 0.0)
+            self.enableNadirProtection = enableNadirProtection
+            self.nadirCutoffDegrees = nadirCutoffDegrees
+            self.isEquirectangularOutput = isEquirectangularOutput
+            self.flatZoomScale = flatZoomScale
         }
     }
 
@@ -102,10 +130,19 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var aspectFillMode: UInt32 = 0 // 0: Fit (余白あり), 1: Fill (切り抜き)
         var pad2: Float = 0 // ldiSplitThresh
         var isPanoramaMode: UInt32 = 0 // 0: 平面DIBR, 1: 360°全天球ODSパノラマ (Gururin方式)
-        var fovDegrees: Float = 75.0 // パノラマ視野角
+        var fovDegrees: Float = 120.0 // パノラマ視野角 (Gururin 1°~179°)
         var ipdMeters: Float = 0.065 // 瞳孔間距離
-        var panoDistance: Float = 0.0 // パノラマカメラ距離 (0.0: 中心, >0.0: トンネル/リトルプラネット)
-        var panoProjection: UInt32 = 0 // 0: トンネル (BackSide), 1: リトルプラネット (FrontSide)
+        var panoDistance: Float = 606.0 // パノラマカメラ距離 (Gururin 球半径500基準: 501~1212)
+        var panoProjection: UInt32 = 0 // 0: Gururin 単一 BackSide 球面投影固定
+        var enableNadirProtection: UInt32 = 1 // 1: 天底三脚マスク有効
+        var nadirCutoffDegrees: Float = -75.0 // 天底カットオフ仰角 (deg)
+        var isEquirectangularOutput: UInt32 = 0 // 1: 直接 2:1 ERP ODS 出力
+        var toPanoProjection: UInt32 = 0 // 遷移先パノラマ投影方式
+        var projectionBlend: Float = 0.0 // 投影方式モーフィング係数
+        var panoramaMix: Float = 1.0 // 平面展開図(0.0) ⇄ パノラマ(1.0) モーフィング係数
+        var flatZoomScale: Float = 1.0 // 平面展開図表示時のズーム基準補正倍率
+        var flatPanX: Float = 0.0 // 平面展開図用のパンX (orbitYawを含まない)
+        var flatPanY: Float = 0.0 // 平面展開図用のパンY (orbitPitchを含まない)
     }
 
     public let device: MTLDevice
@@ -122,6 +159,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
     public private(set) var backgroundDepthTexture: MTLTexture?
     public private(set) var statistics: DepthSceneStatistics?
     public private(set) var boundingBox: MetalBoundingBox?
+    private var cachedColorBytes: [UInt8] = []
     private var ldiSplitThresh: Float = 0.45
 
     public var imageAspectRatio: Float {
@@ -179,19 +217,63 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         self.depthStencilState = device.makeDepthStencilState(descriptor: depthDesc)
     }
 
-    /// CGImage と正規化済み Disparity Float配列 (0.0=奥 ~ 1.0=手前, サイズ depthWidth x depthHeight) からテクスチャを構築
-    public func loadScene(
-        colorImage: CGImage,
-        disparityValues: [Float],
-        depthWidth: Int,
-        depthHeight: Int,
-        metricRange: (near: Float, far: Float) = (1.0, 12.0)
-    ) throws {
+    /// 2Dファースト即時ロード用: RGB CGImage のみからテクスチャを構築し、ダミーのフラット深度を割り当てる
+    public func loadFlatColorScene(colorImage: CGImage) throws {
+        try uploadColorTexture(colorImage)
         let imgW = colorImage.width
         let imgH = colorImage.height
         let aspect = Float(imgW) / Float(max(1, imgH))
 
-        // 1. RGB MTLTexture の生成 (元画像のピクセル鮮鋭度を100%維持)
+        let dDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .r32Float,
+            width: 1,
+            height: 1,
+            mipmapped: false
+        )
+        dDesc.usage = [.shaderRead]
+        dDesc.storageMode = .shared
+        guard let dTex = device.makeTexture(descriptor: dDesc) else {
+            throw NSError(domain: "DepthMeshRenderer", code: -2, userInfo: [NSLocalizedDescriptionKey: "Failed to allocate flat depth texture"])
+        }
+        var flatVal: Float = 0.5
+        withUnsafeBytes(of: &flatVal) { rawPtr in
+            if let base = rawPtr.baseAddress {
+                dTex.replace(
+                    region: MTLRegionMake2D(0, 0, 1, 1),
+                    mipmapLevel: 0,
+                    withBytes: base,
+                    bytesPerRow: MemoryLayout<Float>.stride
+                )
+            }
+        }
+        self.depthTexture = dTex
+        self.foregroundTexture = nil
+        self.foregroundDepthTexture = nil
+        self.backgroundTexture = nil
+        self.backgroundDepthTexture = nil
+
+        let zNear: Float = 1.0
+        let zFar: Float = 12.0
+        self.statistics = DepthSceneStatistics(
+            zNear: zNear,
+            zFar: zFar,
+            zSubjectFront: zNear,
+            subjectDisparity: 0.5,
+            imageAspect: aspect,
+            imageWidth: imgW,
+            imageHeight: imgH
+        )
+        let halfW = 0.5 * zNear
+        let halfH = halfW / max(0.1, aspect)
+        self.boundingBox = MetalBoundingBox(
+            minPoint: SIMD3<Float>(-halfW, -halfH, zNear),
+            maxPoint: SIMD3<Float>(+halfW, +halfH, zFar)
+        )
+    }
+
+    private func uploadColorTexture(_ colorImage: CGImage) throws {
+        let imgW = colorImage.width
+        let imgH = colorImage.height
         let colorDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba8Unorm,
             width: imgW,
@@ -226,8 +308,43 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             bytesPerRow: bytesPerRow
         )
         self.colorTexture = cTex
+        self.cachedColorBytes = rgbaBytes
+    }
 
-        // 2. Float32 Disparity MTLTexture の生成
+    /// CGImage と正規化済み Disparity Float配列 (0.0=奥 ~ 1.0=手前, サイズ depthWidth x depthHeight) からテクスチャを構築
+    public func loadScene(
+        colorImage: CGImage,
+        disparityValues: [Float],
+        depthWidth: Int,
+        depthHeight: Int,
+        metricRange: (near: Float, far: Float) = (1.0, 12.0)
+    ) throws {
+        // 1. RGB MTLTexture の生成 (元画像のピクセル鮮鋭度を100%維持)
+        try uploadColorTexture(colorImage)
+        // 2. 深度テクスチャ & 統計 & 2層LDI構築
+        try updateDepthMap(
+            disparityValues: disparityValues,
+            depthWidth: depthWidth,
+            depthHeight: depthHeight,
+            metricRange: metricRange
+        )
+    }
+
+    /// 既存RGBテクスチャ・構図を保持したまま、オンデマンドで生成された深度マップのみを差し替える
+    public func updateDepthMap(
+        disparityValues: [Float],
+        depthWidth: Int,
+        depthHeight: Int,
+        metricRange: (near: Float, far: Float) = (1.0, 12.0)
+    ) throws {
+        guard let cTex = self.colorTexture else {
+            throw NSError(domain: "DepthMeshRenderer", code: -3, userInfo: [NSLocalizedDescriptionKey: "Color texture is not loaded"])
+        }
+        let imgW = cTex.width
+        let imgH = cTex.height
+        let aspect = Float(imgW) / Float(max(1, imgH))
+
+        // Float32 Disparity MTLTexture の生成
         let dDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float,
             width: depthWidth,
@@ -299,15 +416,19 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         )
 
         // 4. PDF第6章準拠: 2層LDI (前景RGBA + クリーンプレート背景) の高速生成
-        buildTwoLayerLDI(
-            colorBytes: rgbaBytes,
-            imgW: imgW,
-            imgH: imgH,
-            disparityValues: disparityValues,
-            depthWidth: depthWidth,
-            depthHeight: depthHeight,
-            subjectDisp: subjectDisp
-        )
+        let isPanoAspect = (aspect >= 1.7 && aspect <= 2.3)
+        if cachedColorBytes.count == imgW * imgH * 4 {
+            buildTwoLayerLDI(
+                colorBytes: cachedColorBytes,
+                imgW: imgW,
+                imgH: imgH,
+                disparityValues: disparityValues,
+                depthWidth: depthWidth,
+                depthHeight: depthHeight,
+                subjectDisp: subjectDisp,
+                isPanorama: isPanoAspect
+            )
+        }
     }
 
     // MARK: - 2-Layer LDI Separation & Push-Pull Inpainting (PDF Chapter 6)
@@ -319,7 +440,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         disparityValues: [Float],
         depthWidth: Int,
         depthHeight: Int,
-        subjectDisp: Float
+        subjectDisp: Float,
+        isPanorama: Bool
     ) {
         let depthCount = depthWidth * depthHeight
         guard depthCount > 0, imgW > 0, imgH > 0 else { return }
@@ -354,18 +476,35 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             }
         }
 
-        // 3. 分離型 1D (水平+垂直) ダイレーションによる高速穴マスク生成 (半径 3px)
+        // 3. 分離型 1D (水平+垂直) ダイレーションによる高速穴マスク生成
+        // パノラマ時は水平周期ラップ + 高緯度 sec(phi) スケーリングを適用
         let radius = 3
         var tempMask = [UInt8](repeating: 0, count: workCount)
         var holeMask = [UInt8](repeating: 0, count: workCount)
         for wy in 0..<workH {
             let wRow = wy * workW
+            let hRadius: Int
+            if isPanorama {
+                let phi = (0.5 - (Float(wy) + 0.5) / Float(workH)) * Float.pi
+                let secPhi = 1.0 / max(0.15, cos(phi))
+                hRadius = min(workW / 4, max(radius, Int((Float(radius) * secPhi).rounded())))
+            } else {
+                hRadius = radius
+            }
+
             for wx in 0..<workW {
                 if fgMask[wRow + wx] != 0 {
-                    let x0 = max(0, wx - radius)
-                    let x1 = min(workW - 1, wx + radius)
-                    for tx in x0...x1 {
-                        tempMask[wRow + tx] = 1
+                    if isPanorama {
+                        for dx in -hRadius...hRadius {
+                            let tx = ((wx + dx) % workW + workW) % workW
+                            tempMask[wRow + tx] = 1
+                        }
+                    } else {
+                        let x0 = max(0, wx - hRadius)
+                        let x1 = min(workW - 1, wx + hRadius)
+                        for tx in x0...x1 {
+                            tempMask[wRow + tx] = 1
+                        }
                     }
                 }
             }
@@ -388,7 +527,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             depths: workDepths,
             width: workW,
             height: workH,
-            holeMask: holeMask
+            holeMask: holeMask,
+            isPanorama: isPanorama
         )
         let bgDDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float,
@@ -423,7 +563,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             imgH: imgH,
             workW: workW,
             workH: workH,
-            holeMask: holeMask
+            holeMask: holeMask,
+            isPanorama: isPanorama
         )
         let bgDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba8Unorm,
@@ -455,7 +596,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         depths: [Float],
         width: Int,
         height: Int,
-        holeMask: [UInt8]
+        holeMask: [UInt8],
+        isPanorama: Bool
     ) -> [Float] {
         var basePixels = [DepthPixel](repeating: DepthPixel(), count: width * height)
         var sumD: Float = 0, sumW: Float = 0
@@ -541,7 +683,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
 
                     let sx = Float(tx) * Float(filledW) / Float(targetW)
                     let x0 = min(filledW - 1, max(0, Int(sx)))
-                    let x1 = min(filledW - 1, x0 + 1)
+                    let x1 = isPanorama ? ((x0 + 1) % filledW) : min(filledW - 1, x0 + 1)
                     let fx = sx - Float(x0)
 
                     let p00 = filled[y0 * filledW + x0]
@@ -579,7 +721,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         imgH: Int,
         workW: Int,
         workH: Int,
-        holeMask: [UInt8]
+        holeMask: [UInt8],
+        isPanorama: Bool
     ) -> [UInt8] {
         var basePixels = [ColorPixel](repeating: ColorPixel(), count: workW * workH)
         var sumR: Float = 0, sumG: Float = 0, sumB: Float = 0, sumW: Float = 0
@@ -684,7 +827,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
 
                     let sx = Float(tx) * Float(filledW) / Float(targetW)
                     let x0 = min(filledW - 1, max(0, Int(sx)))
-                    let x1 = min(filledW - 1, x0 + 1)
+                    let x1 = isPanorama ? ((x0 + 1) % filledW) : min(filledW - 1, x0 + 1)
                     let fx = sx - Float(x0)
 
                     let p00 = filled[y0 * filledW + x0]
@@ -727,11 +870,11 @@ public final class DepthMeshRenderer: @unchecked Sendable {
     }
 
     public func render(
-        viewports: [SplatRenderer.ViewportDescriptor],
+        viewports: [MetalViewportDescriptor],
         colorTexture targetColorTexture: MTLTexture,
         depthTexture targetDepthTexture: MTLTexture?,
         depthParams: DepthParameters,
-        lighting: SplatRenderer.LightingParameters?,
+        lighting: MetalLightingParameters?,
         portraitDepthMode: Bool = false,
         stereoBase: Float = 12.0,
         stereoWindow: Float = -24.0,
@@ -743,6 +886,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         cameraPanX: Float = 0.0,
         cameraPanY: Float = 0.0,
         cameraRoll: Float = 0.0,
+        cameraFlatPanX: Float? = nil,
+        cameraFlatPanY: Float? = nil,
         to commandBuffer: MTLCommandBuffer
     ) -> Bool {
         guard let colorTexture,
@@ -809,7 +954,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 effectiveCoff = (vpIndex == 0) ? (+divd * swapSign) : (-divd * swapSign)
             }
 
-            let isPano = depthParams.isPanoramaMode || (imgAspect >= 1.7 && imgAspect <= 2.3)
+            let isPano = depthParams.isPanoramaMode
             var baseUniforms = ShaderUniforms(
                 coff: effectiveCoff,
                 fcus: fcus,
@@ -836,7 +981,16 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 fovDegrees: depthParams.fovDegrees,
                 ipdMeters: 0.065,
                 panoDistance: depthParams.panoramaDistance,
-                panoProjection: UInt32(depthParams.panoramaProjection)
+                panoProjection: UInt32(depthParams.panoramaProjection),
+                enableNadirProtection: depthParams.enableNadirProtection ? 1 : 0,
+                nadirCutoffDegrees: depthParams.nadirCutoffDegrees,
+                isEquirectangularOutput: depthParams.isEquirectangularOutput ? 1 : 0,
+                toPanoProjection: UInt32(depthParams.toPanoramaProjection),
+                projectionBlend: depthParams.projectionBlend,
+                panoramaMix: depthParams.panoramaMix,
+                flatZoomScale: depthParams.flatZoomScale,
+                flatPanX: cameraFlatPanX ?? cameraPanX,
+                flatPanY: cameraFlatPanY ?? cameraPanY
             )
 
             if useTwoLayerLDI,
@@ -912,12 +1066,100 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float ipdMeters;
         float panoDistance;
         uint panoProjection;
+        uint enableNadirProtection;
+        float nadirCutoffDegrees;
+        uint isEquirectangularOutput;
+        uint toPanoProjection;
+        float projectionBlend;
+        float panoramaMix;
+        float flatZoomScale;
+        float flatPanX;
+        float flatPanY;
     };
 
     struct VertexOut {
         float4 position [[position]];
         float2 uv;
     };
+
+    // 平面表示用 UV 計算ヘルパー（平面展開図 ⇄ パノラマ モーフィング共用）
+    static inline float2 computeFlatImageUV(float2 uv, constant DepthShaderUniforms &u) {
+        float2 p = float2((uv.x - 0.5f) * u.vpAspect, uv.y - 0.5f);
+        if (abs(u.camRoll) > 0.0001f) {
+            float c = cos(u.camRoll);
+            float s = sin(u.camRoll);
+            p = float2(p.x * c - p.y * s, p.x * s + p.y * c);
+        }
+        float fitScale = 1.0f;
+        if (u.aspectFillMode != 0) {
+            fitScale = (u.vpAspect > u.imgAspect) ? (u.imgAspect / u.vpAspect) : 1.0f;
+        } else {
+            fitScale = (u.vpAspect > u.imgAspect) ? 1.0f : (u.imgAspect / u.vpAspect);
+        }
+        float2 pImg = (p * fitScale) / max(0.05f, u.camZoom * u.flatZoomScale);
+        return float2(pImg.x / u.imgAspect - u.flatPanX, pImg.y + u.flatPanY) + float2(0.5f, 0.5f);
+    }
+
+    // パノラマ投影方向（Gururin 準拠 BackSide 球面単一投影）計算ヘルパー
+    static inline void evalPanoramaDirection(
+        uint proj,
+        float2 scr,
+        float halfFovRad,
+        float D,
+        float camRoll,
+        float pitch,
+        float cY,
+        float sY,
+        float3 dWorld,
+        thread float3 &outEquiDir,
+        thread float &outAlpha
+    ) {
+        if (D < 0.005f) {
+            outEquiDir = dWorld;
+            outAlpha = 1.0f;
+        } else {
+            float3 cLocal = float3(0.0f, 0.0f, D);
+            float3 c1 = cLocal;
+            if (abs(camRoll) > 0.0001f) {
+                float cR = cos(camRoll);
+                float sR = sin(camRoll);
+                c1 = float3(cLocal.x * cR - cLocal.y * sR, cLocal.x * sR + cLocal.y * cR, cLocal.z);
+            }
+            float3 c2 = c1;
+            if (abs(pitch) > 0.0001f) {
+                float cP = cos(pitch);
+                float sP = sin(pitch);
+                c2 = float3(c1.x, c1.y * cP - c1.z * sP, c1.y * sP + c1.z * cP);
+            }
+            float3 cWorld = float3(c2.x * cY - c2.z * sY, c2.y, c2.x * sY + c2.z * cY);
+
+            float b = dot(cWorld, dWorld);
+            float c = dot(cWorld, cWorld) - 1.0f;
+            float delta = b * b - c;
+
+            if (D < 1.0f) {
+                float t = -b + sqrt(max(0.0f, delta));
+                outEquiDir = normalize(cWorld + t * dWorld);
+                outAlpha = 1.0f;
+            } else {
+                if (delta < 0.0f) {
+                    outEquiDir = dWorld;
+                    outAlpha = 0.0f;
+                    return;
+                }
+                float sqrtDelta = sqrt(delta);
+                float tFar  = -b + sqrtDelta;
+                if (tFar < 0.0f) {
+                    outEquiDir = dWorld;
+                    outAlpha = 0.0f;
+                    return;
+                }
+                float3 pWorld = normalize(cWorld + tFar * dWorld);
+                outEquiDir = pWorld;
+                outAlpha = clamp(sqrtDelta * 35.0f, 0.0f, 1.0f);
+            }
+        }
+    }
 
     // Google Turbo カラーマップ近似関数 (デプスマップ可視化用)
     static inline float3 turboColormap(float x) {
@@ -1034,7 +1276,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
     }
 
     // パノラマ全天球 ODS 専用: 境界オクルージョン保護付き高精度レイマーチング (DIBR)
-    // 360° 水平シームレス wrap (fract) および 極減衰 cos^2(phi) による特異点根絶
+    // 360° 水平シームレス wrap (fract) および Smoothstep 極減衰 + Nadir保護による特異点・三脚破綻根絶
     static inline float2 depthMakerPanorama(
         float2 basePanoUV,
         float totalCoff,
@@ -1042,21 +1284,17 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float vers,
         float gamma,
         float contrast,
-        float phi,
+        float stereoAtten,
         texture2d<float, access::sample> depthTex,
         sampler panoSampler
     ) {
-        if (abs(totalCoff) < 0.0001f) {
+        if (abs(totalCoff) < 0.0001f || stereoAtten < 0.0001f) {
             return basePanoUV;
         }
 
-        // 天頂・天底での極減衰: cos^2(phi) で滑らかにゼロへ減衰（極での特異点・発散を完全防止）
-        float cosPhi = clamp(cos(phi), 0.0f, 1.0f);
-        float poleAtten = cosPhi * cosPhi;
-
         // 人間工学・パーシバル快適帯域（視差角 約1.0度以内）に最適化されたスケール係数
-        // 従来の過剰視差（Hyper-stereo）による像崩れ・ビヨーンと伸びる歪みを根絶
-        float maxPanoDisp = 0.00022f * totalCoff * poleAtten;
+        // stereoAtten (極キャップ Smoothstep 減衰 × 天底三脚マスク減衰) で安全に減衰
+        float maxPanoDisp = 0.00022f * totalCoff * stereoAtten;
         float sn = sign(maxPanoDisp);
 
         float d1 = 0.0f;
@@ -1118,15 +1356,25 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float vers = float(u.invertDepth);
 
         // =====================================================================
-        // 360° 全天球パノラマ表示モード (Gururin 完全互換 + 3D ODS 立体視)
+        // 360° 全天球パノラマ表示モード (Gururin 完全互換 + 3D ODS 立体視 + モーフィング対応)
         // =====================================================================
-        if (u.isPanoramaMode != 0) {
+        if (u.isEquirectangularOutput != 0 || (u.isPanoramaMode != 0 && u.panoramaMix > 0.0001f) || u.panoramaMix > 0.0001f) {
+            float D = 0.0f;
+            float sphereAlpha = 1.0f;
+            float phi;
+            float2 basePanoUV;
+
+            if (u.isEquirectangularOutput != 0) {
+                // 直接 2:1 Equirectangular 全天球 ODS 出力パス
+                basePanoUV = in.uv;
+                phi = (0.5f - in.uv.y) * 3.141592653589793f;
+            } else {
             // 1. 画面中心 (0, 0) を原点とするアスペクト比対応の正規化ビューポート座標
             float2 scr = float2((in.uv.x - 0.5f) * u.vpAspect, 0.5f - in.uv.y);
 
-            // 2. ズーム倍率連動の視野角 (FOV: 1.0° ~ 175.0° のフルレンジ) から焦点距離を算出
-            float baseFov = (u.fovDegrees >= 1.0f) ? u.fovDegrees : 75.0f;
-            float effFov = clamp(baseFov / max(0.01f, u.camZoom), 1.0f, 175.0f);
+            // 2. 視野角 (FOV: 1.0° ~ 179.0° のフルレンジ) から焦点距離を算出 (Gururin PerspectiveCamera 準拠)
+            float baseFov = (u.fovDegrees >= 1.0f) ? u.fovDegrees : 120.0f;
+            float effFov = clamp(baseFov, 1.0f, 179.0f);
             float halfFovRad = effFov * 0.5f * (3.141592653589793f / 180.0f);
             float f = 0.5f / tan(halfFovRad);
 
@@ -1142,9 +1390,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 d1 = float3(dLocal.x * cR - dLocal.y * sR, dLocal.x * sR + dLocal.y * cR, dLocal.z);
             }
 
-            // (b) ピッチ回転 (上下チルト X軸回転: フルレンジ ±89.7° ほぼ真上真下まで)
-            // camPanY: ドラッグ/設定によるチルト。真上・真下を完全に見渡せるよう極めて広い範囲を開放
-            float pitch = clamp(-u.camPanY * 3.141592653589793f, -1.565f, 1.565f);
+            // (b) ピッチ回転 (上下チルト X軸回転: フルレンジ 360° 縦回転対応)
+            // camPanY: ドラッグ/設定によるチルト。上下 360° 止まらずに完全周回
+            float pitch = -u.camPanY * 3.141592653589793f;
             float3 d2 = d1;
             if (abs(pitch) > 0.0001f) {
                 float cP = cos(pitch);
@@ -1159,120 +1407,60 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             float sY = sin(yaw);
             float3 dWorld = normalize(float3(d2.x * cY - d2.z * sY, d2.y, d2.x * sY + d2.z * cY));
 
-            // 5. カメラ距離・投影方式
-            // u.panoProjection: 
-            // 0 = トンネルビュー (球体内面 BackSide レイトレーシング / Gururin互換)
-            // 1 = 3D惑星 (球体外面 FrontSide レイトレーシング / 正像補正付き)
-            // 2 = 平射リトルプラネット (Stereographic Fisheye / 地面中心の美しい小惑星投影)
-            float D = max(0.0f, u.panoDistance);
-            float3 pWorld;
-            float sphereAlpha = 1.0f; // 球の外側を判定するアルファ
+            // 5. カメラ距離・投影方式 (Gururin 球半径500基準 -> 正規化半径1.0へ換算)
+            D = (u.panoDistance > 10.0f) ? (u.panoDistance / 500.0f) : max(0.0f, u.panoDistance);
+            float3 pEqui;
+            evalPanoramaDirection(0u, scr, halfFovRad, D, u.camRoll, pitch, cY, sY, dWorld, pEqui, sphereAlpha);
 
-            if (u.panoProjection == 2) {
-                // --- 投影方式 2: 平射リトルプラネット (Stereographic Fisheye Little Planet) ---
-                // 画面中心 (0, 0) からの極座標系で、地面 (真下 -Y) を中心として周囲に360°空が広がるリトルプラネット
-                float r = length(scr);
-                float alpha = atan2(scr.x, scr.y); // 上方向を0として時計回り
-
-                // ズーム・FOV・panoDistance に連動した立体角スケール
-                // D を上げることで惑星がキュッと丸まり、地平線から空までがダイナミックに巻き込まれる
-                float scale = (0.5f / tan(halfFovRad)) * (1.0f / max(0.15f, 1.0f + D * 1.8f));
-                float psi = 2.0f * atan(r / max(0.001f, scale)); // 天底 (-Y) からの極角 [0, PI]
-
-                if (psi > 3.14159265f) {
-                    sphereAlpha = clamp((3.20f - psi) * 15.0f, 0.0f, 1.0f);
-                }
-
-                // 未回転のローカル天底中心ベクトル (真下 -Y が psi=0)
-                float sinPsi = sin(min(psi, 3.14159265f));
-                float cosPsi = cos(min(psi, 3.14159265f));
-                float3 pLocal = float3(sinPsi * sin(alpha), -cosPsi, -sinPsi * cos(alpha));
-
-                // カメラ剛体回転（Roll -> Pitch -> Yaw）の適用
-                float3 pr1 = pLocal;
-                if (abs(u.camRoll) > 0.0001f) {
-                    float cR = cos(u.camRoll);
-                    float sR = sin(u.camRoll);
-                    pr1 = float3(pLocal.x * cR - pLocal.y * sR, pLocal.x * sR + pLocal.y * cR, pLocal.z);
-                }
-                float3 pr2 = pr1;
-                if (abs(pitch) > 0.0001f) {
-                    float cP = cos(pitch);
-                    float sP = sin(pitch);
-                    pr2 = float3(pr1.x, pr1.y * cP - pr1.z * sP, pr1.y * sP + pr1.z * cP);
-                }
-                pWorld = normalize(float3(pr2.x * cY - pr2.z * sY, pr2.y, pr2.x * sY + pr2.z * cY));
-
-            } else if (D < 0.005f) {
-                // --- 中心視点 (標準内部パノラマ): 計算コストゼロで光線方向がそのまま球面交点 ---
-                pWorld = dWorld;
-            } else {
-                // --- 球体レイトレーシング (トンネルビュー / 3D惑星) ---
-                // カメラが球の中心からオフセットしている場合:
-                // 未回転のカメラ位置: (0, 0, D)。これを同一の回転でワールド座標へ変換
-                float3 cLocal = float3(0.0f, 0.0f, D);
-                float3 c1 = cLocal;
-                if (abs(u.camRoll) > 0.0001f) {
-                    float cR = cos(u.camRoll);
-                    float sR = sin(u.camRoll);
-                    c1 = float3(cLocal.x * cR - cLocal.y * sR, cLocal.x * sR + cLocal.y * cR, cLocal.z);
-                }
-                float3 c2 = c1;
-                if (abs(pitch) > 0.0001f) {
-                    float cP = cos(pitch);
-                    float sP = sin(pitch);
-                    c2 = float3(c1.x, c1.y * cP - c1.z * sP, c1.y * sP + c1.z * cP);
-                }
-                float3 cWorld = float3(c2.x * cY - c2.z * sY, c2.y, c2.x * sY + c2.z * cY);
-
-                // レイと球の交差: ||cWorld + t * dWorld||^2 = 1.0 (R=1.0)
-                // t^2 + 2 * t * dot(cWorld, dWorld) + (dot(cWorld, cWorld) - 1.0) = 0
-                float b = dot(cWorld, dWorld);
-                float c = dot(cWorld, cWorld) - 1.0f; // D*D - 1.0f
-                float delta = b * b - c;
-
-                if (D < 1.0f) {
-                    // カメラが球の内部にある場合: 常に交差する
-                    float t = -b + sqrt(max(0.0f, delta));
-                    pWorld = normalize(cWorld + t * dWorld);
-                } else {
-                    // カメラが球の外部にある場合 (D >= 1.0):
-                    if (delta < 0.0f) {
-                        // 球の外側（背景・宇宙空間）
-                        return float4(0.0f, 0.0f, 0.0f, 1.0f);
-                    }
-                    float sqrtDelta = sqrt(delta);
-                    float tNear = -b - sqrtDelta;
-                    float tFar  = -b + sqrtDelta;
-
-                    if (tFar < 0.0f) {
-                        // 球がカメラの後方にある場合
-                        return float4(0.0f, 0.0f, 0.0f, 1.0f);
-                    }
-
-                    // 投影方式: 0 = トンネルビュー (球の奥側の内面 BackSide), 1 = 3D惑星 (球の手前外面 FrontSide)
-                    float tHit = (u.panoProjection == 1 && tNear > 0.0f) ? tNear : tFar;
-                    pWorld = normalize(cWorld + tHit * dWorld);
-
-                    // 球の輪郭部 (delta が 0 付近) でのサブピクセル・アンチエイリアシング
-                    sphereAlpha = clamp(sqrtDelta * 35.0f, 0.0f, 1.0f);
-                }
+            if (sphereAlpha <= 0.0001f && u.panoramaMix >= 0.9999f) {
+                return float4(0.0f, 0.0f, 0.0f, 1.0f);
             }
 
-            // 6. 球面交点 pWorld から Equirectangular (方位角 theta, 仰角 phi) への変換
-            float theta = atan2(pWorld.x, -pWorld.z); // [-PI, PI]
-            // 3D惑星 (凸面外面 FrontSide) では、外側から球を見ているため左右を反転させて正像にする
-            if (u.panoProjection == 1 && D >= 1.0f) {
-                theta = -theta;
-            }
-            float phi = asin(clamp(pWorld.y, -1.0f, 1.0f)); // [-PI/2, PI/2]
+            // 6. 球面交点 pEqui から Equirectangular (方位角 theta, 仰角 phi) への変換
+            float theta = atan2(pEqui.x, -pEqui.z); // [-PI, PI]
+            phi = asin(clamp(pEqui.y, -1.0f, 1.0f)); // [-PI/2, PI/2]
 
             // UV 座標 (横方向はシームレスに 0.0〜1.0 でループ wrap)
             float uCoord = fract((theta / (2.0f * 3.141592653589793f)) + 0.5f);
             float vCoord = clamp(0.5f - (phi / 3.141592653589793f), 0.0f, 1.0f);
-            float2 basePanoUV = float2(uCoord, vCoord);
+            basePanoUV = float2(uCoord, vCoord);
+
+            // 平面展開図 (panoramaMix=0) ⇄ パノラマ (panoramaMix=1) の連続モーフィング
+            if (u.panoramaMix < 0.9999f) {
+                float2 flatUV = computeFlatImageUV(in.uv, u);
+                float2 clampedFlat = clamp(flatUV, 0.0f, 1.0f);
+                float dx = fract(basePanoUV.x - clampedFlat.x + 0.5f) - 0.5f;
+                basePanoUV.x = fract(clampedFlat.x + dx * u.panoramaMix);
+
+                // クランプ前の生 flatUV.y から補間し、シート境界外を閉じることで透けた段差を防ぐ
+                float morphY = mix(flatUV.y, basePanoUV.y, u.panoramaMix);
+                basePanoUV.y = clamp(morphY, 0.0f, 1.0f);
+                phi = (0.5f - basePanoUV.y) * 3.141592653589793f;
+
+                float aa = 0.0015f;
+                float rectMaskY = smoothstep(-aa, aa, morphY) * (1.0f - smoothstep(1.0f - aa, 1.0f + aa, morphY));
+                float xAllowed = u.panoramaMix * 1.5f;
+                float rectMaskX = smoothstep(-xAllowed - aa, -xAllowed + aa, flatUV.x)
+                                * (1.0f - smoothstep(1.0f + xAllowed - aa, 1.0f + xAllowed + aa, flatUV.x));
+
+                float expandedSphereAlpha = mix(1.0f, sphereAlpha, smoothstep(0.0f, 0.55f, u.panoramaMix));
+                sphereAlpha = rectMaskY * rectMaskX * expandedSphereAlpha;
+                if (sphereAlpha <= 0.0001f) {
+                    return float4(0.0f, 0.0f, 0.0f, 1.0f);
+                }
+            }
+            }
 
             // 7. ODS (全方位ステレオ) 高精度レイマーチング DIBR
+            // Smoothstep 極キャップ減衰 (65°までフルステレオ維持、88°でゼロへ減衰) + 天底三脚マスク (Nadir Protection)
+            float absPhi = abs(phi);
+            float poleAtten = 1.0f - smoothstep(1.134464f, 1.535890f, absPhi);
+            float phiDeg = phi * 57.2957795f;
+            float nadirAtten = (u.enableNadirProtection != 0)
+                ? smoothstep(u.nadirCutoffDegrees - 8.0f, u.nadirCutoffDegrees + 4.0f, phiDeg)
+                : 1.0f;
+            float stereoAtten = poleAtten * nadirAtten;
+
             float totalCoff = u.coff + u.camMotionX;
             if (D > 1.0f && u.panoProjection != 2) {
                 totalCoff *= clamp(1.0f / D, 0.3f, 1.0f);
@@ -1284,7 +1472,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 vers,
                 u.gamma,
                 u.contrast,
-                phi,
+                stereoAtten,
                 depthTex,
                 panoSampler
             );
@@ -1293,88 +1481,157 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             if (abs(u.camMotionY) > 0.0001f) {
                 float rawD = depthTex.sample(panoSampler, finalPanoUV).r;
                 float normD = getNormDepth(rawD, vers, u.gamma, u.contrast);
-                float yDisparity = (normD - u.fcus) * 0.00022f * u.camMotionY;
+                float yDisparity = (normD - u.fcus) * 0.00022f * u.camMotionY * stereoAtten;
                 finalPanoUV.y = clamp(finalPanoUV.y - yDisparity, 0.0f, 1.0f);
             }
 
-            // 8. 可視化・ポートレート・通常カラー出力
-            float4 outColor;
+            // 8. 球面周期境界を考慮したディソクルージョン誤差の算出
+            float sampledRawD = depthTex.sample(panoSampler, finalPanoUV).r;
+            float sampledNormD = getNormDepth(sampledRawD, vers, u.gamma, u.contrast);
+            float maxPanoDisp = 0.00022f * totalCoff * stereoAtten;
+            float expectedU = fract(finalPanoUV.x - (sampledNormD - u.fcus) * maxPanoDisp);
+            float du = fract(expectedU - basePanoUV.x + 0.5f) - 0.5f;
+            float occError = abs(du);
+            bool isDisocclusion = (occError > 0.00077f);
+
+            // 9. 可視化・ポートレート出力
+            if (u.portraitDepthMode != 0) {
+                float disp = 1.0f - sampledNormD;
+                return float4(disp * sphereAlpha, disp * sphereAlpha, disp * sphereAlpha, 1.0f);
+            }
             if (u.visualizationMode == 1) {
-                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
-                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                outColor = float4(turboColormap(1.0f - dVis), 1.0f);
+                return float4(turboColormap(1.0f - sampledNormD) * sphereAlpha, 1.0f);
             } else if (u.visualizationMode == 2) {
-                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
-                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                outColor = float4(float3(dVis), 1.0f);
-            } else if (u.portraitDepthMode != 0) {
-                float dVis = depthTex.sample(panoSampler, finalPanoUV).r;
-                dVis = getNormDepth(dVis, vers, u.gamma, u.contrast);
-                outColor = float4(float3(1.0f - dVis), 1.0f);
-            } else {
-                outColor = colorTex.sample(panoSampler, finalPanoUV);
+                return float4(float3(sampledNormD) * sphereAlpha, 1.0f);
+            }
+
+            // 10. 2層LDI クリーンプレート背景パス (layerPass == 2)
+            if (u.layerPass == 2) {
+                float4 origCol = colorTex.sample(panoSampler, finalPanoUV);
+                float4 cleanCol = bgCleanTex.sample(panoSampler, finalPanoUV);
+                float3 bgRGB = mix(origCol.rgb, cleanCol.rgb, cleanCol.a);
+                return float4(bgRGB * sphereAlpha, 1.0f);
+            }
+
+            // 11. 2層LDI 前景オーバーレイパス (layerPass == 1, Premultiplied Alpha)
+            if (u.layerPass == 1) {
+                float occHoleThreshold = 0.00092f;
+                float occSafeThreshold = 0.00048f;
+                if (occError >= occHoleThreshold) {
+                    discard_fragment();
+                }
+
+                float fgAlpha = 1.0f - smoothstep(u.pad2 - 0.015f, u.pad2 + 0.015f, sampledRawD);
+                if (fgAlpha < 0.005f) {
+                    discard_fragment();
+                }
+
+                float4 rawCol = colorTex.sample(panoSampler, finalPanoUV);
+                float4 fgCol = float4(rawCol.rgb * fgAlpha, fgAlpha);
+
+                if (occError > occSafeThreshold) {
+                    float t = (occError - occSafeThreshold) / (occHoleThreshold - occSafeThreshold);
+                    float edgeFade = 1.0f - smoothstep(0.0f, 1.0f, t);
+                    fgCol *= edgeFade;
+                }
+
+                fgCol *= sphereAlpha;
+                return fgCol;
+            }
+
+            // 12. 単層パス (layerPass == 0) における輪郭オクルージョン保護統合 (panoSampler で水平リピート)
+            float4 outColor = colorTex.sample(panoSampler, finalPanoUV);
+            if (u.enableEdgeProtection != 0) {
+                float2 texel = float2(1.0f / float(max(1u, depthTex.get_width())),
+                                      1.0f / float(max(1u, depthTex.get_height())));
+                if (isDisocclusion) {
+                    float bgDir = (totalCoff > 0.0f) ? -1.0f : 1.0f;
+                    float offsetMultiplier = clamp(occError / 0.00077f, 1.0f, 4.0f);
+                    float2 bgUV = float2(fract(finalPanoUV.x + bgDir * texel.x * (4.5f * offsetMultiplier)), finalPanoUV.y);
+                    outColor = colorTex.sample(panoSampler, bgUV);
+                }
+
+                if (u.edgeProtectionMode == 0) {
+                    float dUp   = getNormDepth(depthTex.sample(panoSampler, float2(finalPanoUV.x, clamp(finalPanoUV.y - texel.y * 1.5f, 0.0f, 1.0f))).r, vers);
+                    float dDown = getNormDepth(depthTex.sample(panoSampler, float2(finalPanoUV.x, clamp(finalPanoUV.y + texel.y * 1.5f, 0.0f, 1.0f))).r, vers);
+                    float dL    = getNormDepth(depthTex.sample(panoSampler, float2(fract(finalPanoUV.x - texel.x * 2.0f), finalPanoUV.y)).r, vers);
+                    float dR    = getNormDepth(depthTex.sample(panoSampler, float2(fract(finalPanoUV.x + texel.x * 2.0f), finalPanoUV.y)).r, vers);
+                    float vGrad = abs(dUp - dDown);
+                    float hGrad = abs(dR - dL);
+                    if (vGrad > 0.03f || hGrad > 0.04f) {
+                        float4 cUp   = colorTex.sample(panoSampler, float2(finalPanoUV.x, clamp(finalPanoUV.y - texel.y * 1.5f, 0.0f, 1.0f)));
+                        float4 cDown = colorTex.sample(panoSampler, float2(finalPanoUV.x, clamp(finalPanoUV.y + texel.y * 1.5f, 0.0f, 1.0f)));
+                        float blendW = clamp(u.edgeSoftness, 0.1f, 1.0f) * 0.55f;
+                        outColor = mix(outColor, 0.5f * (cUp + cDown), blendW);
+                    }
+                } else if (u.edgeProtectionMode == 1) {
+                    float centerD = getNormDepth(depthTex.sample(panoSampler, finalPanoUV).r, vers);
+                    float dL = getNormDepth(depthTex.sample(panoSampler, float2(fract(finalPanoUV.x - texel.x * 3.0f), finalPanoUV.y)).r, vers);
+                    float dR = getNormDepth(depthTex.sample(panoSampler, float2(fract(finalPanoUV.x + texel.x * 3.0f), finalPanoUV.y)).r, vers);
+                    float maxD = max(dL, dR);
+                    float minD = min(dL, dR);
+                    if ((maxD - minD) > 0.06f && centerD < maxD - 0.02f) {
+                        float dir = (dL > dR) ? -1.0f : 1.0f;
+                        float4 bgTap1 = colorTex.sample(panoSampler, float2(fract(finalPanoUV.x + dir * texel.x * 3.0f), clamp(finalPanoUV.y - texel.y * 1.0f, 0.0f, 1.0f)));
+                        float4 bgTap2 = colorTex.sample(panoSampler, float2(fract(finalPanoUV.x + dir * texel.x * 5.5f), finalPanoUV.y));
+                        float4 bgTap3 = colorTex.sample(panoSampler, float2(fract(finalPanoUV.x + dir * texel.x * 8.0f), clamp(finalPanoUV.y + texel.y * 1.0f, 0.0f, 1.0f)));
+                        float4 reconstructedBg = (bgTap1 * 0.35f + bgTap2 * 0.40f + bgTap3 * 0.25f);
+                        float ldiWeight = smoothstep(0.06f, 0.22f, maxD - minD) * clamp(u.edgeSoftness, 0.2f, 1.0f);
+                        outColor = mix(outColor, reconstructedBg, ldiWeight * 0.88f);
+                    }
+                } else if (u.edgeProtectionMode == 2) {
+                    float centerD = getNormDepth(depthTex.sample(panoSampler, finalPanoUV).r, vers);
+                    float4 accumColor = outColor;
+                    float accumWeight = 1.0f;
+                    float radius = 1.0f + u.edgeSoftness * 4.5f;
+
+                    for (float vOffset = -4.0f; vOffset <= 4.0f; vOffset += 1.0f) {
+                        if (abs(vOffset) < 0.5f) continue;
+                        float tapY = finalPanoUV.y + vOffset * texel.y * (radius * 0.35f);
+                        if (tapY < 0.0f || tapY > 1.0f) continue;
+                        float2 tapUV = float2(finalPanoUV.x, tapY);
+                        float tapD = getNormDepth(depthTex.sample(panoSampler, tapUV).r, vers);
+                        float depthDiff = abs(tapD - centerD);
+                        float spatialWeight = exp(-0.5f * (vOffset * vOffset) / (radius * radius * 0.25f + 0.1f));
+                        float depthWeight = exp(-0.5f * (depthDiff * depthDiff) / 0.0036f);
+                        float w = spatialWeight * depthWeight * 1.8f;
+                        accumColor += colorTex.sample(panoSampler, tapUV) * w;
+                        accumWeight += w;
+                    }
+
+                    for (float hOffset = -3.0f; hOffset <= 3.0f; hOffset += 1.0f) {
+                        if (abs(hOffset) < 0.5f) continue;
+                        float2 tapUV = float2(fract(finalPanoUV.x + hOffset * texel.x * (radius * 0.25f)), finalPanoUV.y);
+                        float tapD = getNormDepth(depthTex.sample(panoSampler, tapUV).r, vers);
+                        float depthDiff = abs(tapD - centerD);
+                        float spatialWeight = exp(-0.5f * (hOffset * hOffset) / (radius * radius * 0.25f + 0.1f));
+                        float depthWeight = exp(-0.5f * (depthDiff * depthDiff) / 0.0036f);
+                        float w = spatialWeight * depthWeight;
+                        accumColor += colorTex.sample(panoSampler, tapUV) * w;
+                        accumWeight += w;
+                    }
+
+                    outColor = accumColor / max(0.0001f, accumWeight);
+                }
+            } else if (u.edgeProtectionMode == 2) {
+                float2 texel = float2(1.0f / float(max(1u, depthTex.get_width())),
+                                      1.0f / float(max(1u, depthTex.get_height())));
+                float dL = depthTex.sample(panoSampler, float2(fract(finalPanoUV.x - texel.x), finalPanoUV.y)).r;
+                float dR = depthTex.sample(panoSampler, float2(fract(finalPanoUV.x + texel.x), finalPanoUV.y)).r;
+                float grad = abs(dR - dL);
+                if (grad > 0.05f) {
+                    float4 cL = colorTex.sample(panoSampler, float2(fract(finalPanoUV.x - texel.x * 1.5f), finalPanoUV.y));
+                    float4 cR = colorTex.sample(panoSampler, float2(fract(finalPanoUV.x + texel.x * 1.5f), finalPanoUV.y));
+                    float blurWeight = smoothstep(0.05f, 0.20f, grad) * clamp(u.edgeSoftness, 0.1f, 1.0f);
+                    outColor = mix(outColor, 0.5f * (cL + cR), blurWeight * 0.65f);
+                }
             }
 
             outColor.rgb *= sphereAlpha;
-            return outColor;
+            return float4(outColor.rgb, 1.0f);
         }
 
-        float2 uv = in.uv;
-
-        // 1. 画面（ビューポート）中心を原点とする等方的な物理画面座標系 (Isotropic metric space)
-        // 縦方向の長さを 1.0 としたとき、横方向の物理長は u.vpAspect となる。
-        // この空間では dx と dy の物理距離比が 1:1 であり、直交回転で歪み（シアー）が絶対に生じない。
-        float2 p = float2(
-            (uv.x - 0.5f) * u.vpAspect,
-            uv.y - 0.5f
-        );
-
-        // 2. カメラロール角 (u.camRoll) による等方空間での剛体回転 (Rigid Rotation)
-        // 直交回転行列を等方空間に直接適用することで、長方形のアスペクト比と直角を100%完全に維持
-        if (abs(u.camRoll) > 0.0001f) {
-            float c = cos(u.camRoll);
-            float s = sin(u.camRoll);
-            p = float2(
-                p.x * c - p.y * s,
-                p.x * s + p.y * c
-            );
-        }
-
-        // 3. 元画像アスペクト比フィッティング係数 (fitScale) の算出
-        // 等方空間の画面座標から元画像の物理座標へのスケーリング
-        float fitScale = 1.0f;
-        if (u.aspectFillMode != 0) {
-            // Aspect Fill (Crop): 枠いっぱいに切り抜いて拡大表示
-            if (u.vpAspect > u.imgAspect) {
-                fitScale = u.imgAspect / u.vpAspect;
-            } else {
-                fitScale = 1.0f;
-            }
-        } else {
-            // Aspect Fit: 元画像全体が視野内に等倍で収まり、均等な余白（黒帯）を配置
-            if (u.vpAspect > u.imgAspect) {
-                fitScale = 1.0f;
-            } else {
-                fitScale = u.imgAspect / u.vpAspect;
-            }
-        }
-
-        // 4. 元画像の等方物理座標系へのマッピング
-        // 元画像は幅 u.imgAspect、高さ 1.0 の等方矩形
-        float2 pImg = p * fitScale;
-
-        // 5. 元画像空間上でのズーム倍率適用
-        float zoom = max(0.05f, u.camZoom);
-        pImg = pImg / zoom;
-
-        // 6. テクスチャUV空間への変換およびパン移動オフセット適用
-        // テクスチャUVは X方向が幅 u.imgAspect で正規化 (0..1)、Y方向が高さ 1.0 で正規化 (0..1)
-        float2 uvOffset = float2(
-            pImg.x / u.imgAspect - u.camPanX,
-            pImg.y + u.camPanY
-        );
-
-        float2 transformedUV = uvOffset + float2(0.5f, 0.5f);
+        float2 transformedUV = computeFlatImageUV(in.uv, u);
 
         // 画像枠外（レターボックス／ピラーボックス余白）は完全な黒背景
         if (transformedUV.x < 0.0f || transformedUV.x > 1.0f || transformedUV.y < 0.0f || transformedUV.y > 1.0f) {

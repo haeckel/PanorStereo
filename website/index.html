@@ -9,18 +9,19 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:title" content="PanorStereo | 360° 全天球パノラマ AI 立体視 & 空間ビデオ制作スタジオ">
     <meta property="og:description" content="単眼の360°全天球パノラマ写真から高精度な全方位深度とODS立体視空間を生成。DAP (Depth Any Panoramas) による全方位深度推定と Gururin方式全天球ビューアーを搭載した macOS 専用アプリ。">
-    <meta property="og:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.1.0">
+    <meta property="og:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.3.0">
     <meta property="og:type" content="website">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="PanorStereo | 360° 全天球パノラマ AI 立体視 & 空間ビデオ制作スタジオ">
     <meta name="twitter:description" content="単眼の360°全天球パノラマ写真から高精度な全方位深度とODS立体視空間を生成。DAP (Depth Any Panoramas) による全方位深度推定と Gururin方式全天球ビューアーを搭載した macOS 専用アプリ。">
-    <meta name="twitter:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.1.0">
+    <meta name="twitter:image" content="https://panorstereo.p-media.jp/assets/share.jpg?v=0.3.0">
 
-    <link rel="icon" type="image/png" href="favicon.png?v=0.1.0">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.0">
-    <link rel="stylesheet" href="styles.css?v=0.1.0">
+    <link rel="icon" type="image/png" href="favicon.png?v=0.3.0">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.3.0">
+    <link rel="stylesheet" href="styles.css?v=0.3.0">
+    <link rel="stylesheet" href="trilogy-shared.css?v=0.3.0">
 </head>
 <body>
 
@@ -49,18 +50,24 @@
             <div class="hero-text-panel reveal">
                 <div class="hero-app-header">
                     <a href="#download" class="hero-app-badge-icon" title="PanorStereo">
-                        <img src="assets/app_icon.png?v=0.1.0" alt="PanorStereo Icon">
+                        <picture>
+                            <source type="image/webp" srcset="assets/app_icon.webp?v=0.3.0">
+                            <img src="assets/app_icon.png?v=0.3.0" alt="PanorStereo Icon" width="512" height="512" fetchpriority="high">
+                        </picture>
                     </a>
                     <div>
                         <div class="hero-app-name"><span class="depth">Panor</span><span class="stereo">Stereo</span></div>
-                        <div class="hero-version" data-i18n="hero-version">v0.1.0 (2026.11.13)</div>
+                        <div class="hero-version-row">
+                            <div class="hero-version" data-i18n="hero-version">v0.3.0 (2026.11.16)</div>
+                            <span class="dev-status-pill status-early" data-i18n="dev-status-badge">開発初期・現在開発中</span>
+                        </div>
                     </div>
                 </div>
                 <div class="badge-zen">Next-Gen Panoramic Spatial Computing</div>
                 <h1 data-i18n="hero-title"><span>全天球を超え、</span><br><span>空間を再構築する。</span></h1>
                 <p data-i18n="hero-subtitle">PanorStereo は、単眼360°全天球パノラマ写真から先端AIが高精度な全方位深度を自動解析し、Gururin方式ビューアー・ODS立体視・空間ビデオを生成する macOS 専用アプリケーションです。</p>
                 <div class="hero-btns">
-                    <a href="#download" class="btn-cta" data-i18n="btn-try-free" style="padding: 16px 40px; font-size: 1.1rem;">無料で試す</a>
+                    <a href="#download" class="btn-cta" data-i18n="btn-try-free" style="padding: 16px 40px; font-size: 1.1rem;">今すぐ無料ダウンロード</a>
                     <a href="#features" class="btn-secondary" data-i18n="btn-view-features">機能を見る</a>
                 </div>
             </div>
@@ -89,7 +96,10 @@
                             <div class="stage-layer layer-pano" data-layer="pano">
                                 <div class="layer-tag">1. Monocular 360° ERP</div>
                                 <div class="layer-img-container">
-                                    <img src="assets/zen_hero.jpg?v=0.1.0" alt="2D Panorama Source">
+                                    <picture>
+                                        <source type="image/webp" srcset="assets/zen_hero.webp?v=0.3.0">
+                                        <img src="assets/zen_hero.jpg?v=0.3.0" alt="2D Panorama Source" width="1376" height="768" fetchpriority="high">
+                                    </picture>
                                 </div>
                             </div>
                             <!-- Layer 2: AI Metric Depth Map -->
@@ -125,46 +135,10 @@
         </div>
     </section>
 
-    <!-- Stereo Creative Studio Trilogy Section -->
-    <section class="stereo-trilogy" id="trilogy">
-        <div class="container reveal">
-            <div class="trilogy-header">
-                <div class="badge-zen">Spatial Creative Studio Trilogy</div>
-                <h2>空間の可能性を切り拓く、3つのアプローチ</h2>
-                <p>対象フォーマットと数理的アプローチに特化した、Apple Silicon ネイティブの立体視スタジオ群。</p>
-            </div>
-            <div class="trilogy-banner">
-                <img src="assets/series_trilogy.jpg" alt="SplatStereo, DepthStereo, PanorStereo" class="trilogy-image">
-            </div>
-            <div class="trilogy-grid">
-                <div class="trilogy-card card-splat">
-                    <div class="card-header-badge">
-                        <div class="card-color-dot dot-red"></div>
-                        <span class="card-label">Red</span>
-                    </div>
-                    <h3>SplatStereo</h3>
-                    <p>3D Gaussian Splatting による高忠実度なシーン再構築と自由視点レンダリング。</p>
-                </div>
-                <div class="trilogy-card card-depth">
-                    <div class="card-header-badge">
-                        <div class="card-color-dot dot-green"></div>
-                        <span class="card-label">Green</span>
-                    </div>
-                    <h3>DepthStereo</h3>
-                    <p>単眼写真からAIメトリック深度を推定し、精密な2.5D視差と空間ビデオを生成。</p>
-                </div>
-                <div class="trilogy-card card-panor active-current">
-                    <div class="card-header-badge">
-                        <div class="card-color-dot dot-white"></div>
-                        <span class="card-label">White — Current</span>
-                    </div>
-                    <h3>PanorStereo</h3>
-                    <p>360°全天球パノラマ写真から全方位深度を解析し、無劣化なODS立体空間を構築。</p>
-                </div>
-            </div>
-        </div>
-    </section>
+    <!-- Stereo Creative Studio Trilogy Section (Mounted by trilogy-shared.js) -->
+    <div id="trilogy-mount" data-current="panor" data-asset-version="0.3.0"></div>
 
+    <!-- Development Story Section (Temporarily commented out until new PanorStereo article is ready)
     <section class="dev-story" id="story">
         <div class="container reveal">
             <div class="story-card">
@@ -185,6 +159,7 @@
             </div>
         </div>
     </section>
+    -->
 
     <section class="features" id="features">
         <div class="section-header reveal">
@@ -196,37 +171,37 @@
             <div class="feature-item reveal">
                 <div class="feature-info">
                     <div class="badge-zen">AI Generation</div>
-                    <h3 data-i18n="feat-1-title">1枚の写真から無劣化2.5D空間へ</h3>
-                    <p data-i18n="feat-1-desc">Apple Depth Pro (最大1536px) および Depth Anything V2 により、元写真の解像度を1ピクセルも損なうことなく高精細な立体空間を瞬時に立ち上げます。</p>
+                    <h3 data-i18n="feat-1-title">単眼パノラマから全方位3D空間へ</h3>
+                    <p data-i18n="feat-1-desc">DAP (Depth Any Panoramas 360° 1536×768) により、全天球写真の境界接合部も破綻なくシームレスに解析。元写真の解像度を1ピクセルも損なうことなく高精細な立体空間を立ち上げます。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.1.0');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_ai.png?v=0.3.0'); background-image: image-set(url('assets/feat_ai.webp?v=0.3.0') type('image/webp') 1x, url('assets/feat_ai.png?v=0.3.0') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
                 <div class="feature-info">
                     <div class="badge-zen">Stereo Rendering</div>
-                    <h3 data-i18n="feat-2-title">没入感を極める<br>立体視</h3>
-                    <p data-i18n="feat-2-desc">SBS、アナグリフ、インターレースなど、多彩な立体視モードに対応。単なる映像を超え、その場にいるような「気配」までをも描き出します。</p>
+                    <h3 data-i18n="feat-2-title">ODS 全方位立体視 & Gururin ビューアー</h3>
+                    <p data-i18n="feat-2-desc">視線追従 Omnidirectional Stereo (ODS) 幾何学と、直感的に360°見回せるGururin方式ビューアーを完全統合。Side-by-Side、アナグリフ、空間ビデオ出力に対応。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.1.0');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_stereo.png?v=0.3.0'); background-image: image-set(url('assets/feat_stereo.webp?v=0.3.0') type('image/webp') 1x, url('assets/feat_stereo.png?v=0.3.0') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
                 <div class="feature-info">
                     <div class="badge-zen">Animation</div>
-                    <h3 data-i18n="feat-3-title">自在な<br>カメラワーク</h3>
-                    <p data-i18n="feat-3-desc">直感的なキーフレームエディタで、シネマティックな視点移動を自由に設計。空間の中を泳ぐような、滑らかなモーションを実現します。</p>
+                    <h3 data-i18n="feat-3-title">リトルプラネット & 4-DOF カメラワーク</h3>
+                    <p data-i18n="feat-3-desc">視軸傾き（Roll）・水平垂直パン・FOV 1°〜175°・カメラ距離（Distance）を操り、惑星を俯瞰するリトルプラネットから内部トンネル演出までシネマティックに生成。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.1.0');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_animation.png?v=0.3.0'); background-image: image-set(url('assets/feat_animation.webp?v=0.3.0') type('image/webp') 1x, url('assets/feat_animation.png?v=0.3.0') type('image/png') 1x);"></div>
             </div>
 
             <div class="feature-item reveal">
                 <div class="feature-info">
                     <div class="badge-zen">Workflow</div>
-                    <h3 data-i18n="feat-4-title">洗練された<br>プロジェクト管理</h3>
-                    <p data-i18n="feat-4-desc">すべての設定を一元管理。最新の macOS と Apple シリコンに最適化された、プロフェッショナルのための道具。作業そのものが心地よい体験に変わります。</p>
+                    <h3 data-i18n="feat-4-title">統合プロジェクト形式 .pstereo</h3>
+                    <p data-i18n="feat-4-desc">全方位深度マップ、カメラワーク、視差調整、表示パラメータを非破壊プロジェクト「.pstereo」に完全保存。macOS Finder のカスタムサムネイルおよび Quick Look プレビューに対応。</p>
                 </div>
-                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.1.0');"></div>
+                <div class="feature-visual" style="background-image: url('assets/feat_workflow.png?v=0.3.0'); background-image: image-set(url('assets/feat_workflow.webp?v=0.3.0') type('image/webp') 1x, url('assets/feat_workflow.png?v=0.3.0') type('image/png') 1x);"></div>
             </div>
         </div>
     </section>
@@ -263,9 +238,13 @@
     <section class="download" id="download" style="padding: 100px 20px; text-align: center;">
         <div class="reveal">
             <h2 data-i18n="dl-title" style="font-size: 3rem; margin-bottom: 24px;">体験を、今すぐ。</h2>
-            <p data-i18n="dl-subtitle" style="color: var(--accent-emerald-glow); font-weight: 600; text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); margin-bottom: 40px;">PanorStereo v0.1.0 がリリースされました。</p>
+            <p data-i18n="dl-subtitle" style="color: var(--accent-panor-glow); font-weight: 600; text-shadow: 0 0 15px rgba(255, 255, 255, 0.4); margin-bottom: 40px;">PanorStereo v0.3.0 がリリースされました。</p>
             <a href="https://panorstereo.p-media.jp/PanorStereo.dmg" class="btn-cta" data-i18n="btn-download" style="padding: 20px 60px; font-size: 1.2rem;">PanorStereo をダウンロード</a>
             <p data-i18n="dl-support" style="margin-top: 20px; font-size: 0.8rem; color: #555;">Supported on macOS 14.0+ (Apple Silicon Required)</p>
+            <div class="dev-notice-box" data-i18n="dev-notice-box">
+                <strong>【開発初期・開発中のソフトウェアに関するご注意】</strong>
+                <p>PanorStereo は現在開発中であり、特に開発初期段階（v0.2系）にあります。ダウンロードしてご利用いただくユーザーには、アプリの仕様向上およびデバッグ作業にお付き合いいただく形となります。動作の不安定さや予期せぬ不具合、今後の仕様変更の可能性がありますので、あらかじめご了承のうえお試しください。</p>
+            </div>
 
         </div>
     </section>
@@ -276,6 +255,34 @@
             <p data-i18n="upd-header-subtitle">安定性とパフォーマンスの向上のため、進化し続けます。</p>
         </div>
         <div class="updates-container reveal">
+            <!-- v0.3.0 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v0.3.0</span>
+                    <span class="version-date">2026.11.16</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-030-1">パノラマ動画スタイル（360°水平回転・360°垂直回転・360°ロール・スイング等）の完全修復：全天球パノラマ用Yaw/Pitch角度と3Dカメラベクトルの完全同期を実現</li>
+                    <li data-i18n="upd-030-2">パノラマモードにおける回転アニメーションや手ブレ・揺れ演出が確実に再生・書き出しされるよう内部補間ロジックを修復</li>
+                    <li data-i18n="upd-030-3">StereoStudioCore 共通パッケージ統合による基盤刷新（Spatial Photo・Portrait HEIC・動画エクスポーター・人間工学計算・About/Help UIの共通化）</li>
+                    <li data-i18n="upd-030-4">Core ML モデル共有探索の自動化、RGB+D PNG（*_rgbd.png）直接インポート、スタジオ設定コピー／ペースト（⌘⌥C / ⌘⌥V）に対応</li>
+                </ul>
+            </div>
+
+            <!-- v0.2.0 -->
+            <div class="changelog-item">
+                <div class="version-header">
+                    <span class="version-tag">v0.2.0</span>
+                    <span class="version-date">2026.11.14</span>
+                </div>
+                <ul class="change-list">
+                    <li data-i18n="upd-020-1">StereoStudioCore 共通パッケージ統合による基盤の刷新（Spatial Photo・Portrait HEIC・動画エクスポーター・人間工学計算・About/Help UIの共通化）</li>
+                    <li data-i18n="upd-020-2">Core ML モデル共有探索の自動化（PanorStereo / DepthStereo / SplatStereo 間でダウンロード済みモデルを再ダウンロード不要で自動共有）</li>
+                    <li data-i18n="upd-020-3">RGB+D PNG（*_rgbd.png）直接インポートに対応：カラーと16-bit深度を自動分離し、AI再推論なしで即座に立体視編集を開始可能</li>
+                    <li data-i18n="upd-020-4">シリーズ横断の「スタジオ設定コピー／ペースト（⌘⌥C / ⌘⌥V）」を搭載し、3アプリ間で視差・深度・色調設定をシームレスに連携</li>
+                </ul>
+            </div>
+
             <!-- v0.1.0 -->
             <div class="changelog-item">
                 <div class="version-header">
@@ -303,106 +310,11 @@
                 </ul>
             </div>
 
-            <!-- v0.2.0 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.2.0</span>
-                    <span class="version-date">2026.11.11</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-020-1"></li>
-                    <li data-i18n="upd-020-2"></li>
-                    <li data-i18n="upd-020-3"></li>
-                    <li data-i18n="upd-020-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.1.3 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.1.3</span>
-                    <span class="version-date">2026.11.09</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-013-1"></li>
-                    <li data-i18n="upd-013-2"></li>
-                    <li data-i18n="upd-013-3"></li>
-                    <li data-i18n="upd-013-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.1.1 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.1.1</span>
-                    <span class="version-date">2026.11.09</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-011-1"></li>
-                    <li data-i18n="upd-011-2"></li>
-                    <li data-i18n="upd-011-3"></li>
-                    <li data-i18n="upd-011-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.1.0 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.1.0</span>
-                    <span class="version-date">2026.11.08</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-010-1"></li>
-                    <li data-i18n="upd-010-2"></li>
-                    <li data-i18n="upd-010-3"></li>
-                    <li data-i18n="upd-010-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.0.3 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.0.3</span>
-                    <span class="version-date">2026.11.08</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-003-1"></li>
-                    <li data-i18n="upd-003-2"></li>
-                    <li data-i18n="upd-003-3"></li>
-                    <li data-i18n="upd-003-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.0.2 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.0.2</span>
-                    <span class="version-date">2026.11.07</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-002-1"></li>
-                    <li data-i18n="upd-002-2"></li>
-                    <li data-i18n="upd-002-3"></li>
-                    <li data-i18n="upd-002-4"></li>
-                </ul>
-            </div>
-
-            <!-- v0.0.1 -->
-            <div class="changelog-item">
-                <div class="version-header">
-                    <span class="version-tag">v0.0.1</span>
-                    <span class="version-date">2026.11.06</span>
-                </div>
-                <ul class="change-list">
-                    <li data-i18n="upd-001-1"></li>
-                    <li data-i18n="upd-001-2"></li>
-                    <li data-i18n="upd-001-3"></li>
-                    <li data-i18n="upd-001-4"></li>
-                </ul>
-            </div>
-
         </div>
     </section>
+
+    <!-- Stereo Realist Heritage & Historical Inspiration Section (Mounted by trilogy-shared.js) -->
+    <div id="heritage-mount" data-current="panor" data-asset-version="0.3.0"></div>
 
     <!-- Disclaimer / Licensing Note Section -->
     <section class="disclaimer" id="disclaimer" style="padding: 60px 20px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--border-glass); text-align: center;">
@@ -414,15 +326,10 @@
 
     <footer>
         <div class="footer-content">
-            <div class="logo"><span class="depth">Depth</span><span class="stereo">Stereo</span></div>
-            <div class="footer-sns">
-                <a href="https://www.instagram.com/depthstereo/" target="_blank" rel="noopener noreferrer" class="sns-link instagram" aria-label="Instagram">
-                    <svg viewBox="0 0 24 24" width="18" height="18">
-                        <path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051C.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/>
-                    </svg>
-                    <span data-i18n="foot-instagram">Instagram</span>
-                </a>
-            </div>
+            <div class="logo"><span class="depth">Panor</span><span class="stereo">Stereo</span></div>
+
+            <div id="footer-trilogy-mount" data-current="panor"></div>
+
             <div class="footer-links">
                 <a href="privacy.html" data-i18n="foot-privacy">プライバシーポリシー</a>
                 <a href="credits.html" data-i18n="foot-credits">謝辞</a>
@@ -431,6 +338,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=0.1.0"></script>
+    <script src="trilogy-shared.js?v=0.3.0"></script>
+    <script src="script.js?v=0.3.0"></script>
 </body>
 </html>

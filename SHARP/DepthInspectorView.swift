@@ -1,7 +1,8 @@
 import SwiftUI
 import AppKit
+import StereoStudioCore
 
-/// DepthStereo 専用：デプスマップ可視化切替 ＆ Depth Anything V2 (Core ML) エンジン管理セクション
+/// 深度マップ可視化切替 ＆ Core ML 深度エンジン管理セクション
 struct DepthVisualizationSectionView: View {
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var depthRunner = DepthAnythingRunner.shared
@@ -38,6 +39,8 @@ struct DepthVisualizationSectionView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .disabled(!depthRunner.hasDepthMap)
+            .opacity(depthRunner.hasDepthMap ? 1.0 : 0.5)
 
             // 2. AI深度エンジン切替 (MoGe-2 / Depth Anything 3 & V2 / Apple Depth Pro)
             let selectedEngine = DepthAnythingRunner.DepthEngine(rawValue: settings.depthModelEngine) ?? .depthPro
@@ -78,7 +81,9 @@ struct DepthVisualizationSectionView: View {
                     .labelsHidden()
                     .controlSize(.small)
                     .onChange(of: settings.depthModelEngine) { _ in
-                        onReloadDepthRequested?()
+                        if depthRunner.hasDepthMap {
+                            onReloadDepthRequested?()
+                        }
                     }
                 }
 
@@ -108,7 +113,7 @@ struct DepthVisualizationSectionView: View {
                         .appSemanticFont(.caption, weight: .semibold)
                         .foregroundColor(.secondary)
                     Spacer()
-                    if let url = currentModelURL, MetalSceneRenderer.isImageFile(url) {
+                    if depthRunner.hasDepthMap, let url = currentModelURL, MetalSceneRenderer.isImageFile(url) {
                         Button(action: {
                             onReloadDepthRequested?()
                         }) {
@@ -120,6 +125,7 @@ struct DepthVisualizationSectionView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.mini)
+                        .disabled(depthRunner.isProcessing)
                     }
                 }
 
@@ -135,7 +141,9 @@ struct DepthVisualizationSectionView: View {
                     } else if !selectedEngine.huggingFaceRepoId.isEmpty {
                         Button(action: {
                             downloader.downloadModel(for: selectedEngine) { _ in
-                                onReloadDepthRequested?()
+                                if depthRunner.hasDepthMap {
+                                    onReloadDepthRequested?()
+                                }
                             }
                         }) {
                             HStack {
@@ -170,9 +178,10 @@ struct DepthVisualizationSectionView: View {
     }
 }
 
-/// DepthStereo 専用：デプス・トーンカーブ（丸み・コントラスト・スケール）＆ 輪郭保護（2層LDI）セクション
+/// デプス・トーンカーブ（丸み・コントラスト・スケール）＆ 輪郭保護（2層LDI）セクション
 struct DepthToneCurveSectionView: View {
     @ObservedObject var settings = AppSettings.shared
+    var accentColor: Color = .brightPurple
     @State private var isExpanded: Bool = false
 
     var body: some View {
@@ -186,7 +195,9 @@ struct DepthToneCurveSectionView: View {
                                 settings.invertDepth != false ||
                                 settings.enableEdgeProtection != false ||
                                 settings.edgeProtectionMode != 1 ||
-                                abs(settings.edgeSoftness - 0.35) > 0.01
+                                abs(settings.edgeSoftness - 0.35) > 0.01 ||
+                                settings.enableNadirProtection != true ||
+                                abs(settings.nadirCutoffDegrees - (-75.0)) > 0.5
 
             HStack(spacing: 6) {
                 Button(action: {
@@ -197,14 +208,14 @@ struct DepthToneCurveSectionView: View {
                     HStack(spacing: 6) {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.brightPurple)
+                            .foregroundColor(accentColor)
                             .frame(width: 12)
                         Label("デプス・トーンカーブ & 輪郭保護", systemImage: "waveform.path.ecg")
                             .appSemanticFont(.headline, weight: .bold)
-                            .foregroundColor(.brightPurple)
+                            .foregroundColor(accentColor)
                         if !isExpanded && isAnyModified {
                             Circle()
-                                .fill(Color.brightPurple)
+                                .fill(accentColor)
                                 .frame(width: 6, height: 6)
                                 .help("初期値から変更されています")
                         }
@@ -222,6 +233,8 @@ struct DepthToneCurveSectionView: View {
                     settings.enableEdgeProtection = false
                     settings.edgeProtectionMode = 1
                     settings.edgeSoftness = 0.35
+                    settings.enableNadirProtection = true
+                    settings.nadirCutoffDegrees = -75.0
                 }
                 .help("デプスカーブ設定を初期値にリセット")
             }
@@ -241,7 +254,7 @@ struct DepthToneCurveSectionView: View {
                             NumericInput(value: $settings.depthGamma, range: 0.50...2.00, format: "%.2f")
                         }
                         Slider(value: $settings.depthGamma, in: 0.50...2.00, step: 0.05)
-                            .tint(.brightPurple)
+                            .tint(accentColor)
                     }
 
                     // 2. デプス・S字コントラスト (前景と背景の分離度)
@@ -257,7 +270,7 @@ struct DepthToneCurveSectionView: View {
                             NumericInput(value: $settings.depthContrast, range: -0.50...0.50, format: "%.2f")
                         }
                         Slider(value: $settings.depthContrast, in: -0.50...0.50, step: 0.05)
-                            .tint(.brightPurple)
+                            .tint(accentColor)
                     }
 
                     // 3. 奥行きレンジ倍率 (Depth Scale)
@@ -273,10 +286,10 @@ struct DepthToneCurveSectionView: View {
                             NumericInput(value: $settings.depthScale, range: 0.50...1.50, format: "%.2f")
                             Text("x")
                                 .appSemanticFont(.subheadline, weight: .bold)
-                                .foregroundColor(.brightPurple)
+                                .foregroundColor(accentColor)
                         }
                         Slider(value: $settings.depthScale, in: 0.50...1.50, step: 0.05)
-                            .tint(.brightPurple)
+                            .tint(accentColor)
                     }
 
                     // 4. 輪郭オクルージョン保護 (Edge Guard)
@@ -288,7 +301,7 @@ struct DepthToneCurveSectionView: View {
                             Toggle("", isOn: $settings.enableEdgeProtection)
                                 .toggleStyle(.switch)
                                 .controlSize(.small)
-                                .tint(.brightPurple)
+                                .tint(accentColor)
                                 .labelsHidden()
                         }
 
@@ -302,21 +315,6 @@ struct DepthToneCurveSectionView: View {
                                 .pickerStyle(.segmented)
                                 .labelsHidden()
 
-                                if settings.edgeProtectionMode == 1 {
-                                    // 2層LDI補完時のAI背景インペイント連携トグル
-                                    Toggle(isOn: $settings.enableAILDIInpainting) {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "sparkles")
-                                                .font(.system(size: 10))
-                                                .foregroundColor(.brightPurple)
-                                            Text("LaMa AI背景インペイント2層分離")
-                                                .appSemanticFont(.caption, weight: .semibold)
-                                        }
-                                    }
-                                    .toggleStyle(.switch)
-                                    .controlSize(.mini)
-                                    .tint(.brightPurple)
-                                }
 
                                 // 5. 境界フェザー・滑らかさ
                                 VStack(alignment: .leading, spacing: 4) {
@@ -338,10 +336,10 @@ struct DepthToneCurveSectionView: View {
                                         )
                                         Text("%")
                                             .appSemanticFont(.caption, weight: .bold)
-                                            .foregroundColor(.brightPurple)
+                                            .foregroundColor(accentColor)
                                     }
                                     Slider(value: $settings.edgeSoftness, in: 0.05...1.00, step: 0.05)
-                                        .tint(.brightPurple)
+                                        .tint(accentColor)
                                 }
                             }
                         } else {
@@ -351,13 +349,50 @@ struct DepthToneCurveSectionView: View {
                         }
                     }
 
+                    // 5. 天底三脚マスク (Nadir Protection)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("天底三脚マスク (Nadir保護)")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                            Spacer()
+                            Toggle("", isOn: $settings.enableNadirProtection)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .tint(accentColor)
+                                .labelsHidden()
+                        }
+
+                        if settings.enableNadirProtection {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("保護カットオフ仰角")
+                                        .appSemanticFont(.caption, weight: .semibold)
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    ResetButton(isModified: abs(settings.nadirCutoffDegrees - (-75.0)) > 0.5) {
+                                        settings.nadirCutoffDegrees = -75.0
+                                    }
+                                    NumericInput(value: $settings.nadirCutoffDegrees, range: -88.0...(-55.0), format: "%.0f")
+                                    Text("°")
+                                        .appSemanticFont(.caption, weight: .bold)
+                                        .foregroundColor(accentColor)
+                                }
+                                Slider(value: $settings.nadirCutoffDegrees, in: -88.0...(-55.0), step: 1.0)
+                                    .tint(accentColor)
+                                Text("指定角度以下の天底（三脚・自撮り棒）の視差を滑らかに0へ減衰します")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+
                     Toggle(isOn: $settings.invertDepth) {
                         Text("深度の前後を反転 (Invert Depth)")
                             .appSemanticFont(.caption, weight: .semibold)
                     }
                     .toggleStyle(.switch)
                     .controlSize(.small)
-                    .tint(.brightPurple)
+                    .tint(accentColor)
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }

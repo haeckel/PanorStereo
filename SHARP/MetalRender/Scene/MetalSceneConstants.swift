@@ -1,6 +1,51 @@
 import Foundation
+import Metal
 import SwiftUI
 import simd
+
+public struct MetalViewportDescriptor {
+    public var viewport: MTLViewport
+    public var projectionMatrix: simd_float4x4
+    public var viewMatrix: simd_float4x4
+    public var screenSize: SIMD2<Int>
+
+    public init(viewport: MTLViewport, projectionMatrix: simd_float4x4, viewMatrix: simd_float4x4, screenSize: SIMD2<Int>) {
+        self.viewport = viewport
+        self.projectionMatrix = projectionMatrix
+        self.viewMatrix = viewMatrix
+        self.screenSize = screenSize
+    }
+}
+
+public struct MetalLightingParameters {
+    public var enabled: Bool
+    public var lightDirection: SIMD3<Float>
+    public var lightIntensity: Float
+    public var ambientIntensity: Float
+    public var shadowContrast: Float
+
+    public init(enabled: Bool = false,
+                lightDirection: SIMD3<Float> = SIMD3<Float>(0, 1, 0),
+                lightIntensity: Float = 2.10,
+                ambientIntensity: Float = 2.20,
+                shadowContrast: Float = 2.0) {
+        self.enabled = enabled
+        self.lightDirection = lightDirection
+        self.lightIntensity = lightIntensity
+        self.ambientIntensity = ambientIntensity
+        self.shadowContrast = shadowContrast
+    }
+}
+
+public struct MetalDepthModeParameters {
+    public var near: Float
+    public var far: Float
+
+    public init(near: Float, far: Float) {
+        self.near = near
+        self.far = far
+    }
+}
 
 enum MetalSceneConstants {
     static let maxSimultaneousRenders = 3

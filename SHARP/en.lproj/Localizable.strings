@@ -292,6 +292,7 @@
 "menu_navigate_viewer" = "Go to General Settings Tab";
 "menu_navigate_keyframe" = "Go to Framing Tab";
 "menu_navigate_video" = "Go to Motion & Video Tab";
+"menu_navigate_stereo" = "Go to 3D Stereo & Depth Tab";
 "menu_navigate_image" = "Go to Export Tab";
 "menu_toggle_fullscreen" = "Enter Full Screen";
 "menu_sidebar" = "Show Sidebar";
@@ -399,7 +400,7 @@
 "video_rendering_msg" = "Rendering Video...";
 "video_cancel_export" = "Cancel Export";
 "video_frame_captured" = "Frame Captured";
-"premium_subtitle" = "High-Fidelity 2.5D Stereoscopic & Spatial Video Studio";
+"premium_subtitle" = "360° Panoramic AI Depth, ODS Stereoscopic & Spatial Video Studio";
 
 "unsaved_changes_title" = "Do you want to save the changes made to the project?";
 "unsaved_changes_message" = "Your changes will be lost if you don't save them.";
@@ -408,33 +409,33 @@
 "cancel_button" = "Cancel";
 
 /* Quick Start Guide */
-"guide_step_1_title" = "Import Photo";
-"guide_step_1_desc" = "Drag & drop any 2D photo";
-"guide_step_2_title" = "AI Depth Map";
-"guide_step_2_desc" = "Auto-infer high-precision depth";
-"guide_step_3_title" = "Stereo & Parallax";
-"guide_step_3_desc" = "Tune parallax, swing & views";
-"guide_step_4_title" = "Spatial Video Export";
-"guide_step_4_desc" = "Apple Vision Pro & 4K video";
+"guide_step_1_title" = "Import Panorama";
+"guide_step_1_desc" = "Drop 360° or 2D photos";
+"guide_step_2_title" = "360° AI Depth";
+"guide_step_2_desc" = "Omnidirectional depth analysis";
+"guide_step_3_title" = "Framing & Stereo";
+"guide_step_3_desc" = "Little Planet, ODS & motion";
+"guide_step_4_title" = "Spatial Export";
+"guide_step_4_desc" = "Vision Pro, 360° & 4K video";
 
 "relink_button" = "Relink...";
 "file_missing" = "File missing";
 "zoom_sensitivity_description" = "Zoom sensitivity affects how responsive the mouse wheel and trackpad are when zooming in the 3D viewer.";
 
 /* Interactive Tutorial Popovers */
-"tutorial_step1_title" = "Import Photo";
-"tutorial_step1_detail" = "PanorStereo lets you import standard 2D photos (JPEG, PNG, HEIC, TIFF, WebP, etc.) to immediately create stereoscopic 3D scenes.\n\n[How to Operate]\n1. Simply drag and drop an image file directly into this window.\n2. Or click the button below to choose an image.";
+"tutorial_step1_title" = "Import Panorama";
+"tutorial_step1_detail" = "PanorStereo lets you import 360° equirectangular panoramas (RICOH THETA, Insta360, etc.) as well as standard 2D photos (JPEG, PNG, HEIC, TIFF, WebP) to immediately build stereoscopic 3D scenes.\n\n[How to Operate]\n1. Simply drag and drop an image file directly into this window.\n2. Or click the button below to choose an image.";
 "tutorial_step1_action" = "Open Image File...";
 
-"tutorial_step2_title" = "AI Depth Map";
-"tutorial_step2_detail" = "State-of-the-art AI models (Apple Depth Pro / Depth Anything V2) automatically estimate pixel-accurate depth maps from single images.\n\n[Features]\n- Apple Depth Pro: Ultra-high-resolution 1536px surface mesh.\n- Depth Anything V2: Fast, robust, and lightweight depth estimation.\n- Fine-tune depth gamma and contrast anytime from the inspector.";
+"tutorial_step2_title" = "360° AI Depth";
+"tutorial_step2_detail" = "Omnidirectional AI engine DAP 360° and a suite of state-of-the-art depth models automatically estimate pixel-accurate depth maps from your panoramas and photos.\n\n[Engines]\n- DAP 360° (1536×768): Dedicated omnidirectional metric depth for 360° equirectangular photos.\n- MoGe-2 / Depth Anything 3 & V2 / Depth Pro: Geometric normal and ultra-high-res depth models.\n- Fine-tune depth tone curves and edge protection anytime from the inspector.";
 "tutorial_step2_action" = "Select Photo & Infer Depth...";
 
-"tutorial_step3_title" = "Stereo & Parallax";
-"tutorial_step3_detail" = "Preview and adjust 3D stereoscopic depth in real time.\n\n[Stereo Modes]\n- Swing (Wigglegram): Preview natural depth with subtle back-and-forth motion.\n- Anaglyph: Red-Cyan 3D glasses preview.\n- Side-by-Side: Compatible with VR headsets and cross/parallel viewing.\n- Keyframes: Design smooth cinematic camera paths along the timeline.";
+"tutorial_step3_title" = "Framing & Stereo";
+"tutorial_step3_detail" = "Design omnidirectional camera framing and stereoscopic depth in real time.\n\n[Key Features]\n- 360° Framing & Distance: Craft Little Planet (3D Globe), Tunnel View, and wide FOV (1°–175°) perspectives.\n- Stereo Preview: Verify depth immediately via Swing, Anaglyph, Side-by-Side, and more.\n- Motion & Keyframes: Apply 360° rotation presets and smooth spherical Slerp camera paths.";
 
-"tutorial_step4_title" = "Spatial Video Export";
-"tutorial_step4_detail" = "Export your stereoscopic creations into industry-standard spatial formats.\n\n[Export Formats]\n- Apple Vision Pro Spatial Video (MV-HEVC)\n- Side-by-Side (SBS) Stereo 3D Video\n- Anaglyph 3D Video\n- Ultra-HD 4K Video rendering";
+"tutorial_step4_title" = "Spatial Export";
+"tutorial_step4_detail" = "Export your stereoscopic creations and panoramic camera work in high-fidelity spatial formats.\n\n[Export Formats]\n- Apple Vision Pro Spatial Video (MV-HEVC)\n- Side-by-Side (SBS) Stereo 3D Video\n- Anaglyph 3D Video\n- Ultra-HD 4K Video & Still rendering";
 
 "show_fps_label" = "Show Preview FPS";
 "show_fps_description" = "Displays the current frame rate of the 3D rendering in the top left corner of the preview area.";
@@ -655,18 +656,20 @@
 
 /* Scope & Batch Apply */
 "scope_global_badge" = "Global Settings (Entire Project)";
-"scope_global_general_desc" = "Applies across the entire project: projection, aspect ratio, stereo mode, and depth.";
+"scope_global_general_desc" = "Applies across the entire project: 360° projection style and aspect ratio guides.";
+"scope_global_stereo_desc" = "Stereo mode, depth tone curve, and AI depth engine apply across the entire project.";
 "scope_global_export_desc" = "Configures sequence looping and video/image export output.";
 "scope_keyframe_badge" = "Per Keyframe";
-"scope_keyframe_framing_desc" = "Saved to the selected keyframe and smoothly interpolated during playback.";
+"scope_keyframe_framing_desc" = "Framing and color look are saved per keyframe and interpolated during playback.";
+"scope_keyframe_stereo_desc" = "Stereo Focus & Depth are saved per keyframe and smoothly interpolated during playback.";
 "scope_keyframe_motion_desc" = "Configures motion preset, duration, shake, and easing for the selected keyframe.";
 "scope_keyframe_editing_fmt %lld %lld" = "Editing: Keyframe #%lld of %lld";
 "scope_keyframe_locked_badge" = "Locked";
 "scope_keyframe_multi_fmt %lld" = "%lld keyframes selected (select one to edit)";
 "section_stereo_framing" = "Stereo Look (Focus & Depth)";
 "section_color_look" = "Look & Color Grading";
-"stereo_disabled_2d_hint" = "Stereo focus and depth are inactive while 2D or Depth mode is selected in General Settings.";
-"panorama_distance_sync_hint" = "* Only the recommended camera distance for the selected projection updates the active keyframe.";
+"stereo_disabled_2d_hint" = "Stereo focus and depth are inactive while 2D or Depth mode is selected.";
+"panorama_distance_sync_hint" = "* Saved per keyframe and smoothly morphed between keyframes during playback.";
 "btn_apply_all_keyframes" = "Apply All";
 "help_apply_all_framing" = "Apply current Roll, FOV, and Distance to all keyframes (preserves each keyframe's Pan/Tilt direction).";
 "help_apply_all_stereo" = "Apply current Stereo Window (Focus) and Stereo Base (Depth) to all keyframes.";
@@ -685,3 +688,11 @@
 "btn_reset_front_horizon_short" = "Reset Front";
 "btn_reset_front_horizon_help" = "Reset to Front Horizon View (Yaw: 180°, Pitch: 0°, Roll: 0°)";
 "btn_add_keyframe_from_framing" = "Add Current Framing as Keyframe";
+
+/* Cross-App Studio Preset Clipboard */
+"menu_copy_studio_preset" = "Copy Stereo & Look Preset";
+"menu_paste_studio_preset" = "Paste Stereo & Look Preset";
+"toast_studio_preset_copied" = "Copied Stereo & Look preset to clipboard";
+"toast_studio_preset_pasted" = "Applied Stereo & Look preset from clipboard";
+"toast_studio_preset_empty" = "No valid Stereo Studio preset found on clipboard";
+"toast_rgbd_imported" = "Auto-imported Color & Depth map from RGB+D image";

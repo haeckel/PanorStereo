@@ -2,6 +2,7 @@ import Foundation
 import CoreML
 import CoreGraphics
 import AppKit
+import StereoStudioCore
 
 // MARK: - Architecture-safe 16-bit Float Compatibility for CoreML MLMultiArray
 #if arch(arm64)
@@ -182,29 +183,14 @@ final class CoreMLSDInpaintRunner {
     let alphasCumprod: [Float]
     
     static var defaultModelsDirectory: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let panorDir = appSupport
-            .appendingPathComponent("PanorStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-            .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: panorDir.path) {
-            return panorDir
+        if let found = StudioModelLocator.locateExistingItem(
+            relativeSubpath: "Models/CoreML-SD15-Inpainting",
+            preferredAppFolder: "PanorStereo"
+        ) {
+            return found.url
         }
-        let depthDir = appSupport
-            .appendingPathComponent("DepthStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
+        return StudioModelLocator.preferredStorageDirectory(appFolder: "PanorStereo", subpath: "Models", createIfMissing: false)
             .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: depthDir.path) {
-            return depthDir
-        }
-        let legacyDir = appSupport
-            .appendingPathComponent("SplatStereo", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-            .appendingPathComponent("CoreML-SD15-Inpainting", isDirectory: true)
-        if FileManager.default.fileExists(atPath: legacyDir.path) {
-            return legacyDir
-        }
-        return panorDir
     }
     
     static func effectiveModelsDirectory(customPath: String? = nil) -> URL {

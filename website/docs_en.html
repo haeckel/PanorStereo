@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo Help - Official Manual (v0.1.0)</title>
-    <link rel="icon" type="image/png" href="favicon.png?v=0.1.0">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.1.0">
+    <title>PanorStereo Help - Official Manual (v0.3.0)</title>
+    <link rel="icon" type="image/png" href="favicon.png?v=0.3.0">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.3.0">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
 
@@ -17,16 +17,15 @@
     --text-primary: #ffffff;
     --text-secondary: #a1a1a6;
     --text-muted: #6e6e73;
-    --accent-green: #10b981;
-    --accent-emerald: #10b981;
-    --accent-emerald-glow: #34d399;
-    --accent-blue: #0071e3;
+    --accent-white: #ffffff;
+    --accent-glow: #e2e8f0;
+    --accent-silver: #94a3b8;
+    --accent-blue: #38bdf8;
     --accent-cyan: #06b6d4;
-    --accent-purple: #8b5cf6;
-    --gradient-hero: linear-gradient(135deg, #0a0a0c 0%, #111827 50%, #064e3b 100%);
-    --gradient-emerald: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    --gradient-hero: linear-gradient(135deg, #0a0a0c 0%, #18181b 50%, #27272a 100%);
+    --gradient-silver: linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%);
     --border-glass: rgba(255, 255, 255, 0.08);
-    --border-highlight: rgba(16, 185, 129, 0.3);
+    --border-highlight: rgba(255, 255, 255, 0.35);
     --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -52,7 +51,7 @@ body {
     top: 0;
     width: 100%;
     height: 36px;
-    background: rgba(16, 185, 129, 0.12);
+    background: rgba(255, 255, 255, 0.08);
     border-bottom: 1px solid var(--border-highlight);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -61,7 +60,7 @@ body {
     align-items: center;
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--accent-emerald-glow);
+    color: var(--accent-glow);
     z-index: 1001;
     letter-spacing: 0.05em;
     font-family: var(--font-heading);
@@ -89,7 +88,7 @@ header::before {
     transform: translateX(-50%);
     width: 600px;
     height: 300px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
     filter: blur(60px);
     pointer-events: none;
 }
@@ -106,7 +105,7 @@ header::before {
     width: 64px;
     height: 64px;
     border-radius: 16px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.2);
 }
 
 .header-title {
@@ -122,16 +121,16 @@ header::before {
 }
 
 .header-title span.stereo {
-    color: var(--accent-emerald);
+    color: var(--accent-silver);
 }
 
 .version-pill {
     display: inline-block;
     padding: 4px 14px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 20px;
-    color: var(--accent-emerald-glow);
+    color: var(--accent-white);
     font-size: 0.85rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -141,58 +140,27 @@ header::before {
 .header-subtitle {
     font-size: 1.15rem;
     color: var(--text-secondary);
-    max-width: 640px;
+    max-width: 680px;
     margin: 0 auto;
     font-weight: 400;
 }
 
 /* Layout */
 .docs-layout {
-    display: flex;
     max-width: 1400px;
     margin: 0 auto;
-    min-height: calc(100vh - 180px);
+    display: flex;
+    min-height: calc(100vh - 200px);
 }
 
-/* Sidebar */
 .docs-sidebar {
     width: 300px;
-    flex-shrink: 0;
-    padding: 30px 24px;
-    position: sticky;
-    top: 92px;
-    height: calc(100vh - 92px);
-    overflow-y: auto;
+    padding: 40px 25px;
     border-right: 1px solid var(--border-glass);
-    background: rgba(10, 10, 12, 0.6);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-
-.sidebar-back-home {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid var(--border-highlight);
-    border-radius: 10px;
-    color: var(--accent-emerald-glow);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 700;
-    margin-bottom: 20px;
-    transition: all 0.2s ease;
-}
-
-.sidebar-back-home:hover {
-    background: rgba(16, 185, 129, 0.18);
-    border-color: var(--accent-emerald-glow);
-    transform: translateX(-3px);
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
-}
-
-.sidebar-back-home svg {
+    position: sticky;
+    top: 76px;
+    height: calc(100vh - 76px);
+    overflow-y: auto;
     flex-shrink: 0;
 }
 
@@ -202,8 +170,7 @@ header::before {
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--text-muted);
-    margin-bottom: 16px;
-    padding-left: 10px;
+    margin-bottom: 18px;
 }
 
 .docs-sidebar ul {
@@ -211,92 +178,95 @@ header::before {
 }
 
 .docs-sidebar li {
-    margin-bottom: 4px;
+    margin-bottom: 10px;
 }
 
 .docs-sidebar a {
-    display: block;
     color: var(--text-secondary);
     text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    padding: 9px 14px;
+    font-size: 0.92rem;
+    display: block;
+    padding: 6px 12px;
     border-radius: 8px;
     transition: all 0.2s ease;
-    border-left: 2px solid transparent;
 }
 
 .docs-sidebar a:hover {
-    color: var(--text-primary);
-    background: var(--bg-card-hover);
-    border-left-color: var(--accent-emerald);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
     transform: translateX(3px);
 }
 
-/* Main Content */
-.docs-content {
-    flex: 1;
-    padding: 40px 60px 80px;
-    max-width: calc(100% - 300px);
+.sidebar-back-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    margin-bottom: 24px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-highlight);
+    border-radius: 8px;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    width: 100%;
+    box-sizing: border-box;
 }
 
+.sidebar-back-home:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #ffffff;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(255, 255, 255, 0.15);
+}
+
+.docs-content {
+    flex: 1;
+    padding: 50px 60px 100px;
+    max-width: 900px;
+}
+
+/* Content Styling */
 section {
-    margin-bottom: 60px;
-    scroll-margin-top: 60px;
+    margin-bottom: 70px;
+    scroll-margin-top: 100px;
 }
 
 h2 {
     font-family: var(--font-heading);
     font-size: 2rem;
     font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 20px;
+    margin-bottom: 24px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-glass);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-h2::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 28px;
-    background: var(--gradient-emerald);
-    border-radius: 3px;
+    color: #ffffff;
+    letter-spacing: -0.02em;
 }
 
 h3 {
     font-family: var(--font-heading);
     font-size: 1.35rem;
     font-weight: 700;
+    margin: 32px 0 16px;
     color: #ffffff;
-    margin: 28px 0 12px;
-}
-
-h4 {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--accent-emerald-glow);
-    margin: 20px 0 8px;
 }
 
 p {
+    margin-bottom: 18px;
     color: var(--text-secondary);
-    margin-bottom: 14px;
-    font-size: 1.05rem;
-    line-height: 1.85;
+    font-size: 1.02rem;
 }
 
-/* Cards & Callouts */
 .highlight-box {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.04) 100%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
     border: 1px solid var(--border-highlight);
-    border-left: 4px solid var(--accent-emerald);
+    border-left: 4px solid #ffffff;
+    border-radius: 12px;
     padding: 20px 24px;
-    border-radius: 14px;
-    margin: 20px 0;
+    margin: 24px 0;
 }
 
 .highlight-box strong {
@@ -372,7 +342,7 @@ kbd {
 
 code {
     background: rgba(255, 255, 255, 0.08);
-    color: var(--accent-emerald-glow);
+    color: var(--accent-glow);
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 0.92rem;
@@ -393,7 +363,7 @@ code {
 .shortcut-table th {
     text-align: left;
     padding: 12px 18px;
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.06);
     color: #ffffff;
     font-size: 1rem;
     font-weight: 700;
@@ -447,30 +417,10 @@ code {
 }
 
 .docs-nav-logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
     text-decoration: none;
     font-family: var(--font-heading);
-    font-size: 1.25rem;
+    font-size: 1.4rem;
     font-weight: 800;
-    color: #ffffff;
-    transition: opacity 0.2s;
-}
-
-.docs-nav-logo:hover {
-    opacity: 0.85;
-}
-
-.docs-nav-logo::before {
-    content: "";
-    display: inline-block;
-    width: 13px;
-    height: 13px;
-    background: linear-gradient(135deg, var(--accent-emerald) 0%, var(--accent-cyan) 100%);
-    border-radius: 3px;
-    transform: rotate(45deg);
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
 }
 
 .docs-nav-logo span.depth {
@@ -478,13 +428,13 @@ code {
 }
 
 .docs-nav-logo span.stereo {
-    color: var(--accent-emerald-glow);
+    color: var(--accent-silver);
 }
 
 .docs-nav-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
 }
 
 .btn-nav-home {
@@ -503,11 +453,11 @@ code {
 }
 
 .btn-nav-home:hover {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: var(--accent-emerald-glow);
-    color: var(--accent-emerald-glow);
+    background: rgba(255, 255, 255, 0.15);
+    border-color: #ffffff;
+    color: #ffffff;
     transform: translateY(-1px);
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
 }
 
 .btn-nav-lang {
@@ -551,7 +501,7 @@ code {
     align-items: center;
     gap: 10px;
     padding: 14px 32px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
     border: 1px solid var(--border-highlight);
     border-radius: 100px;
     color: #ffffff;
@@ -562,11 +512,11 @@ code {
 }
 
 .btn-footer-home:hover {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 182, 212, 0.2) 100%);
-    border-color: var(--accent-emerald-glow);
-    color: var(--accent-emerald-glow);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+    border-color: #ffffff;
+    color: #ffffff;
     transform: translateY(-2px);
-    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
 }
 
 /* Responsive */
@@ -595,13 +545,13 @@ code {
 <body>
 
     <div class="mac-banner">
-        DEPTHSTEREO <span>•</span> NATIVE 2.5D STEREOSCOPIC & SPATIAL VIDEO STUDIO <span>•</span> MACOS 14+ APPLE SILICON
+        PANORSTEREO <span>•</span> NATIVE 360° EQUIRECTANGULAR STEREOSCOPIC & SPATIAL VIDEO STUDIO <span>•</span> MACOS 14+ APPLE SILICON
     </div>
 
     <nav class="docs-nav">
         <div class="docs-nav-inner">
             <a href="index.html" class="docs-nav-logo">
-                <span><span class="depth">Depth</span><span class="stereo">Stereo</span></span>
+                <span><span class="depth">Panor</span><span class="stereo">Stereo</span></span>
             </a>
             <div class="docs-nav-actions">
                 <a href="docs.html" class="btn-nav-lang">日本語</a>
@@ -616,18 +566,18 @@ code {
     <header>
         <a href="index.html" class="header-logo-link">
             <div class="header-logo">
-                <img src="AppIcon.icns" alt="PanorStereo Icon" class="header-icon" onerror="this.style.display='none'">
+                <img src="assets/app_icon.png?v=0.3.0" alt="PanorStereo Icon" class="header-icon" onerror="this.src='favicon.png'">
                 <div class="header-title">
                     <span class="depth">Panor</span><span class="stereo">Stereo</span>
                 </div>
             </div>
         </a>
         <div>
-            <span class="version-pill">Version 0.1.0 (Official Release)</span>
+            <span class="version-pill">Version 0.3.0 (Early Development)</span>
         </div>
         <p class="header-subtitle">
-            Instantly transform 360° Equirectangular panoramic photos into immersive stereoscopic 3D scenes using AI.<br>
-            Gururin panoramic cinematography, Little Planet & Tunnel View, ODS stereo, and Apple Vision Pro Spatial Video studio.
+            Transform monocular 360° equirectangular panoramas into immersive stereoscopic 3D scenes using advanced AI omnidirectional depth estimation.<br>
+            A dedicated creative studio for Gururin panoramic cinematography, Little Planet, ODS stereo, and Apple Vision Pro Spatial Video.
         </p>
     </header>
 
@@ -635,17 +585,17 @@ code {
         <aside class="docs-sidebar">
             <a href="index.html" class="sidebar-back-home">
                 <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                <span>Back to Home (Official Site)</span>
+                <span>Back to Official Site (HOME)</span>
             </a>
-            <h3>Table of Contents</h3>
+            <h3>Contents</h3>
             <ul>
                 <li><a href="#intro">1. Introduction</a></li>
                 <li><a href="#setup">2. Setup & Model Management</a></li>
-                <li><a href="#import-depth">3. Photo Import & Depth AI</a></li>
-                <li><a href="#viewer">4. Viewer & Stereo Modes</a></li>
-                <li><a href="#keyframes">5. Camera Motion & Keyframes</a></li>
+                <li><a href="#import-depth">3. Panorama Import & AI Depth</a></li>
+                <li><a href="#viewer">4. Gururin Viewer & ODS Stereo</a></li>
+                <li><a href="#keyframes">5. Camera Motion & Timeline</a></li>
                 <li><a href="#export">6. Video, Spatial Video & Export</a></li>
-                <li><a href="#project">7. Project Management (.dstereo)</a></li>
+                <li><a href="#project">7. Project Management (.pstereo)</a></li>
                 <li><a href="#shortcuts">8. Keyboard Shortcuts</a></li>
                 <li><a href="#license">9. Third-Party Licenses</a></li>
             </ul>
@@ -656,279 +606,262 @@ code {
             <!-- 1. Introduction -->
             <section id="intro">
                 <h2>1. Introduction</h2>
-                <p><strong>DepthStereo</strong> is a professional macOS application designed to transform standard 2D still images (JPEG, PNG, HEIC, TIFF, WebP, etc.) into high-fidelity stereoscopic 3D and immersive Spatial Video (MV-HEVC) using state-of-the-art AI monocular depth estimation and native Apple Silicon Metal rendering.</p>
+                <p><strong>PanorStereo</strong> is an Apple Silicon-native macOS application engineered to convert standard 360° equirectangular panoramas into high-fidelity Omnidirectional Stereo (ODS) and immersive Apple Vision Pro Spatial Video (MV-HEVC) while preserving 100% of the original photo's sharpness and resolution.</p>
+
+                <div class="highlight-box" style="border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.08);">
+                    <strong>⚠️ Early Development Status &amp; User Participation Notice</strong><br>
+                    <strong>PanorStereo</strong> is currently under <strong>active development</strong> and is in an <strong>early stage of development</strong>. Users who download and use this application are participating in <strong>improving the app's specifications and debugging</strong> through real-world testing. Please expect potential instability, unexpected bugs, and breaking changes to features or UI as development evolves.
+                </div>
 
                 <div class="highlight-box">
-                    <strong>■ Why Pristine 2.5D? (The Advantage Over Conventional 3DGS)</strong>
-                    <p>Conventional 3D Gaussian Splatting (3DGS) resamples colors and shapes through neural networks, which frequently causes blurred edges, noisy artifacts, and silhouette spikiness.<br>
-                    <strong>DepthStereo</strong> loads your original high-resolution photo directly into GPU memory without any resampling or quality degradation, then dynamically deforms a high-density 2.5D surface mesh based on pixel-accurate AI depth maps. Every detail—from facial pores and iris reflections to fine hair strands and text—remains 100% crisp and uncompromised.</p>
+                    <strong>■ Why Dedicated PanorStereo? Seamless Equirectangular Topology & ODS Geometry</strong>
+                    <p>Conventional stereoscopic generators assume planar perspective geometry. When feeding a 360° panorama, boundary seams (0°/360°) suffer severe depth tearing, warping, and edge distortion.<br>
+                    <strong>PanorStereo</strong> utilizes state-of-the-art "DAP (Depth Any Panoramas 360°)" to compute metric depth across a continuous spherical topology. Coupled with Omnidirectional Stereo (ODS) ray-marching, it ensures comfortable, artifact-free stereoscopy in every direction.</p>
                 </div>
 
                 <div class="grid-cards">
                     <div class="feature-card">
-                        <h4>🧠 Dual AI Depth Engines</h4>
-                        <p>Switch between the world's leading Apple Depth Pro (ultra-high resolution 1536px) and the fast, lightweight Depth Anything V2 with a single click.</p>
+                        <h4>🌐 DAP 360° Omnidirectional Depth</h4>
+                        <p>Estimates up to 1536×768 single-pass metric depth across spherical topology with zero boundary seams.</p>
                     </div>
                     <div class="feature-card">
                         <h4>⚡️ Apple Silicon Native Metal</h4>
-                        <p>Hardware-accelerated MetalKit and custom compute shaders render up to 1536px dense grid meshes at a smooth 60fps+.</p>
+                        <p>Custom spherical raytracing shaders deliver real-time 60fps+ stereoscopic 3D rendering.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🥽 Apple Vision Pro Spatial Video</h4>
-                        <p>Native encoding for Apple's official MV-HEVC stereoscopic format. Relive your favorite photos with authentic spatial depth on Vision Pro.</p>
+                        <h4>🪐 Gururin & Little Planet</h4>
+                        <p>Fluid drag-to-look navigation, view-axis Roll, extreme FOV (1° to 175°), and exterior Little Planet 3D globes.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📁 Unified .dstereo Format</h4>
-                        <p>All camera keyframes, depth calibrations, and parallax settings are saved into a clean <code>.dstereo</code> file with custom Finder thumbnails and Quick Look.</p>
+                        <h4>📁 Unified .pstereo Format</h4>
+                        <p>Non-destructively preserves depth calibrations, camera paths, and UI settings with macOS Quick Look integration.</p>
                     </div>
                 </div>
             </section>
 
-            <!-- 2. Setup & Model Management -->
+            <!-- 2. Setup -->
             <section id="setup">
                 <h2>2. Setup & Model Management</h2>
-                <p>Open the distributed <code>DepthStereo.dmg</code> and drag <code>DepthStereo.app</code> into your Applications folder. DepthStereo is notarized by Apple and launches securely with a double-click.</p>
+                <p>Open <code>PanorStereo.dmg</code> and drag <code>PanorStereo.app</code> into your Applications folder. PanorStereo is officially notarized by Apple and launches securely with a double-click.</p>
 
-                <h3>Model Policy (BYOM & Zero Resident Memory)</h3>
-                <p>DepthStereo respects your storage and hardware resources:</p>
+                <h3>Model Policy (BYOM & 100% Automatic Memory Release)</h3>
+                <p>PanorStereo respects your Mac's storage and hardware resources:</p>
                 <ul class="feature-list">
-                    <li><strong>Unified Storage Location</strong>: All AI models (Apple Depth Pro, Depth Anything V2, LaMa, DDColor) reside in <code>~/Library/Application Support/DepthStereo/Models/</code>. Models previously downloaded in older versions are automatically detected and reused without redundant downloads.</li>
-                    <li><strong>Strict On-Demand Download</strong>: No unexpected background downloads occur. Models are fetched only when you explicitly trigger them, with clear indicators of file size and destination path.</li>
-                    <li><strong>100% Automatic Memory Reclamation</strong>: Inference runs in an isolated process or instant-release pipeline. The moment depth estimation finishes, all allocated VRAM and RAM are completely returned to macOS. The app stays ultra-lean (~300–400 MB) during regular editing.</li>
+                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (DAP 360°, Apple Depth Pro, Depth Anything V2, etc.) reside in <code>~/Library/Application Support/PanorStereo/Models/</code>, and compatible models already downloaded via <code>DepthStereo</code> or <code>SplatStereo</code> are automatically reused without redundant downloads.</li>
+                    <li><strong>Transparent On-Demand Download</strong>: The app never initiates unexpected background downloads. You are prompted with exact file sizes before initiating downloads.</li>
+                    <li><strong>100% Automatic Memory Release</strong>: The inference pipeline immediately returns all VRAM and system memory back to macOS once depth estimation is complete, keeping your Mac lean and responsive.</li>
                 </ul>
             </section>
 
-            <!-- 3. Photo Import & Depth AI -->
+            <!-- 3. Panorama Import & AI Depth -->
             <section id="import-depth">
-                <h2>3. Photo Import & Depth AI</h2>
-                <p>Simply drag and drop any image into the main window. DepthStereo automatically analyzes the image and generates a 2.5D stereoscopic space within seconds.</p>
+                <h2>3. Panorama Import & AI Omnidirectional Depth</h2>
+                <p>Simply drag and drop any 360° equirectangular panorama into the main window. PanorStereo automatically infers omnidirectional depth and builds the 3D space in seconds.</p>
 
                 <h3>3.1 Supported File Formats</h3>
+                <p>PanorStereo supports standard 2:1 equirectangular panoramic formats:</p>
                 <ul class="feature-list">
-                    <li><code>.jpg</code> / <code>.jpeg</code> (Standard photographs)</li>
-                    <li><code>.png</code> (High-resolution imagery & transparency)</li>
-                    <li><code>.heic</code> / <code>.heif</code> (iPhone / Apple camera photos)</li>
-                    <li><code>.tiff</code> / <code>.tif</code> (Uncompressed high-end scans)</li>
+                    <li><code>.jpg</code> / <code>.jpeg</code> (Photos from THETA, Insta360, GoPro MAX, etc.)</li>
+                    <li><code>.png</code> (Lossless CG panoramic renderings)</li>
+                    <li><code>.heic</code> / <code>.heif</code> (Wide color P3 panoramas)</li>
+                    <li><code>.tiff</code> / <code>.tif</code> (Uncompressed high-dynamic-range panoramas)</li>
                     <li><code>.webp</code> (Efficient web image format)</li>
-                    <li><code>.dstereo</code> (DepthStereo project format)</li>
+                    <li><code>*_rgbd.png</code> / <code>*_view_rgbd.png</code> (RGB+D Side-by-Side PNG — automatically splits color and 16-bit depth upon import without re-running AI inference)</li>
+                    <li><code>.pstereo</code> (PanorStereo native project files)</li>
                 </ul>
 
-                <h3>3.2 Depth Model Engines & Selection (6 Unified Engines)</h3>
+                <h3>3.2 Depth Model Engines</h3>
                 <div class="grid-cards">
                     <div class="feature-card">
-                        <h4>📐 MoGe-2 (ViT-B 504px / ViT-L 1104px)</h4>
-                        <p><strong>[Best for Architecture, Indoors, Clean Geometry & Objects]</strong><br>
-                        Microsoft Research's geometry- and surface-normal-focused model (MIT License). Accurately recovers plane geometry and razor-sharp silhouettes with zero perspective warpage. ViT-L provides ultra-HD 1104px normals and metric depth.</p>
+                        <h4>🌐 DAP 360° (Depth Any Panoramas 1536×768)</h4>
+                        <p><strong>[Recommended for 360° Panoramas]</strong><br>
+                        Trained specifically on omnidirectional imagery, guaranteeing perfect boundary continuity and authentic depth geometry across indoor and outdoor spaces.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>⚡️ Depth Anything 3 & V2 (Large / Small)</h4>
-                        <p><strong>[Best for Portraits, Street Photography & General Depth]</strong><br>
-                        Encompasses ByteDance DA3Mono-Large (504px) and DAv2 (Large/Small). Exceptional semantic depth understanding and robust separation, with seamless on-demand Hugging Face Core ML downloads.</p>
+                        <h4>🍏 Apple Depth Pro (1536px Ultra-Resolution)</h4>
+                        <p><strong>[Ideal for Fine Details]</strong><br>
+                        Apple ML Research's high-resolution foundation model, synthesizing up to 1536×1536 sharp depth maps with exquisite boundary detail.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🍏 Apple Depth Pro (Ultra-HD / 1536px)</h4>
-                        <p><strong>[Best for Still Photos, Fine Art & High-End Viewing]</strong><br>
-                        Created by Apple ML Research, delivering unprecedented 1536×1536 mesh resolution and absolute scale estimation, capturing minute silhouettes like hair and foliage.</p>
-                    </div>
-                    <div class="feature-card">
-                        <h4>🖼️ Aspect Ratio Preservation & 2-Layer LDI</h4>
-                        <p><strong>[Zero Geometric Distortion & Sub-Pixel Blending]</strong><br>
-                        Supports Original Aspect Ratio lock and Fit/Fill modes. The 2-Layer LDI (Layered Depth Image) renderer features sub-pixel smooth alpha feathering, completely eradicating disocclusion streaks.</p>
+                        <h4>📐 MoGe-2 & Depth Anything V2</h4>
+                        <p><strong>[Geometric & General Purpose]</strong><br>
+                        Microsoft's geometry-oriented MoGe-2 and fast, reliable Depth Anything V2 selectable with one click.</p>
                     </div>
                 </div>
 
-                <h3>3.3 Fine-Tuning Depth in the Inspector</h3>
-                <p>The "Depth Settings" section in the inspector lets you tailor the 3D relief in real time:</p>
+                <h3>3.3 Depth Inspector Calibration</h3>
+                <p>Fine-tune the estimated depth map in real-time from the "3D Stereo & Depth" tab:</p>
                 <ul class="feature-list">
-                    <li><strong>Depth Strength:</strong> Adjusts the overall displacement distance and depth scale.</li>
-                    <li><strong>Depth Gamma:</strong> Modulates the non-linear curve of depth distribution (enhancing foreground popping or smoothing background falloff).</li>
-                    <li><strong>Depth Contrast:</strong> Sharpens the steepness of depth transitions between foreground subjects and backgrounds.</li>
-                    <li><strong>Invert Depth:</strong> Inverts z-depth values for specialized inverted-relief optical effects.</li>
-                </ul>
-
-                <h3>3.4 Outpainting (LaMa) & Colorization (DDColor)</h3>
-                <ul class="feature-list">
-                    <li><strong>AI Outpainting (LaMa):</strong> Seamlessly extrapolates background boundaries (sky, ground, walls) when the camera swings or rotates, preventing ugly black borders.</li>
-                    <li><strong>AI Colorization (DDColor):</strong> Colorizes historical black-and-white or sepia photographs with natural skin tones and landscapes while locking 100% of the original photo luminance and sharpness.</li>
+                    <li><strong>Depth Strength:</strong> Calibrate overall depth amplitude and stereoscopic pop-out.</li>
+                    <li><strong>Depth Gamma:</strong> Adjust non-linear depth curve to accentuate foreground subjects or smooth distant horizon falloff.</li>
+                    <li><strong>Depth Contrast:</strong> Enhance edge separation between foreground elements and deep background.</li>
+                    <li><strong>Invert Depth:</strong> Invert near and far planes for special visual effects.</li>
                 </ul>
             </section>
 
-            <!-- 4. Viewer & Stereo Modes -->
+            <!-- 4. Gururin Viewer & ODS Stereo -->
             <section id="viewer">
-                <h2>4. Viewer & Stereo Modes</h2>
-                <p>Inspect and experience your stereoscopic creation through real-time Metal preview controls.</p>
+                <h2>4. Gururin Viewer & ODS Stereo (Viewer)</h2>
+                <p>Freely look around inside the 360° scene using the MetalKit interactive viewport with comprehensive stereoscopic visualization modes.</p>
 
                 <h3>4.1 Navigation Controls</h3>
                 <ul class="feature-list">
-                    <li><strong>Rotate Camera:</strong> Left-click and drag in the preview area.</li>
-                    <li><strong>Pan Camera:</strong> Right-click and drag (or ⌥ + Left Drag).</li>
-                    <li><strong>Zoom:</strong> Scroll wheel or trackpad pinch gesture (<kbd>⌘ +</kbd> / <kbd>⌘ -</kbd>).</li>
-                    <li><strong>Full Screen:</strong> Press <kbd>F</kbd> for an immersive, distraction-free view.</li>
-                    <li><strong>Swap Eyes (L/R):</strong> Press <kbd>X</kbd> to invert left and right eye channels (ideal for cross-eye vs. parallel-eye viewing).</li>
+                    <li><strong>Pan & Look (Yaw / Pitch):</strong> Left-click and drag in any direction (360° horizontal, 180° vertical).</li>
+                    <li><strong>View-Axis Roll:</strong> Hold <kbd>⌥</kbd> and left-drag to tilt the camera horizon.</li>
+                    <li><strong>Field of View (FOV):</strong> Scroll wheel or trackpad pinch to zoom from 1° telephoto to 175° ultra-wide fisheye.</li>
+                    <li><strong>Front Horizon Reset:</strong> Press <kbd>⌘ 0</kbd> to instantaneously reset Yaw, Pitch, and Roll to level neutral horizon.</li>
+                    <li><strong>Full Screen:</strong> Press <kbd>F</kbd> for an immersive, distraction-free viewport.</li>
+                    <li><strong>Swap Left/Right:</strong> Press <kbd>X</kbd> to toggle parallel / cross-eye viewing.</li>
                 </ul>
 
-                <h3>4.2 Stereo Preview Modes (<kbd>S</kbd>)</h3>
-                <p>Cycle through available viewing modes instantly with the <kbd>S</kbd> key:</p>
+                <h3>4.2 Stereo Modes (Shortcut: S)</h3>
+                <p>Cycle through available stereo preview modes with the <kbd>S</kbd> key:</p>
                 <ul class="feature-list">
-                    <li><strong>Swing (Wigglegram):</strong> The camera swings gently side to side, providing a lifelike 3D perception with the naked eye. Perfect for sharing on web and social media.</li>
-                    <li><strong>Side-by-Side (SBS):</strong> Left and right perspective streams side-by-side for VR headsets and stereo viewers. Also supports Half SBS (HSBS).</li>
-                    <li><strong>Anaglyph (Red-Cyan):</strong> Viewable with classic red-cyan 3D glasses using high-fidelity Dubois color matrixing.</li>
-                    <li><strong>Depth Map:</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 New</span> Inspect AI-estimated Z-depth maps directly in real-time Metal shaders. Allows instant verification of depth gradients and subject edge separation.</li>
-                    <li><strong>2D (Flat Source):</strong> Standard planar view for composition inspection.</li>
+                    <li><strong>ODS (Omnidirectional Stereo):</strong> Raytraced circular parallax geometry providing natural, strain-free stereoscopy in any view angle.</li>
+                    <li><strong>Side-by-Side (SBS / HSBS):</strong> Dual-viewport stereo display for VR headsets (Meta Quest, Vision Pro) or free-viewing.</li>
+                    <li><strong>Anaglyph (Red/Cyan):</strong> Classic stereoscopic viewing with Dubois photometric color optimization.</li>
+                    <li><strong>Swing (Wigglegram):</strong> Gentle oscillating camera motion for glasses-free 3D perception on standard screens.</li>
+                    <li><strong>Depth Map:</strong> Direct visualization of the omnidirectional Z-depth map.</li>
+                    <li><strong>2D (Flat Equirectangular / Perspective):</strong> Standard 2D review framing and export.</li>
                 </ul>
 
-                <h3>4.3 Ergonomic Safety & Alignment</h3>
+                <h3>4.3 Little Planet & Tunnel Projections</h3>
                 <div class="highlight-box">
-                    <strong>■ Percival's Zone of Comfort Monitoring</strong>
-                    <p>The on-screen telemetry dynamically computes your real-time Parallax Angle (°) and Accommodative-Vergence Mismatch (Diopters D). An emerald-green safety badge indicates the scientifically validated Percival comfort zone, ensuring zero eye fatigue during extended viewing.</p>
+                    <strong>■ Camera Distance Control for Dynamic Globe Projections</strong>
+                    <p>By pulling the virtual camera outside the spherical center, <strong>PanorStereo renders miniature spherical worlds ("Little Planet" 3D globes)</strong>.<br>
+                    Pushing the camera inward creates immersive tunnel-view perspectives. In combination with keyframes, you can animate breathtaking swoops from outer space down to eye-level reality.</p>
                 </div>
-                <ul class="feature-list">
-                    <li><strong>Auto Stereo Window:</strong> One click aligns the stereo convergence plane to your central subject, eliminating double-vision artifacts instantly.</li>
-                    <li><strong>Swing Pivot:</strong> Adjusts the focal pivot point between <code>-1.0</code> (front surface) and <code>+1.0</code> (distant background), pinning the subject in place while the surroundings swing gracefully.</li>
-                </ul>
             </section>
 
             <!-- 5. Camera Motion & Keyframes -->
             <section id="keyframes">
-                <h2>5. Camera Motion & Keyframes</h2>
-                <p>Craft cinematic 3D camera animations along an interactive timeline.</p>
+                <h2>5. Camera Motion & Keyframes (Animation)</h2>
+                <p>Author cinematic panoramic motions using the updated 5-tab inspector and timeline keyframing tools.</p>
 
-                <h3>5.1 Keyframe Workflow</h3>
+                <h3>5.1 Keyframing Workflow</h3>
                 <ul class="feature-list">
-                    <li><strong>Add Keyframe (<kbd>⌘K</kbd>):</strong> Saves current camera position, zoom, stereo base, and lighting into the timeline.</li>
-                    <li><strong>Update Keyframe (<kbd>⇧⌘K</kbd>):</strong> Overwrites the selected keyframe with current view settings.</li>
-                    <li><strong>Play / Stop (<kbd>Space</kbd> or <kbd>⌘P</kbd>):</strong> Loops through the timeline. Selecting multiple keyframes triggers "Section Loop Playback".</li>
-                    <li><strong>Toggle Timeline (<kbd>T</kbd>):</strong> Hides or shows the bottom timeline drawer.</li>
-                    <li><strong>Lock Keyframe 🔒:</strong> Prevents inadvertent parameter modifications.</li>
+                    <li><strong>Add Keyframe (<kbd>⌘K</kbd>):</strong> Record current Yaw, Pitch, Roll, FOV, Distance, and stereo parameters into the timeline.</li>
+                    <li><strong>Update Keyframe (<kbd>⇧⌘K</kbd>):</strong> Overwrite selected keyframe with current view parameters.</li>
+                    <li><strong>Play / Pause (<kbd>Space</kbd> or <kbd>⌘P</kbd>):</strong> Preview camera motions interpolated with smooth spherical Slerp mathematics.</li>
+                    <li><strong>"Apply to All KF" Batch Unification:</strong> Instantly propagate depth strength or color adjustments across every keyframe with one click.</li>
+                    <li><strong>Toggle Timeline (<kbd>T</kbd>):</strong> Show or hide the bottom timeline palette.</li>
                 </ul>
 
-                <h3>5.2 Interpolation & Camera Presets</h3>
+                <h3>5.2 Panoramic Motion Presets</h3>
                 <ul class="feature-list">
-                    <li><strong>9 Easing Curves:</strong> Spline Smooth, Linear, Ease In/Out, Elastic Bounce, Bullet Time (dramatic mid-point slow motion), and more.</li>
-                    <li><strong>Instant Presets:</strong> Apply ready-to-use motions such as Horizontal Swing, Circular Orbit, and Handheld Camera Shake. In v0.2.0, cinematic presets like *Dolly & Swing*, *Floating*, and *Depth Breathing* are added, and *Pulse* is overhauled with realistic ECG heartbeat cardiac rhythms.</li>
-                </ul>
-
-                <h3>5.3 Single-Frame Motion Studio</h3>
-                <p>Design, preview, and export seamless looping wigglegram animations from a single image without touching timeline keyframes.</p>
-                <ul class="feature-list">
-                    <li><strong>Instant Looping Preview:</strong> Pick any camera motion preset and immediately watch your photo spring to life in real-time.</li>
-                    <li><strong>Local Frame Dropping:</strong> Quantize motion temporal playback rate (e.g., 8fps, 12fps) to recreate authentic claymation and retro stop-motion aesthetics.</li>
+                    <li><strong>Horizontal 360° Spin:</strong> Smooth continuous horizontal 360-degree rotation.</li>
+                    <li><strong>Vertical 360° Loop:</strong> Dynamic pitch sweep from zenith through nadir.</li>
+                    <li><strong>Barrel Roll:</strong> Exhilarating roll-axis rotation around the current line of sight.</li>
+                    <li><strong>Little Planet Zoom-In/Out:</strong> Cinematic plunge from a miniature globe into a specific eye-level focal point.</li>
                 </ul>
             </section>
 
             <!-- 6. Video, Spatial Video & Export -->
             <section id="export">
-                <h2>6. Video, Spatial Video & Export</h2>
-                <p>Render your stereoscopic art into top-tier video and image formats.</p>
+                <h2>6. Video, Spatial Video & Image Export (Export)</h2>
+                <p>Render your stereoscopic panoramic creations into high-fidelity video and photography assets.</p>
 
-                <h3>6.1 Video & Spatial Video Formats</h3>
+                <h3>6.1 Video & Spatial Video</h3>
                 <ul class="feature-list">
-                    <li><strong>Apple Vision Pro Spatial Video (MV-HEVC):</strong> Official stereoscopic format. Transfer via AirDrop to Vision Pro or iPhone to view directly in the Photos app in true 3D.</li>
-                    <li><strong>Pro-Grade 4K (2160p) & 60fps:</strong> Crisp ProRes and HEVC output with custom resolution support (256px to 3840px).</li>
-                    <li><strong>Side-by-Side (SBS / HSBS) Video:</strong> Formatted for 3D TVs, VR headsets, and YouTube 3D.</li>
-                    <li><strong>Swing (Wigglegram) Video:</strong> Generates self-contained 3D video loops playable on any screen or social platform.</li>
-                    <li><strong>RGB+D & Depth Video:</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 New</span> Export combined RGB+D video or animated standalone depth maps for compositing in 3D and VFX workflows.</li>
+                    <li><strong>Apple Vision Pro Spatial Video (MV-HEVC):</strong> Export in Apple's official stereoscopic video format, ready to view in the Vision Pro Photos app.</li>
+                    <li><strong>Professional 4K / 8K & 60fps Rendering:</strong> Smooth Apple ProRes, H.265, and H.264 video rendering with customizable resolutions.</li>
+                    <li><strong>ODS 360° Panoramic Stereo Video:</strong> Standard Top-and-Bottom or Side-by-Side formats for YouTube VR and VR headsets.</li>
+                    <li><strong>Wigglegram Swing Video (MP4/MOV):</strong> Loop animations ready for Instagram, X (Twitter), and web sharing.</li>
+                    <li><strong>RGB+D & Depth Pass Video:</strong> Dual-stream and depth-only animations for visual effects pipelines.</li>
                 </ul>
 
-                <h3>6.2 Still Image Formats</h3>
+                <h3>6.2 Still Photography & Depth Maps</h3>
                 <ul class="feature-list">
-                    <li><strong>16-bit Lossless Depth & RGB+D PNG:</strong> <span class="badge" style="background: var(--accent-emerald); color: #000; font-size: 0.75rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">v0.2.0 New</span> Direct export of pixel-exact 16-bit grayscale depth PNGs (<kbd>⌥ ⌘ D</kbd>) and SBS RGB+D PNGs (<kbd>⌥ ⇧ ⌘ D</kbd>). Also supports camera-perspective depth (<kbd>⌃ ⌥ ⌘ D</kbd>) and perspective RGB+D.</li>
-                    <li><strong>Spatial Photo (HEIC):</strong> Preserves 3D depth metadata for Apple ecosystem viewers.</li>
-                    <li><strong>Portrait Photo with Depth (HEIC):</strong> Exported with embedded depth maps, allowing dynamic post-capture aperture blur adjustments in Apple Photos.</li>
-                    <li><strong>SBS / Anaglyph Still Snapshots (PNG/TIFF):</strong> Uncompressed high-resolution captures.</li>
+                    <li><strong>16-bit Lossless Panorama Depth PNG:</strong> Export pristine 16-bit grayscale depth maps (<kbd>⌥ ⌘ D</kbd>) and RGB+D PNGs (<kbd>⌥ ⇧ ⌘ D</kbd>) for Blender, Unreal Engine, and Unity.</li>
+                    <li><strong>Spatial Photos (HEIC):</strong> Apple spatial photo format containing calibrated stereoscopic pairs.</li>
+                    <li><strong>High-Resolution ODS / SBS / Anaglyph Snapshots:</strong> High-DPI photo exports in any stereo display mode.</li>
                 </ul>
             </section>
 
-            <!-- 7. Project Management (.dstereo) -->
+            <!-- 7. Project Management (.pstereo) -->
             <section id="project">
-                <h2>7. Project Management (.dstereo)</h2>
-                <p>Save and organize your projects in the native <strong><code>.dstereo</code></strong> format.</p>
+                <h2>7. Project Management (.pstereo)</h2>
+                <p>Save and organize your projects in the native <strong><code>.pstereo</code></strong> format.</p>
 
-                <h3>7.1 .dstereo Features</h3>
+                <h3>7.1 .pstereo Features</h3>
                 <ul class="feature-list">
-                    <li><strong>Non-Destructive JSON:</strong> Stores source references, depth parameters, camera coordinates, and all keyframe timelines in a clean, lightweight file.</li>
-                    <li><strong>Custom Finder Thumbnails & Quick Look:</strong> Projects feature an embedded stereo badge thumbnail of your first keyframe in macOS Finder.</li>
-                    <li><strong>Asset Relinking:</strong> Automatically prompts for new image locations if source files are moved.</li>
+                    <li><strong>Fully Non-Destructive:</strong> Links to source panoramas, calibrated depth curves, keyframes, and camera orientations are safely stored in a clean JSON container.</li>
+                    <li><strong>Finder Thumbnails & Quick Look:</strong> Generates custom Finder icons and previews badged with PanorStereo branding for instant identification.</li>
+                    <li><strong>Relink Asset Support:</strong> Seamlessly reconnect relocated or renamed source panoramas when opening existing projects.</li>
                 </ul>
 
                 <h3>7.2 Preferences & Accessibility</h3>
                 <ul class="feature-list">
-                    <li><strong>Large Text Mode:</strong> Increases UI typography by 1.2x in Preferences (<kbd>⌘,</kbd>) for enhanced legibility on high-DPI displays.</li>
-                    <li><strong>Dark / Light Adaptive Themes:</strong> Matches system appearance seamlessly.</li>
-                    <li><strong>Automatic Update Verification:</strong> Connected with <code>https://depthstereo.p-media.jp/</code> for safe, hassle-free updates. Manual check is also available via the app menu.</li>
+                    <li><strong>Large Text Mode:</strong> Scale UI typography by ~120% for high-resolution displays or enhanced legibility (<kbd>⌘,</kbd>).</li>
+                    <li><strong>Dark & Light System Appearance:</strong> Flawlessly adapts to macOS system appearance.</li>
+                    <li><strong>In-App Update Checks:</strong> Seamless notifications and downloads powered by <code>https://panorstereo.p-media.jp/</code>.</li>
                 </ul>
             </section>
 
             <!-- 8. Keyboard Shortcuts -->
             <section id="shortcuts">
                 <h2>8. Keyboard Shortcuts Reference</h2>
-                <p>Boost your productivity with quick keyboard shortcuts.</p>
+                <p>Accelerate your production workflow with dedicated keyboard shortcuts.</p>
 
                 <table class="shortcut-table">
-                    <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">File & Project</th></tr>
+                    <tr><th colspan="2" style="background: rgba(255, 255, 255, 0.1); color: var(--accent-white);">File & Project</th></tr>
                     <tr><td>New Project</td><td><kbd>⌘ N</kbd></td></tr>
                     <tr><td>Open Project</td><td><kbd>⌘ O</kbd></td></tr>
                     <tr><td>Save / Save As</td><td><kbd>⌘ S</kbd> / <kbd>⇧ ⌘ S</kbd></td></tr>
-                    <tr><td>Open Image File (Depth Inference)</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
-                    <tr><td>Open Preferences</td><td><kbd>⌘ ,</kbd></td></tr>
+                    <tr><td>Import Panorama (Estimate Depth)</td><td><kbd>⇧ ⌘ O</kbd></td></tr>
+                    <tr><td>Preferences</td><td><kbd>⌘ ,</kbd></td></tr>
+                    <tr><td>Copy Studio Settings (Cross-Series)</td><td><kbd>⌥ ⌘ C</kbd></td></tr>
+                    <tr><td>Paste Studio Settings (Cross-Series)</td><td><kbd>⌥ ⌘ V</kbd></td></tr>
                     
-                    <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">Viewer & Stereo Controls</th></tr>
-                    <tr><td>Pan Camera Left / Right / Up / Down</td><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></td></tr>
-                    <tr><td>Cycle Stereo Modes (Swing/SBS/Anaglyph/Depth/2D)</td><td><kbd>S</kbd></td></tr>
-                    <tr><td>Swap Eyes (Left/Right)</td><td><kbd>X</kbd></td></tr>
+                    <tr><th colspan="2" style="background: rgba(255, 255, 255, 0.1); color: var(--accent-white);">Gururin Viewer & Stereo</th></tr>
+                    <tr><td>Reset View (Front Horizon)</td><td><kbd>⌘ 0</kbd></td></tr>
+                    <tr><td>Look Around (Yaw / Pitch)</td><td>Left Drag</td></tr>
+                    <tr><td>Tilt Horizon (Roll)</td><td><kbd>⌥</kbd> + Left Drag</td></tr>
+                    <tr><td>FOV Zoom (1° to 175°)</td><td>Scroll / Pinch</td></tr>
+                    <tr><td>Cycle Stereo Mode (ODS/SBS/Anaglyph/Swing/Depth/2D)</td><td><kbd>S</kbd></td></tr>
+                    <tr><td>Swap L/R Stereo Views</td><td><kbd>X</kbd></td></tr>
                     <tr><td>Toggle Full Screen</td><td><kbd>F</kbd></td></tr>
-                    <tr><td>Zoom In / Zoom Out</td><td><kbd>⌘ +</kbd> / <kbd>⌘ -</kbd></td></tr>
-                    <tr><td>Stereo Window (Convergence) Closer/Farther</td><td><kbd>⌘ ]</kbd> / <kbd>⌘ [</kbd></td></tr>
-                    <tr><td>Stereo Base (Parallax) Increase/Decrease</td><td><kbd>⌥ ⌘ ]</kbd> / <kbd>⌥ ⌘ [</kbd></td></tr>
-                    <tr><td>Model Offset Forward/Backward</td><td><kbd>⌃ ⌘ ]</kbd> / <kbd>⌃ ⌘ [</kbd></td></tr>
-                    <tr><td>Reset View to Original Composition</td><td><kbd>⌘ 0</kbd></td></tr>
-                    <tr><td>Rotate Virtual Key Light</td><td><kbd>Shift</kbd> + Left Drag</td></tr>
+                    <tr><td>Stereo Window Convergence In/Out</td><td><kbd>⌘ ]</kbd> / <kbd>⌘ [</kbd></td></tr>
+                    <tr><td>Stereo Baseline Expand/Contract</td><td><kbd>⌥ ⌘ ]</kbd> / <kbd>⌥ ⌘ [</kbd></td></tr>
                     
-                    <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">Animation & Timeline</th></tr>
-                    <tr><td>Play / Pause Timeline</td><td><kbd>Space</kbd> / <kbd>⌘ P</kbd></td></tr>
-                    <tr><td>Loop Selected Section</td><td><kbd>⇧ ⌘ P</kbd></td></tr>
+                    <tr><th colspan="2" style="background: rgba(255, 255, 255, 0.1); color: var(--accent-white);">Animation & Timeline</th></tr>
+                    <tr><td>Play / Pause</td><td><kbd>Space</kbd> / <kbd>⌘ P</kbd></td></tr>
+                    <tr><td>Loop Selected Range</td><td><kbd>⇧ ⌘ P</kbd></td></tr>
                     <tr><td>Add Keyframe</td><td><kbd>⌘ K</kbd></td></tr>
                     <tr><td>Update Selected Keyframe</td><td><kbd>⇧ ⌘ K</kbd></td></tr>
                     <tr><td>Duplicate Keyframe</td><td><kbd>⌘ D</kbd></td></tr>
                     <tr><td>Previous / Next Keyframe</td><td><kbd>⌥ ←</kbd> / <kbd>⌥ →</kbd></td></tr>
-                    <tr><td>Duration Increase / Decrease</td><td><kbd>⌘ ↑</kbd> / <kbd>⌘ ↓</kbd></td></tr>
-                    <tr><td>Hold Duration Increase / Decrease</td><td><kbd>⌘ ⇧ ↑</kbd> / <kbd>⌘ ⇧ ↓</kbd></td></tr>
-                    <tr><td>Copy / Paste Timing</td><td><kbd>⌘ ⇧ C</kbd> / <kbd>⌘ ⇧ V</kbd></td></tr>
-                    <tr><td>Toggle Timeline Drawer</td><td><kbd>T</kbd></td></tr>
+                    <tr><td>Toggle Timeline Palette</td><td><kbd>T</kbd></td></tr>
                     
-                    <tr><th colspan="2" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald-glow);">Export</th></tr>
-                    <tr><td>Open Video Export Sheet</td><td><kbd>⌘ E</kbd></td></tr>
+                    <tr><th colspan="2" style="background: rgba(255, 255, 255, 0.1); color: var(--accent-white);">Export</th></tr>
+                    <tr><td>Open Video & Spatial Export Sheet</td><td><kbd>⌘ E</kbd></td></tr>
                     <tr><td>Export Selected Keyframes Video</td><td><kbd>⇧ ⌘ E</kbd></td></tr>
-                    <tr><td>Capture Still Snapshot</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
-                    <tr><td>Save Source 16-bit Depth Map (PNG)</td><td><kbd>⌥ ⌘ D</kbd></td></tr>
-                    <tr><td>Save Source RGB+D Side-by-Side (PNG)</td><td><kbd>⌥ ⇧ ⌘ D</kbd></td></tr>
-                    <tr><td>Save View-Perspective Depth Map (PNG)</td><td><kbd>⌃ ⌥ ⌘ D</kbd></td></tr>
-                    <tr><td>Save View-Perspective RGB+D Side-by-Side (PNG)</td><td><kbd>⌃ ⌥ ⇧ ⌘ D</kbd></td></tr>
+                    <tr><td>Save Viewport Snapshot</td><td><kbd>⇧ ⌥ ⌘ S</kbd></td></tr>
+                    <tr><td>Save 16-bit Lossless Panorama Depth (PNG)</td><td><kbd>⌥ ⌘ D</kbd></td></tr>
+                    <tr><td>Save Panorama RGB+D Side-by-Side (PNG)</td><td><kbd>⌥ ⇧ ⌘ D</kbd></td></tr>
                 </table>
             </section>
 
             <!-- 9. Third-Party Licenses -->
             <section id="license">
                 <h2>9. Third-Party Licenses</h2>
-                <p>DepthStereo incorporates and builds upon outstanding open-source research and technologies:</p>
+                <p>PanorStereo incorporates and builds upon outstanding open-source research and technologies:</p>
                 <ul class="feature-list">
-                    <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - Foundation model for zero-shot metric depth estimation.</li>
-                    <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - Geometry- and surface-normal-focused monocular 3D representation model (Ruicheng/moge-2).</li>
-                    <li><strong>Depth Anything 3:</strong> ByteDance Seed (Apache License 2.0) - Next-generation foundation monocular depth estimation model (DA3Mono-Large).</li>
-                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0 / CC-BY-NC-4.0) - High-efficiency monocular depth estimation.</li>
-                    <li><strong>LaMa (Large Mask Inpainting):</strong> Samsung AI Center (Apache License 2.0) - High-resolution image completion and outpainting.</li>
-                    <li><strong>DDColor:</strong> DAMO Academy, Alibaba Group (Apache License 2.0) - Deep dual-decoder colorization model.</li>
-                    <li><strong>MetalKit & Metal Framework:</strong> Apple Inc. - Hardware-accelerated 3D graphics rendering.</li>
+                    <li><strong>DAP (Depth Any Panoramas):</strong> Carl Wang et al. (Research / Open-Source License) - Omnidirectional foundation depth model for 360° panoramas</li>
+                    <li><strong>Apple Depth Pro:</strong> Apple ML Research (Apple Sample Code License / Research License) - High-resolution metric depth foundation model</li>
+                    <li><strong>MoGe-2:</strong> Microsoft Research (MIT License) - Geometry-focused monocular depth and surface normal model</li>
+                    <li><strong>Depth Anything V2:</strong> TikTok / HKU (Apache License 2.0 / CC-BY-NC-4.0) - High-speed monocular depth foundation model</li>
+                    <li><strong>MetalKit & Apple Metal Framework:</strong> Apple Inc. - Hardware-accelerated 3D spherical raytracing graphics API</li>
                 </ul>
                 <p style="margin-top: 20px; font-size: 0.95rem; color: var(--text-muted);">
-                    © 2026 DepthStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
+                    © 2026 PanorStereo Project. All rights reserved. macOS, Apple Silicon, Metal, Apple Vision Pro, and Core ML are trademarks of Apple Inc., registered in the U.S. and other countries.
                 </p>
             </section>
 
             <div class="docs-footer-nav">
                 <a href="index.html" class="btn-footer-home">
                     <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                    <span>Back to DepthStereo Official Site (HOME)</span>
+                    <span>Back to PanorStereo Official Site (HOME)</span>
                 </a>
             </div>
 

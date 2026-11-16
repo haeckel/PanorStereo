@@ -195,7 +195,7 @@ PanorStereo.xcodeproj は現在 `SHARP/` 共通ソースを参照する構成に
 | 空間写真 | `SpatialPhotoExporter.swift` | ERP ステレオの HEIC に対応させる |
 | 立体視安全性 | `StereoErgonomics.swift` | IPD と極減衰に合わせて再定義する（パノラマには平面の Percival 基準をそのまま当てはめられない） |
 | 3DGS 関連 | `MetalSplatter`, `PLYIO`, `SplatIO`, `InfiniSplatRunner` | PANOR Stereo の初期版では不要。ターゲットから外すことを検討する |
-| UI / デザイン | `macOS_App_Development_Style_Guide.md`, skill `macos-studio-app-standard` | そのまま継承する |
+| UI / デザイン | [`macOS_App_Development_Style_Guide.md`](../../macOS_App_Development_Style_Guide.md), skill `macos-studio-app-standard` | そのまま継承する |
 
 ---
 

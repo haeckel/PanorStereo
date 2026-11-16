@@ -1,7 +1,8 @@
 import Foundation
 import SwiftUI
+import StereoStudioCore
 
-class AppSettings: ObservableObject {
+class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepthSettings {
     @AppStorage("modelPath") var modelPath: String = ""
     
     @Published var stereoMode: Int = UserDefaults.standard.object(forKey: "stereoMode") as? Int ?? 4 {
@@ -116,7 +117,7 @@ class AppSettings: ObservableObject {
     /// 2 = Depth Anything 3 Mono-Large (504px), 3 = Depth Anything V2 Large (518px),
     /// 4 = MoGe-2 ViT-B Normal (504px), 5 = MoGe-2 ViT-L Normal (1104px),
     /// 6 = DAP Panorama 360° (1536x768)
-    @AppStorage("depthModelEngine") var depthModelEngine: Int = 1
+    @AppStorage("depthModelEngine") var depthModelEngine: Int = 6
     @AppStorage("depthAnythingModelPath") var depthAnythingModelPath: String = ""
     @AppStorage("depthGamma") var depthGamma: Double = 1.0
     @AppStorage("depthContrast") var depthContrast: Double = 0.0
@@ -138,24 +139,37 @@ class AppSettings: ObservableObject {
     // MARK: - Gururin 方式 360° 全天球パノラマ設定
     /// 360° 全天球パノラマモード (0: 自動判定, 1: 全天球パノラマ強制ON, 2: 平面展開図OFF)
     @AppStorage("panoramaViewMode") var panoramaViewMode: Int = 0
-    /// パノラマ視野角 (FOV: 1.0° ~ 175.0°, デフォルト 75.0°)
-    @AppStorage("panoramaFov") var panoramaFov: Double = 75.0
-    /// パノラマカメラ距離 (0.0: 中心視点/標準パノラマ, >0.0: トンネルビュー / リトルプラネット球体交差)
-    @AppStorage("panoramaDistance") var panoramaDistance: Double = 0.0
-    /// パノラマ投影方式 (0: トンネルビュー/内面BackSide, 1: リトルプラネット/凸面FrontSide)
+    /// パノラマ視野角 (FOV: 1.0° ~ 179.0°, Gururin デフォルト 120.0°)
+    @AppStorage("panoramaFov") var panoramaFov: Double = 120.0
+    /// パノラマカメラ距離 (Gururin 球半径500基準: 501 ~ 1212, デフォルト 606)
+    @AppStorage("panoramaDistance") var panoramaDistance: Double = 606.0
+    /// パノラマ投影方式 (0: Gururin 単一 BackSide 球面投影固定)
     @AppStorage("panoramaProjection") var panoramaProjection: Int = 0
+    /// 天底三脚マスク（Nadir Protection）の有効/無効
+    @AppStorage("enableNadirProtection") var enableNadirProtection: Bool = true
+    /// 天底三脚マスクのカットオフ仰角（度数: -88.0° ~ -55.0°, 既定 -75.0°）
+    @AppStorage("nadirCutoffDegrees") var nadirCutoffDegrees: Double = -75.0
+    /// パノラマ入力画角タイプ (0: 自動判定, 1: 360° 全天球 ERP, 2: 180° 半天球, 3: 円筒/広角パノラマ)
+    @AppStorage("panoramaInputType") var panoramaInputType: Int = 0
+    /// パノラマ入力水平画角（円筒/広角時の参照角度: 60° ~ 360°）
+    @AppStorage("panoramaInputHFOV") var panoramaInputHFOV: Double = 360.0
+    /// 非2:1（または手動ON）時に大域＋オーバーラップパッチ融合推論 (Mode B) を有効にする
+    @AppStorage("enablePatchHybridInference") var enablePatchHybridInference: Bool = false
+
+    // MARK: - 360° 全天球 Equirectangular 3D 出力設定
+    /// 出力トラック (0: 構図切り出し出力, 1: 360° 全天球 ERP 出力)
+    @AppStorage("exportOutputTrack") var exportOutputTrack: Int = 0
+    /// 全天球 ERP 出力解像度 ("4k", "8k", "native", "custom")
+    @AppStorage("erpExportResolution") var erpExportResolution: String = "4k"
+    /// 全天球 ERP カスタム横解像度 (1眼あたり, 256 ~ 8192)
+    @AppStorage("erpCustomEyeWidth") var erpCustomEyeWidth: Double = 4096.0
+    /// 全天球 ERP 静止画レイアウト (0: TB Full, 1: TB Half, 2: SBS Full, 3: SBS Half, 4: Vision Pro 空間写真 HEIC)
+    @AppStorage("erpImageLayout") var erpImageLayout: Int = 0
+    /// 全天球 ERP 動画フォーマット (0: Vision Pro MV-HEVC + APMP, 1: Quest/YouTube MP4 Top-Bottom, 2: Quest/YouTube MP4 SBS)
+    @AppStorage("erpVideoFormat") var erpVideoFormat: Int = 0
+    /// キーフレームなし時の全天球動画尺（秒）
+    @AppStorage("erpStillVideoDuration") var erpStillVideoDuration: Double = 5.0
     
-    // Outpainting Settings (デフォルトは常にOFF)
-    @Published var outpaintMode: Int = 0 // 0: Off, 1: Generative AI (CoreML SD 1.5)
-    @AppStorage("outpaintDirection") var outpaintDirection: Int = 0 // 0: Both (全体), 1: Horizontal (横のみ), 2: Vertical (縦のみ), 3: Top (上のみ), 4: Bottom (下のみ), 5: Left (左のみ), 6: Right (右のみ)
-    @AppStorage("outpaintAspectTarget") var outpaintAspectTarget: Int = 0 // 0: 元比率, 1: 16:9, 2: 4:3, 3: 1:1, 4: 5:6, 5: 数値入力, 6: 9:16
-    @AppStorage("outpaintCustomWidth") var outpaintCustomWidth: Double = 16.0
-    @AppStorage("outpaintCustomHeight") var outpaintCustomHeight: Double = 9.0
-    @AppStorage("outpaintMargin") var outpaintMargin: Double = 0.15 // 0.00 ~ 0.30
-    @AppStorage("sdInpaintModelPath") var sdInpaintModelPath: String = ""
-    @AppStorage("lamaModelPath") var lamaModelPath: String = ""
-    @AppStorage("embeddingGemmaModelPath") var embeddingGemmaModelPath: String = ""
-    @AppStorage("outpaintColorizeMonochrome") var outpaintColorizeMonochrome: Bool = true
     /// true: AI処理完了後にAIモデルを解放してメモリを返却（メモリ優先・デフォルト）
     /// false: AIモデルを常駐させ、連続処理を高速化（速度優先）
     @Published var releaseAIModelsAfterGeneration: Bool = UserDefaults.standard.object(forKey: "releaseAIModelsAfterGeneration") as? Bool ?? true {
@@ -163,7 +177,10 @@ class AppSettings: ObservableObject {
     }
     
     @Published var useLargeTextMode: Bool = UserDefaults.standard.bool(forKey: "useLargeTextMode") {
-        didSet { UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode") }
+        didSet {
+            UserDefaults.standard.set(useLargeTextMode, forKey: "useLargeTextMode")
+            StudioAccessibilityState.shared.useLargeTextMode = useLargeTextMode
+        }
     }
     
     @Published var isModelLoaded: Bool = false
@@ -196,25 +213,6 @@ class AppSettings: ObservableObject {
     var isAIModelInstalled: Bool {
         DepthAnythingRunner.isAnyCoreMLModelInstalled
     }
-    
-    var isSDInpaintModelInstalled: Bool {
-        CoreMLSDInpaintRunner.isModelAvailable(customPath: sdInpaintModelPath.isEmpty ? nil : sdInpaintModelPath)
-    }
-    
-    var isDDColorModelInstalled: Bool {
-        FileManager.default.fileExists(atPath: DDColorRunner.compiledURL.path) ||
-        FileManager.default.fileExists(atPath: DDColorRunner.packageURL.path)
-    }
-    
-    var isLaMaModelInstalled: Bool {
-        let customPath = lamaModelPath
-        if !customPath.isEmpty && FileManager.default.fileExists(atPath: customPath) {
-            return true
-        }
-        let defaultURL = OutpaintRunner.shared.defaultLaMaPackageURL
-        let weightPath = defaultURL.appendingPathComponent("Data/com.apple.CoreML/weights/weight.bin").path
-        return FileManager.default.fileExists(atPath: weightPath)
-    }
 
     var isDepthAnythingModelInstalled: Bool {
         DepthAnythingRunner.isDefaultModelInstalled
@@ -233,6 +231,19 @@ class AppSettings: ObservableObject {
             self.releaseAIModelsAfterGeneration = true
             UserDefaults.standard.set(true, forKey: "releaseAIModelsAfterGeneration")
         }
+
+        // Gururin 単一表示仕様へのデフォルト移行 (v9)
+        if !UserDefaults.standard.bool(forKey: "didMigrateGururinDefaults_v9") {
+            self.panoramaFov = 120.0
+            self.panoramaDistance = 606.0
+            self.panoramaProjection = 0
+            UserDefaults.standard.set(true, forKey: "didMigrateGururinDefaults_v9")
+        }
+
+        StudioAccessibilityState.shared.useLargeTextMode = self.useLargeTextMode
+        StudioDirtyTracker.onMarkDirty = {
+            AppSettings.shared.isDirty = true
+        }
     }
     
     static let shared = AppSettings()
@@ -241,87 +252,21 @@ class AppSettings: ObservableObject {
         guard !modelPath.isEmpty else { return nil }
         return URL(fileURLWithPath: modelPath)
     }
-}
 
-extension Font {
-    static func appSystem(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
-        let isLarge = AppSettings.shared.useLargeTextMode
-        let scale: CGFloat = isLarge ? 1.2 : 1.0
-        return .system(size: size * scale, weight: weight, design: design)
+    func buildPanorPresetPayload() -> StudioPresetPayload {
+        var payload = buildDepthPresetPayload(sourceApp: "PanorStereo")
+        payload.panoramaDistance = panoramaDistance
+        payload.panoramaViewMode = panoramaViewMode
+        payload.panoramaProjection = panoramaProjection
+        return payload
     }
-    
-    static func appSemantic(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
-        let isLarge = AppSettings.shared.useLargeTextMode
-        let scale: CGFloat = isLarge ? 1.2 : 1.0
-        
-        let baseSize: CGFloat
-        switch style {
-        case .largeTitle: baseSize = 26
-        case .title: baseSize = 22
-        case .title2: baseSize = 19
-        case .title3: baseSize = 17
-        case .headline: baseSize = 15
-        case .body: baseSize = 13
-        case .callout: baseSize = 12
-        case .subheadline: baseSize = 11
-        case .footnote: baseSize = 10
-        case .caption: baseSize = 9
-        case .caption2: baseSize = 8
-        @unknown default: baseSize = 13
-        }
-        
-        return .system(size: baseSize * scale, weight: weight)
+
+    func applyPanorPresetPayload(_ payload: StudioPresetPayload) {
+        applyDepthPresetPayload(payload, allowZeroDisplayMode: true)
+        if let v = payload.panoramaDistance { panoramaDistance = v }
+        if let v = payload.panoramaViewMode { panoramaViewMode = v }
+        if let v = payload.panoramaProjection { panoramaProjection = v }
     }
 }
 
-struct AppSemanticFontModifier: ViewModifier {
-    @ObservedObject var settings = AppSettings.shared
-    let style: Font.TextStyle
-    let weight: Font.Weight
-    
-    func body(content: Content) -> some View {
-        let isLarge = settings.useLargeTextMode
-        let scale: CGFloat = isLarge ? 1.2 : 1.0
-        
-        let baseSize: CGFloat
-        switch style {
-        case .largeTitle: baseSize = 26
-        case .title: baseSize = 22
-        case .title2: baseSize = 19
-        case .title3: baseSize = 17
-        case .headline: baseSize = 15
-        case .body: baseSize = 13
-        case .callout: baseSize = 12
-        case .subheadline: baseSize = 11
-        case .footnote: baseSize = 10
-        case .caption: baseSize = 9
-        case .caption2: baseSize = 8
-        @unknown default: baseSize = 13
-        }
-        
-        return content.font(.system(size: baseSize * scale, weight: weight))
-    }
-}
 
-struct AppSystemFontModifier: ViewModifier {
-    @ObservedObject var settings = AppSettings.shared
-    let size: CGFloat
-    let weight: Font.Weight
-    let design: Font.Design
-    
-    func body(content: Content) -> some View {
-        let isLarge = settings.useLargeTextMode
-        let scale: CGFloat = isLarge ? 1.2 : 1.0
-        return content.font(.system(size: size * scale, weight: weight, design: design))
-    }
-}
-
-extension View {
-    func appSemanticFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
-        self.modifier(AppSemanticFontModifier(style: style, weight: weight))
-    }
-    
-    func appSystemFont(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
-        self.modifier(AppSystemFontModifier(size: size, weight: weight, design: design))
-    }
-}

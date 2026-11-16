@@ -8,6 +8,7 @@ import AppKit
 import Accelerate
 import Metal
 import MetalPerformanceShaders
+import StereoStudioCore
 
 /// Depth Anything V2 (Core ML) ＆ HEIC補助深度 ＆ Apple Vision ネイティブ深度推論ランナー
 /// 1枚の2D画像から高精度な正規化 Disparity Map (0.0=奥 ~ 1.0=手前) と RGB CGImage を高速生成する。
@@ -226,6 +227,7 @@ public final class DepthAnythingRunner: ObservableObject {
     }
 
     @Published public var isProcessing: Bool = false
+    @Published public var hasDepthMap: Bool = false
     @Published public var statusMessage: String = ""
     @Published public var lastSourceType: DepthSourceType = .depthAnythingV2
     @Published public var lastInferenceTimeMs: Double = 0.0
@@ -284,9 +286,13 @@ public final class DepthAnythingRunner: ObservableObject {
         }
         if Thread.isMainThread {
             self.isRestoredFromProject = false
+            self.hasDepthMap = false
+            self.lastInferenceTimeMs = 0.0
         } else {
             DispatchQueue.main.async {
                 self.isRestoredFromProject = false
+                self.hasDepthMap = false
+                self.lastInferenceTimeMs = 0.0
             }
         }
     }
@@ -409,23 +415,17 @@ public final class DepthAnythingRunner: ObservableObject {
 
     /// デフォルトのモデル保存ディレクトリ (~/Library/Application Support/PanorStereo/Models)
     public static var defaultModelsDirectory: URL {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("PanorStereo/Models", isDirectory: true)
+        StudioModelLocator.preferredStorageDirectory(appFolder: "PanorStereo", subpath: "Models", createIfMissing: false)
     }
 
     /// DepthStereo モデル保存ディレクトリ (~/Library/Application Support/DepthStereo/Models)
     public static var depthStereoModelsDirectory: URL {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("DepthStereo/Models", isDirectory: true)
+        StudioModelLocator.preferredStorageDirectory(appFolder: "DepthStereo", subpath: "Models", createIfMissing: false)
     }
 
     /// 旧バージョンのレガシーモデル保存ディレクトリ (~/Library/Application Support/SplatStereo/Models)
     public static var legacyModelsDirectory: URL {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("SplatStereo/Models", isDirectory: true)
+        StudioModelLocator.preferredStorageDirectory(appFolder: "SplatStereo", subpath: "Models", createIfMissing: false)
     }
 
     public static var defaultSmallModelURL: URL {
@@ -438,9 +438,13 @@ public final class DepthAnythingRunner: ObservableObject {
     /// 指定した深度エンジンのローカルモデルURLを探索する (.mlmodelc または .mlpackage)
     public static func modelURL(for engine: DepthEngine) -> URL? {
         let fm = FileManager.default
-        var searchDirs = [defaultModelsDirectory, depthStereoModelsDirectory, legacyModelsDirectory]
+        var searchDirs = StudioModelLocator.existingModelRoots(preferredAppFolder: "PanorStereo", subpath: "Models").map(\.url)
         if engine == .depthPro {
-            searchDirs.append(URL(fileURLWithPath: "/Users/okano/Library/Application Support/DepthMakerMac", isDirectory: true))
+            searchDirs += StudioModelLocator.existingModelRoots(
+                preferredAppFolder: "PanorStereo",
+                subpath: "",
+                includeLegacyFallback: true
+            ).map(\.url)
         }
 
         for dir in searchDirs {
@@ -595,18 +599,7 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         // 1. EXIF Orientation を正しく適用したフル解像度 CGImage の読み込み
-        var cgImage = try Self.loadOrientedCGImage(from: imageURL)
-
-        // 2. 白黒写真の自動カラー化 (DDColorがインストール済み＆設定ONの場合)
-        if AppSettings.shared.outpaintColorizeMonochrome && OutpaintRunner.isMonochromeImage(cgImage) {
-            await MainActor.run {
-                self.statusMessage = "モノクロ写真をAIカラー化中 (DDColor)..."
-            }
-            let ddColorModel = await DDColorRunner.shared.loadModel()
-            if let colorized = try? SemanticColorizer.colorize(monochromeImage: cgImage, colorModel: ddColorModel) {
-                cgImage = colorized
-            }
-        }
+        let cgImage = try Self.loadOrientedCGImage(from: imageURL)
 
         let imageFileName = imageURL.lastPathComponent
 
@@ -631,6 +624,7 @@ public final class DepthAnythingRunner: ObservableObject {
                 self.lastSourceType = restored.sourceType
                 self.lastInferenceTimeMs = elapsedMs
                 self.isRestoredFromProject = true
+                self.hasDepthMap = true
                 self.statusMessage = String(format: "保存済みデプスマップ復元完了 (%.0f ms)", elapsedMs)
             }
             return DepthInferenceResult(
@@ -662,6 +656,7 @@ public final class DepthAnythingRunner: ObservableObject {
                 self.lastSourceType = .embeddedHEIC
                 self.lastInferenceTimeMs = elapsedMs
                 self.isRestoredFromProject = false
+                self.hasDepthMap = true
                 self.statusMessage = String(format: "HEIC内蔵Disparity読込完了 (%.0f ms)", elapsedMs)
             }
             return DepthInferenceResult(
@@ -674,7 +669,30 @@ public final class DepthAnythingRunner: ObservableObject {
             )
         }
 
-        // 4. ユーザー選択のAI深度エンジンを最優先とし、未導入時はインストール済みの他エンジンへフォールバック
+        // 4. 共通推論パスへ委譲
+        return try await inferDepth(
+            from: cgImage,
+            imageFileName: imageFileName,
+            imageURL: imageURL,
+            allowPatchHybrid: true,
+            releaseAfterInference: AppSettings.shared.releaseAIModelsAfterGeneration,
+            startTime: t0
+        )
+    }
+
+    /// CGImage から直接深度推論を実行する（静止画・動画フレーム共通）
+    public func inferDepth(
+        from cgImage: CGImage,
+        imageFileName: String = "frame.png",
+        imageURL: URL? = nil,
+        allowPatchHybrid: Bool = true,
+        releaseAfterInference: Bool? = nil,
+        startTime: CFAbsoluteTime? = nil
+    ) async throws -> DepthInferenceResult {
+        let t0 = startTime ?? CFAbsoluteTimeGetCurrent()
+        let shouldRelease = releaseAfterInference ?? AppSettings.shared.releaseAIModelsAfterGeneration
+
+        // ユーザー選択のAI深度エンジンを最優先とし、未導入時はインストール済みの他エンジンへフォールバック
         let selectedEngine = DepthEngine(rawValue: AppSettings.shared.depthModelEngine) ?? .depthPro
         var candidateEngines: [DepthEngine] = [selectedEngine]
 
@@ -698,7 +716,53 @@ public final class DepthAnythingRunner: ObservableObject {
             candidateEngines.append(fb)
         }
 
-        for engine in candidateEngines where Self.isModelInstalled(for: engine) {
+        let installedCandidates = candidateEngines.filter { Self.isModelInstalled(for: $0) }
+
+        // Mode B: 非 2:1 パノラマ（180°半天球 / 円筒・広角）またはユーザー指定時の大域＋オーバーラップパッチ融合推論
+        let inputType = AppSettings.shared.panoramaInputType
+        let isNon2to1Aspect = (aspect > 2.2) || (aspect >= 0.9 && aspect <= 1.1)
+        let shouldUsePatchHybrid = allowPatchHybrid
+            && !installedCandidates.isEmpty
+            && (AppSettings.shared.enablePatchHybridInference || inputType == 2 || inputType == 3 || (inputType == 0 && isNon2to1Aspect))
+
+        if shouldUsePatchHybrid,
+           let hybridResult = try? await runPanoramicPatchHybridInference(
+               cgImage: cgImage,
+               candidateEngines: installedCandidates
+           ) {
+            updateCachedDepthState(CachedDepthState(
+                imageFileName: imageFileName,
+                nativeValues: hybridResult.values,
+                nativeWidth: hybridResult.width,
+                nativeHeight: hybridResult.height,
+                sourceType: hybridResult.sourceType,
+                encodedPNGData: nil,
+                colorImage: cgImage,
+                imageURL: imageURL
+            ))
+
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+            if shouldRelease {
+                releaseModel()
+            }
+            await MainActor.run {
+                self.lastSourceType = hybridResult.sourceType
+                self.lastInferenceTimeMs = elapsedMs
+                self.isRestoredFromProject = false
+                self.hasDepthMap = true
+                self.statusMessage = String(format: "パッチ融合深度推論完了 (%.0f ms)", elapsedMs)
+            }
+            return DepthInferenceResult(
+                colorImage: cgImage,
+                disparityValues: hybridResult.values,
+                depthWidth: hybridResult.width,
+                depthHeight: hybridResult.height,
+                sourceType: hybridResult.sourceType,
+                inferenceTimeMs: elapsedMs
+            )
+        }
+
+        for engine in installedCandidates {
             await MainActor.run {
                 self.statusMessage = "\(engine.displayName) で推論中..."
             }
@@ -715,13 +779,14 @@ public final class DepthAnythingRunner: ObservableObject {
                 ))
 
                 let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
-                if AppSettings.shared.releaseAIModelsAfterGeneration {
+                if shouldRelease {
                     releaseModel()
                 }
                 await MainActor.run {
                     self.lastSourceType = engine.sourceType
                     self.lastInferenceTimeMs = elapsedMs
                     self.isRestoredFromProject = false
+                    self.hasDepthMap = true
                     self.statusMessage = String(format: "%@ 推論完了 (%.0f ms)", engine.shortLabel, elapsedMs)
                 }
                 return DepthInferenceResult(
@@ -757,6 +822,7 @@ public final class DepthAnythingRunner: ObservableObject {
             self.lastSourceType = .visionNative
             self.lastInferenceTimeMs = elapsedMs
             self.isRestoredFromProject = false
+            self.hasDepthMap = true
             self.statusMessage = String(format: "Vision 深度生成完了 (%.0f ms)", elapsedMs)
         }
         return DepthInferenceResult(
@@ -815,6 +881,304 @@ public final class DepthAnythingRunner: ObservableObject {
             let res = try Self.runCoreMLDepthInference(vnModel: vnModel, cgImage: cgImage)
             return (res.values, res.width, res.height, res.values, res.width, res.height)
         }
+    }
+
+    // MARK: - Mode B: Panoramic Patch Hybrid Inference
+
+    /// 非2:1パノラマ（180°半天球 / 円筒・広角）または高精細パッチ融合推論 (Mode B)
+    /// 1) 大域深度 D_global を取得 2) 30%オーバーラップするパッチを切り出し高精細推論
+    /// 3) 最小二乗線形フィット (D'_i = a_i D_i + b_i) + 2D コサイン窓ブレンドで統合
+    private func runPanoramicPatchHybridInference(
+        cgImage: CGImage,
+        candidateEngines: [DepthEngine]
+    ) async throws -> (values: [Float], width: Int, height: Int, sourceType: DepthSourceType)? {
+        guard let globalEngine = candidateEngines.first else { return nil }
+
+        let imgW = cgImage.width
+        let imgH = cgImage.height
+        let aspect = Float(imgW) / Float(max(1, imgH))
+
+        await MainActor.run {
+            self.statusMessage = "Mode B: 大域深度マップを解析中..."
+        }
+
+        // 1. 大域深度 D_global の取得（横長非2:1で DAP を使う場合は 2:1 赤道帯パディングで歪みを抑制）
+        var globalValues: [Float] = []
+        var globalW = 0
+        var globalH = 0
+
+        if globalEngine == .dapPanorama && aspect > 2.2,
+           let padded = Self.createEquirectangularPaddedImage(from: cgImage),
+           let paddedRes = try? await runSingleEngineInference(engine: .dapPanorama, cgImage: padded.image) {
+            let startRow = max(0, min(paddedRes.height - 1, Int(floor(padded.bandTopNorm * Float(paddedRes.height)))))
+            let endRow = max(startRow + 1, min(paddedRes.height, Int(ceil(padded.bandBottomNorm * Float(paddedRes.height)))))
+            let croppedH = endRow - startRow
+            globalW = paddedRes.width
+            globalH = croppedH
+            globalValues = Array(paddedRes.values[(startRow * globalW)..<(endRow * globalW)])
+        } else if let res = try? await runSingleEngineInference(engine: globalEngine, cgImage: cgImage) {
+            globalValues = res.values
+            globalW = res.width
+            globalH = res.height
+        } else {
+            return nil
+        }
+
+        guard globalW > 0, globalH > 0, !globalValues.isEmpty else { return nil }
+
+        // 2. パッチ推論用エンジン選定（DAP以外の単眼高精細エンジンを優先）
+        let patchEngine = candidateEngines.first(where: { $0 != .dapPanorama }) ?? globalEngine
+
+        // 30% オーバーラップのグリッド分割
+        let overlap: Float = 0.30
+        let cols = min(6, max(2, Int(ceil(aspect * 1.35))))
+        let rows = (aspect < 1.55) ? 2 : 1
+        let patchNormW = 1.0 / (1.0 + Float(max(0, cols - 1)) * (1.0 - overlap))
+        let patchNormH = (rows == 1) ? 1.0 : (1.0 / (1.0 + Float(max(0, rows - 1)) * (1.0 - overlap)))
+
+        let outW = min(max(globalW * 2, 1024), 2048)
+        let outH = max(128, Int(round(Float(outW) / max(0.25, aspect))))
+        var accumDepth = [Float](repeating: 0, count: outW * outH)
+        var accumWeight = [Float](repeating: 0, count: outW * outH)
+
+        let totalPatches = rows * cols
+        var completedPatches = 0
+
+        for r in 0..<rows {
+            let y0Norm: Float = (rows == 1) ? 0.0 : ((r == rows - 1) ? max(0.0, 1.0 - patchNormH) : Float(r) * patchNormH * (1.0 - overlap))
+            let y1Norm = min(1.0, y0Norm + patchNormH)
+
+            for c in 0..<cols {
+                let x0Norm: Float = (c == cols - 1) ? max(0.0, 1.0 - patchNormW) : Float(c) * patchNormW * (1.0 - overlap)
+                let x1Norm = min(1.0, x0Norm + patchNormW)
+
+                completedPatches += 1
+                await MainActor.run {
+                    self.statusMessage = "Mode B: 高精細パッチ推論中 (\(completedPatches)/\(totalPatches))..."
+                }
+
+                let px = max(0, min(imgW - 16, Int(floor(x0Norm * Float(imgW)))))
+                let py = max(0, min(imgH - 16, Int(floor(y0Norm * Float(imgH)))))
+                let pw = max(16, min(imgW - px, Int(ceil((x1Norm - x0Norm) * Float(imgW)))))
+                let ph = max(16, min(imgH - py, Int(ceil((y1Norm - y0Norm) * Float(imgH)))))
+
+                let cropRect = CGRect(x: px, y: py, width: pw, height: ph)
+                guard let patchCG = cgImage.cropping(to: cropRect),
+                      let patchRes = try? await runSingleEngineInference(engine: patchEngine, cgImage: patchCG),
+                      patchRes.width > 0, patchRes.height > 0 else {
+                    continue
+                }
+
+                // 3. 大域深度 D_global に対する最小二乗線形フィット (D'_i = a_i * D_i + b_i)
+                let (scaleA, offsetB) = Self.fitPatchToGlobalLeastSquares(
+                    patchValues: patchRes.values,
+                    patchW: patchRes.width,
+                    patchH: patchRes.height,
+                    globalValues: globalValues,
+                    globalW: globalW,
+                    globalH: globalH,
+                    x0Norm: x0Norm,
+                    x1Norm: x1Norm,
+                    y0Norm: y0Norm,
+                    y1Norm: y1Norm
+                )
+
+                // 4. 2D コサイン窓 (cos^2 フェザー) で出力キャンバスへブレンド
+                let outX0 = max(0, Int(floor(x0Norm * Float(outW))))
+                let outX1 = min(outW, Int(ceil(x1Norm * Float(outW))))
+                let outY0 = max(0, Int(floor(y0Norm * Float(outH))))
+                let outY1 = min(outH, Int(ceil(y1Norm * Float(outH))))
+
+                let spanX = max(1e-5, x1Norm - x0Norm)
+                let spanY = max(1e-5, y1Norm - y0Norm)
+
+                for oy in outY0..<outY1 {
+                    let vGlobal = (Float(oy) + 0.5) / Float(outH)
+                    let vLocal = max(0.0, min(1.0, (vGlobal - y0Norm) / spanY))
+
+                    var wy: Float = 1.0
+                    if r > 0 && vLocal < overlap {
+                        let t = max(0.0, min(1.0, vLocal / overlap))
+                        wy *= 0.5 - 0.5 * cos(Float.pi * t)
+                    }
+                    if r < rows - 1 && (1.0 - vLocal) < overlap {
+                        let t = max(0.0, min(1.0, (1.0 - vLocal) / overlap))
+                        wy *= 0.5 - 0.5 * cos(Float.pi * t)
+                    }
+
+                    let rowOffset = oy * outW
+                    for ox in outX0..<outX1 {
+                        let uGlobal = (Float(ox) + 0.5) / Float(outW)
+                        let uLocal = max(0.0, min(1.0, (uGlobal - x0Norm) / spanX))
+
+                        var wx: Float = 1.0
+                        if c > 0 && uLocal < overlap {
+                            let t = max(0.0, min(1.0, uLocal / overlap))
+                            wx *= 0.5 - 0.5 * cos(Float.pi * t)
+                        }
+                        if c < cols - 1 && (1.0 - uLocal) < overlap {
+                            let t = max(0.0, min(1.0, (1.0 - uLocal) / overlap))
+                            wx *= 0.5 - 0.5 * cos(Float.pi * t)
+                        }
+
+                        let w = max(1e-5, wx * wy)
+                        let dPatch = Self.sampleBilinear(
+                            values: patchRes.values,
+                            width: patchRes.width,
+                            height: patchRes.height,
+                            u: uLocal,
+                            v: vLocal
+                        )
+                        let idx = rowOffset + ox
+                        accumDepth[idx] += w * (scaleA * dPatch + offsetB)
+                        accumWeight[idx] += w
+                    }
+                }
+            }
+        }
+
+        // 未カバー領域があれば D_global で補完しつつ最終正規化
+        var fused = [Float](repeating: 0, count: outW * outH)
+        for oy in 0..<outH {
+            let vGlobal = (Float(oy) + 0.5) / Float(outH)
+            let rowOffset = oy * outW
+            for ox in 0..<outW {
+                let idx = rowOffset + ox
+                if accumWeight[idx] > 1e-4 {
+                    fused[idx] = accumDepth[idx] / accumWeight[idx]
+                } else {
+                    let uGlobal = (Float(ox) + 0.5) / Float(outW)
+                    fused[idx] = Self.sampleBilinear(
+                        values: globalValues,
+                        width: globalW,
+                        height: globalH,
+                        u: uGlobal,
+                        v: vGlobal
+                    )
+                }
+            }
+        }
+
+        return (fused, outW, outH, patchEngine.sourceType)
+    }
+
+    private static func createEquirectangularPaddedImage(from cgImage: CGImage) -> (image: CGImage, bandTopNorm: Float, bandBottomNorm: Float)? {
+        let w = cgImage.width
+        let h = cgImage.height
+        let targetW = w
+        let targetH = max(h, w / 2)
+        guard targetH > h,
+              let colorSpace = cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: nil,
+                width: targetW,
+                height: targetH,
+                bitsPerComponent: 8,
+                bytesPerRow: targetW * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            return nil
+        }
+        ctx.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: targetW, height: targetH))
+
+        let yOffset = (targetH - h) / 2
+        ctx.draw(cgImage, in: CGRect(x: 0, y: yOffset, width: w, height: h))
+        guard let outImage = ctx.makeImage() else { return nil }
+
+        // CGContext は左下原点のため、上端・下端の正規化Y座標を反転して計算
+        let topNorm = Float(targetH - (yOffset + h)) / Float(targetH)
+        let bottomNorm = Float(targetH - yOffset) / Float(targetH)
+        return (outImage, topNorm, bottomNorm)
+    }
+
+    private static func fitPatchToGlobalLeastSquares(
+        patchValues: [Float],
+        patchW: Int,
+        patchH: Int,
+        globalValues: [Float],
+        globalW: Int,
+        globalH: Int,
+        x0Norm: Float,
+        x1Norm: Float,
+        y0Norm: Float,
+        y1Norm: Float
+    ) -> (a: Float, b: Float) {
+        let sampleGrid = 40
+        var xs = [Float]()
+        var ys = [Float]()
+        xs.reserveCapacity(sampleGrid * sampleGrid)
+        ys.reserveCapacity(sampleGrid * sampleGrid)
+
+        var sumX: Double = 0
+        var sumY: Double = 0
+
+        for sy in 0..<sampleGrid {
+            let vLocal = (Float(sy) + 0.5) / Float(sampleGrid)
+            let vGlobal = y0Norm + vLocal * (y1Norm - y0Norm)
+            for sx in 0..<sampleGrid {
+                let uLocal = (Float(sx) + 0.5) / Float(sampleGrid)
+                let uGlobal = x0Norm + uLocal * (x1Norm - x0Norm)
+                let x = sampleBilinear(values: patchValues, width: patchW, height: patchH, u: uLocal, v: vLocal)
+                let y = sampleBilinear(values: globalValues, width: globalW, height: globalH, u: uGlobal, v: vGlobal)
+                if x.isFinite && y.isFinite {
+                    xs.append(x)
+                    ys.append(y)
+                    sumX += Double(x)
+                    sumY += Double(y)
+                }
+            }
+        }
+
+        let n = Double(xs.count)
+        guard n > 8 else { return (1.0, 0.0) }
+        let meanX = sumX / n
+        let meanY = sumY / n
+
+        var cov: Double = 0
+        var varX: Double = 0
+        for i in 0..<xs.count {
+            let dx = Double(xs[i]) - meanX
+            let dy = Double(ys[i]) - meanY
+            cov += dx * dy
+            varX += dx * dx
+        }
+
+        if varX < 1e-8 {
+            return (1.0, Float(meanY - meanX))
+        }
+        let rawA = Float(cov / varX)
+        let clampedA = max(0.15, min(6.0, rawA))
+        let b = Float(meanY - Double(clampedA) * meanX)
+        return (clampedA, b)
+    }
+
+    private static func sampleBilinear(
+        values: [Float],
+        width: Int,
+        height: Int,
+        u: Float,
+        v: Float
+    ) -> Float {
+        guard width > 0, height > 0, !values.isEmpty else { return 0 }
+        let fx = max(0, min(Float(width - 1), u * Float(width - 1)))
+        let fy = max(0, min(Float(height - 1), v * Float(height - 1)))
+        let x0 = Int(floor(fx))
+        let y0 = Int(floor(fy))
+        let x1 = min(width - 1, x0 + 1)
+        let y1 = min(height - 1, y0 + 1)
+        let tx = fx - Float(x0)
+        let ty = fy - Float(y0)
+
+        let v00 = values[y0 * width + x0]
+        let v10 = values[y0 * width + x1]
+        let v01 = values[y1 * width + x0]
+        let v11 = values[y1 * width + x1]
+
+        let top = v00 + (v10 - v00) * tx
+        let bot = v01 + (v11 - v01) * tx
+        return top + (bot - top) * ty
     }
 
     // MARK: - External Grayscale Depth Map Loader

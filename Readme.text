@@ -4,6 +4,54 @@ PanorStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+PanorStereo v0.3.2 リリースノート / Release Notes (2026.11.16)
+
+==================================================
+【PanorStereo v0.3.2 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.3.2 新機能・ハイライト】
+- パノラマ「カメラ引き距離（Distance）」の調整範囲を 0〜1212 に拡張:
+  - 従来の 501〜1212 から下限を 0（球中心）まで開放し、「0=球中心 / 500=球面 / 606=Gururin標準 / 1212=最大引き」として球面内側へのズームインからリトルプラネットまでシームレスに連続制御可能に。
+- Metal シェーダー距離計算の統一修正:
+  - DepthMeshRenderer における panoDistance の正規化計算を全範囲で統一し、低値域（0〜500）でも破綻なく滑らかにレンダリングされるよう改善。
+
+==================================================
+[v0.3.2 New Features & Highlights]
+==================================================
+- Expanded Panoramic Camera Distance Range (0–1212):
+  - Extended the lower bound from 501 down to 0 (sphere center), enabling seamless continuous camera movement from inside the sphere center (0), through the sphere surface (500) and Gururin standard (606), out to Little Planet view (1212).
+- Unified Metal Shader Distance Normalization:
+  - Standardized panoDistance scaling in DepthMeshRenderer across the full 0–1212 range for smooth, artifact-free rendering near and inside the sphere center.
+
+==================================================
+
+PanorStereo v0.3.1 リリースノート / Release Notes (2026.11.16)
+
+==================================================
+【PanorStereo v0.3.1 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.3.1 新機能・ハイライト】
+- 360° 全天球 ERP 動画書き出しの立体視方式対応:
+  - 「360° 全天球 3D 動画」のフォーマット選択に「現在の立体視方式 (インスペクター設定)」を追加。ODS 左右眼から SBS、Half-SBS、LR/RL、偏光、Dubois/カラー/グレイ アナグリフ、2D、Depth の各立体視方式で 360° 動画として書き出し可能に。
+- パノラマ立体視プレビューの視差スケーリング改善:
+  - パノラマ視差の距離減衰（1/D）を解除し、広角 FOV による画面圧縮を補正する fovStereoScale を導入。ステレオベース 20 の初期値でも自然でくっきりとした視差を実現し、レイマーチング精度も 32 ステップに向上。
+- 動画出力モードの初期設定・Depth モード対応:
+  - 起動時のデフォルト出力モードを「構図切り出し」に設定し、構図切り出し動画書き出しにおける Depth モード出力にも対応。
+
+==================================================
+[v0.3.1 New Features & Highlights]
+==================================================
+- 360° Equirectangular ERP Video Export with Inspector Stereo Modes:
+  - Added "Current Stereo Mode (Inspector Setting)" to 360° Video export, supporting SBS, Half-SBS, LR/RL, Interlaced, Dubois/Color/Gray Anaglyph, 2D, and Depth formats.
+- Panoramic Stereo Preview Parallax Scaling Optimization:
+  - Removed distance-based (1/D) parallax attenuation and introduced fovStereoScale compensation for wide-angle views with 32-step raymarching precision.
+- Default Framing Crop Mode & Depth Mode Support:
+  - Defaults video export mode to Framing Crop on launch and enables Depth pass video export in Framing Crop mode.
+
+==================================================
+
 PanorStereo v0.3.0 リリースノート / Release Notes (2026.11.16)
 
 ==================================================

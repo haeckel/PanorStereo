@@ -141,7 +141,7 @@ class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepth
     @AppStorage("panoramaViewMode") var panoramaViewMode: Int = 0
     /// パノラマ視野角 (FOV: 1.0° ~ 179.0°, Gururin デフォルト 120.0°)
     @AppStorage("panoramaFov") var panoramaFov: Double = 120.0
-    /// パノラマカメラ距離 (Gururin 球半径500基準: 501 ~ 1212, デフォルト 606)
+    /// パノラマカメラ距離 (Gururin 球半径500基準: 0 ~ 1212, デフォルト 606)
     @AppStorage("panoramaDistance") var panoramaDistance: Double = 606.0
     /// パノラマ投影方式 (0: Gururin 単一 BackSide 球面投影固定)
     @AppStorage("panoramaProjection") var panoramaProjection: Int = 0

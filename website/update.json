@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.3.1",
+  "latest_version": "0.3.2",
   "release_date": "2026/11/16",
   "download_url": "https://panorstereo.p-media.jp/PanorStereo.dmg",
   "changelog": {
-    "ja": "【PanorStereo 0.3.1 アップデート】\n・360° 全天球 ERP 動画書き出しの立体視方式対応：「360° 全天球 3D 動画」のフォーマット選択に「現在の立体視方式 (インスペクター設定)」を追加。ODS 左右眼から SBS、Half-SBS、LR/RL、偏光、Dubois/カラー/グレイ アナグリフ、2D、Depth の各立体視方式で 360° 動画として書き出し可能に。\n・パノラマ立体視プレビューの視差スケーリング改善：パノラマ視差の距離減衰（1/D）を解除し、広角 FOV による画面圧縮を補正する fovStereoScale を導入。ステレオベース 20 の初期値でも前景から遠景まで自然でくっきりとした視差を実現。レイマーチング精度も 32 ステップに向上。\n・動画出力モードの初期設定と案内文：起動時のデフォルト出力モードを「🎥 構図切り出し」に設定し、「🌐 360° 全天球 ERP」タブに用途案内を追加。「360° 全天球動画を書き出す」ボタンの文字視認性を改善。\n・構図切り出し動画書き出しにおける Depth モード対応：立体視方式「Depth」選択時も深度パス動画として書き出せるよう統一。",
-    "en": "[PanorStereo 0.3.1 Update]\n- 360° Equirectangular ERP Video Export with Inspector Stereo Modes: Added 'Current Stereo Mode (Inspector Setting)' to 360° Video export. Generates 360° videos in SBS, Half-SBS, LR/RL, Interlaced, Dubois/Color/Gray Anaglyph, 2D, and Depth formats.\n- Panoramic Stereo Preview Parallax Scaling Optimization: Removed distance-based (1/D) parallax attenuation and introduced fovStereoScale compensation for wide-angle views, delivering clear, natural depth at default stereo base 20 with 32-step raymarching precision.\n- Default Framing Crop Mode & Guidance: Defaults export mode to Framing Crop on launch, adds guidance in the 360° ERP tab, and improves export button text contrast.\n- Framing Crop Video Depth Mode Support: Enables direct depth pass video export when the Depth stereo mode is active."
+    "ja": "【PanorStereo 0.3.2 アップデート】\n・パノラマ「カメラ引き距離（Distance）」の調整範囲を 0〜1212 に拡張：従来の 501〜1212 から下限を 0（球中心）まで開放し、0=球中心 / 500=球面 / 606=Gururin標準 / 1212=最大引き として球面内側へのズームインからリトルプラネットまでシームレスに連続制御可能に。\n・Metal シェーダー距離計算の統一修正：DepthMeshRenderer における panoDistance の正規化計算を全範囲で統一し、低値域（0〜500）でも破綻なく滑らかにレンダリングされるよう改善。",
+    "en": "[PanorStereo 0.3.2 Update]\n- Expanded Panoramic Camera Distance Range (0–1212): Extended the lower bound from 501 down to 0 (sphere center), enabling seamless continuous camera movement from inside the sphere center (0), through the sphere surface (500) and Gururin standard (606), out to Little Planet view (1212).\n- Unified Metal Shader Distance Normalization: Standardized panoDistance scaling in DepthMeshRenderer across the full 0–1212 range for smooth, artifact-free rendering near and inside the sphere center."
   },
   "minimum_supported_version": "0.0.1"
 }

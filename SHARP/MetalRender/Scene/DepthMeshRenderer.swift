@@ -32,7 +32,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var isPanoramaMode: Bool = false
         /// パノラマ視野角 (度数, Gururin デフォルト 120°, 範囲 1.0° ~ 179.0°)
         public var fovDegrees: Float = 120.0
-        /// パノラマカメラ距離 (Gururin 球半径500基準: 501 ~ 1212, デフォルト 606)
+        /// パノラマカメラ距離 (Gururin 球半径500基準: 0 ~ 1212, デフォルト 606)
         public var panoramaDistance: Float = 606.0
         /// パノラマ投影方式 (0: Gururin 単一 BackSide 球面投影固定)
         public var panoramaProjection: Int = 0
@@ -132,7 +132,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var isPanoramaMode: UInt32 = 0 // 0: 平面DIBR, 1: 360°全天球ODSパノラマ (Gururin方式)
         var fovDegrees: Float = 120.0 // パノラマ視野角 (Gururin 1°~179°)
         var ipdMeters: Float = 0.065 // 瞳孔間距離
-        var panoDistance: Float = 606.0 // パノラマカメラ距離 (Gururin 球半径500基準: 501~1212)
+        var panoDistance: Float = 606.0 // パノラマカメラ距離 (Gururin 球半径500基準: 0~1212)
         var panoProjection: UInt32 = 0 // 0: Gururin 単一 BackSide 球面投影固定
         var enableNadirProtection: UInt32 = 1 // 1: 天底三脚マスク有効
         var nadirCutoffDegrees: Float = -75.0 // 天底カットオフ仰角 (deg)
@@ -1408,7 +1408,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             float3 dWorld = normalize(float3(d2.x * cY - d2.z * sY, d2.y, d2.x * sY + d2.z * cY));
 
             // 5. カメラ距離・投影方式 (Gururin 球半径500基準 -> 正規化半径1.0へ換算)
-            D = (u.panoDistance > 10.0f) ? (u.panoDistance / 500.0f) : max(0.0f, u.panoDistance);
+            D = max(0.0f, u.panoDistance / 500.0f);
             float3 pEqui;
             evalPanoramaDirection(0u, scr, halfFovRad, D, u.camRoll, pitch, cY, sY, dWorld, pEqui, sphereAlpha);
 

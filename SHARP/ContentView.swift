@@ -1802,7 +1802,7 @@ struct ContentView: View {
                         .tint(.brightBlue)
                     }
 
-                    // 5. カメラ引き距離 (Distance) 501〜1212 (Gururin デフォルト: 606)
+                    // 5. カメラ引き距離 (Distance) 0〜1212 (Gururin デフォルト: 606)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text("camera_distance_full")
@@ -1813,18 +1813,18 @@ struct ContentView: View {
                                 settings.panoramaDistance = 606.0
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
-                            NumericInput(value: $settings.panoramaDistance, range: 501.0...1212.0, format: "%.0f") {
+                            NumericInput(value: $settings.panoramaDistance, range: 0.0...1212.0, format: "%.0f") {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         }
-                        Slider(value: $settings.panoramaDistance, in: 501.0...1212.0, step: 1.0, onEditingChanged: { editing in
+                        Slider(value: $settings.panoramaDistance, in: 0.0...1212.0, step: 1.0, onEditingChanged: { editing in
                             if !editing {
                                 syncSelectedKeyframeFromGlobalSettings()
                             }
                         })
                         .tint(.brightBlue)
 
-                        Text("501=球面近接 / 606=Gururin標準 / 1212=最大引き")
+                        Text("0=球中心 / 500=球面 / 606=Gururin標準 / 1212=最大引き")
                             .font(.system(size: 9))
                             .foregroundColor(.secondary)
                             .padding(.top, 1)

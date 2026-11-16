@@ -1,6 +1,6 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.3.1-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.3.2-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
@@ -16,6 +16,10 @@ Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStere
 ---
 
 ## 🚀 Key Features
+
+### 🌐 Extended Camera Distance & 360° ERP Stereo Export (New in v0.3.1–v0.3.2)
+- **Full-Range Camera Distance (0–1212)**: Pull continuously from inside the sphere center (`0`) through the sphere surface (`500`) and Gururin standard (`606`) out to Little Planet view (`1212`), backed by unified Metal shader normalization.
+- **360° ERP Video Export with Inspector Stereo Modes**: Export 360° Equirectangular 3D videos in your active stereo mode (SBS, Half-SBS, LR/RL, Interlaced, Dubois/Color/Gray Anaglyph, 2D, and Depth), alongside enhanced `fovStereoScale` parallax scaling and 32-step raymarching precision.
 
 ### 🔄 Panoramic Motion Presets & Video Styles (Refined in v0.3.0)
 - **Flawless 360° Spherical Motion**: Full mathematical synchronization between spherical Yaw/Pitch coordinates and 3D camera vectors ensures smooth, continuous playback of 360° Horizontal Orbit, 360° Vertical Flip, 360° Barrel Roll, Swings, and organic breathing presets.

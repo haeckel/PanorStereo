@@ -1,10 +1,10 @@
 {
-  "latest_version": "0.3.2",
-  "release_date": "2026/11/16",
+  "latest_version": "0.3.3",
+  "release_date": "2026/11/21",
   "download_url": "https://panorstereo.p-media.jp/PanorStereo.dmg",
   "changelog": {
-    "ja": "【PanorStereo 0.3.2 アップデート】\n・パノラマ「カメラ引き距離（Distance）」の調整範囲を 0〜1212 に拡張：従来の 501〜1212 から下限を 0（球中心）まで開放し、0=球中心 / 500=球面 / 606=Gururin標準 / 1212=最大引き として球面内側へのズームインからリトルプラネットまでシームレスに連続制御可能に。\n・Metal シェーダー距離計算の統一修正：DepthMeshRenderer における panoDistance の正規化計算を全範囲で統一し、低値域（0〜500）でも破綻なく滑らかにレンダリングされるよう改善。",
-    "en": "[PanorStereo 0.3.2 Update]\n- Expanded Panoramic Camera Distance Range (0–1212): Extended the lower bound from 501 down to 0 (sphere center), enabling seamless continuous camera movement from inside the sphere center (0), through the sphere surface (500) and Gururin standard (606), out to Little Planet view (1212).\n- Unified Metal Shader Distance Normalization: Standardized panoDistance scaling in DepthMeshRenderer across the full 0–1212 range for smooth, artifact-free rendering near and inside the sphere center."
+    "ja": "【PanorStereo 0.3.3 アップデート】\n・次世代「Apple Depth Pro 2 (Core ML)」深度エンジンの新搭載：動画一貫性と実寸深度を両立する Small (超高速・約51MB)、Base (バランス・約188MB)、Large (超高精細・約891MB) の3モデルを新サポート。\n・深度外れ値除去と視差正規化の最適化：2%〜98%パーセンタイル外れ値除去により、極端な白飛び・黒潰れを抑制した高品位なパノラマ立体視空間を生成。\n・インスペクターパレットおよび環境設定画面の深度モデル選択UIの拡張。",
+    "en": "[PanorStereo 0.3.3 Update]\n- Next-Gen Apple Depth Pro 2 (Core ML) Depth Engines: Added support for Small (~51MB ultra-fast), Base (~188MB balanced), and Large (~891MB ultra-sharp) models with video consistency and metric depth.\n- Robust Percentile Disparity Normalization: Clamps 2%-98% outliers to eliminate extreme depth artifacts for high-fidelity spatial panorama reconstruction.\n- Expanded Depth Engine Selection UI in Inspector and App Settings."
   },
   "minimum_supported_version": "0.0.1"
 }

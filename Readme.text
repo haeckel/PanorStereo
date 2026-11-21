@@ -4,6 +4,30 @@ PanorStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+PanorStereo v0.3.3 リリースノート / Release Notes (2026.11.21)
+
+==================================================
+【PanorStereo v0.3.3 新機能・改善点 / New Features & Improvements】
+==================================================
+
+【v0.3.3 新機能・ハイライト】
+- 次世代「Apple Depth Pro 2 (Core ML)」深度エンジンの新搭載:
+  - Small (854x480・超高速 / 動画安定・約51MB)、Base (854x480・バランス / 動画安定・約188MB)、Large (854x480・超高精細 / 動画安定・約891MB) の3モデルを新サポート。
+  - 動画一貫性（Temporal Consistency）と実寸深度（Metric Depth）を両立。2%〜98%パーセンタイル外れ値除去によるPanorStereo統一視差正規化（手前=黒〜奥=白）を実装。
+- インスペクターパレットおよび環境設定画面の深度エンジン選択UIの拡張:
+  - 深度ビジュアライゼーションセクションおよび一般設定画面で使用可能な深度モデル一覧に Depth Pro 2 各モデルを追加。
+
+==================================================
+[v0.3.3 New Features & Highlights]
+==================================================
+- Next-Gen "Apple Depth Pro 2 (Core ML)" Depth Engine Integration:
+  - Added support for Small (854x480 · ultra-fast / video stable · ~51MB), Base (854x480 · balanced / video stable · ~188MB), and Large (854x480 · ultra-sharp / video stable · ~891MB) Core ML models.
+  - Combines temporal video consistency with metric depth. Implemented 2%-98% percentile outlier clamping and inverted disparity normalization (0.0 foreground/black to 1.0 background/white).
+- Expanded Depth Engine Selection UI:
+  - Added Depth Pro 2 variants to the Depth Visualization Inspector panel and App Settings.
+
+==================================================
+
 PanorStereo v0.3.2 リリースノート / Release Notes (2026.11.16)
 
 ==================================================

@@ -1,6 +1,6 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.3.2-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.3.3-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
@@ -17,7 +17,12 @@ Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStere
 
 ## 🚀 Key Features
 
-### 🌐 Extended Camera Distance & 360° ERP Stereo Export (New in v0.3.1–v0.3.2)
+### ✨ Next-Gen Apple Depth Pro 2 (Core ML) Suite (New in v0.3.3)
+- **Apple Depth Pro 2 Integration**: Bundled and on-demand support for Small (~51MB, ultra-fast / video stable), Base (~188MB, balanced / video stable), and Large (~891MB, ultra-sharp / video stable) Core ML models combining temporal video consistency with metric depth.
+- **Robust Percentile Disparity Normalization**: Clamps 2%-98% outliers to eliminate extreme depth artifacts for high-fidelity spatial panorama reconstruction.
+- **Expanded Depth Inspector & Settings UI**: Added Depth Pro 2 variants to the Depth Visualization Inspector panel and App Settings.
+
+### 🌐 Extended Camera Distance & 360° ERP Stereo Export (v0.3.1–v0.3.2)
 - **Full-Range Camera Distance (0–1212)**: Pull continuously from inside the sphere center (`0`) through the sphere surface (`500`) and Gururin standard (`606`) out to Little Planet view (`1212`), backed by unified Metal shader normalization.
 - **360° ERP Video Export with Inspector Stereo Modes**: Export 360° Equirectangular 3D videos in your active stereo mode (SBS, Half-SBS, LR/RL, Interlaced, Dubois/Color/Gray Anaglyph, 2D, and Depth), alongside enhanced `fovStereoScale` parallax scaling and 32-step raymarching precision.
 

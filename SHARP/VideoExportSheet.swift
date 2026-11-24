@@ -4,11 +4,17 @@ import StereoStudioCore
 struct VideoExportSheet: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject var exporter: VideoExporter
+    @ObservedObject var perFrame3DExporter: PanorStereoPerFrame3DExporter
+    var isPerFrame3DMode: Bool = false
     
     // Binding to WebView signals
     @Binding var exportFrameSignal: Int
     @Binding var exportProgress: Double
     @Binding var exportPreset: String
+
+    private var activeProgress: Double {
+        isPerFrame3DMode ? perFrame3DExporter.progress : exporter.progress
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -17,37 +23,66 @@ struct VideoExportSheet: View {
                 Text("video_exporting_title")
                     .font(.headline)
                 Spacer()
+                if isPerFrame3DMode && !perFrame3DExporter.activeEngineName.isEmpty {
+                    Text(perFrame3DExporter.activeEngineName)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
             }
             .padding()
             .background(Color.secondary.opacity(0.1))
             
             Divider()
             
-            VStack(spacing: 20) {
-                ProgressView("video_rendering_msg", value: exporter.progress, total: 1.0)
+            VStack(spacing: 16) {
+                ProgressView("video_rendering_msg", value: activeProgress, total: 1.0)
                     .progressViewStyle(.linear)
                 
                 HStack {
-                    Text("\(Int(exporter.progress * 100))%")
+                    Text("\(Int(activeProgress * 100))%")
                         .font(.subheadline.bold())
                     Spacer()
-                    Text("video_frame_captured")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    if isPerFrame3DMode {
+                        Text("\(perFrame3DExporter.currentFrame) / \(perFrame3DExporter.totalFrames) フレーム")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("video_frame_captured")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                if isPerFrame3DMode && perFrame3DExporter.currentFPS > 0.05 {
+                    let remainingFrames = max(0, perFrame3DExporter.totalFrames - perFrame3DExporter.currentFrame)
+                    let etaSeconds = Int((Double(remainingFrames) / perFrame3DExporter.currentFPS).rounded())
+                    HStack {
+                        Text(String(format: "処理速度: %.1f fps", perFrame3DExporter.currentFPS))
+                        Spacer()
+                        Text("残り約 \(etaSeconds) 秒")
+                    }
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                 }
             }
-            .padding(40)
+            .padding(32)
             
             Divider()
             
             Button("video_cancel_export") {
-                exporter.cancelExport()
+                if isPerFrame3DMode {
+                    perFrame3DExporter.cancelExport()
+                } else {
+                    exporter.cancelExport()
+                }
                 dismiss()
             }
             .padding()
         }
-        .frame(width: 350, height: 250)
+        .frame(width: 380, height: isPerFrame3DMode ? 270 : 250)
         .onAppear {
+            guard !isPerFrame3DMode else { return }
             print("[VideoExportSheet] 🎬 Appeared. isExporting=\(exporter.isExporting), progress=\(exportProgress), frameSignal=\(exportFrameSignal)")
             // Safeguard: If first frame notification was lost during sheet presentation, re-kick after 0.5s
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -58,11 +93,13 @@ struct VideoExportSheet: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FrameCaptured"))) { notification in
+            guard !isPerFrame3DMode else { return }
             if let image = notification.object as? NSImage {
                 handleFrameCaptured(image: image)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SpatialFrameCaptured"))) { notification in
+            guard !isPerFrame3DMode else { return }
             if let images = notification.object as? [NSImage], images.count == 2 {
                 handleSpatialFrameCaptured(left: images[0], right: images[1])
             }

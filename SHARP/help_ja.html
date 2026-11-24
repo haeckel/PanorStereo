@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo ヘルプ - 公式マニュアル (v0.3.3)</title>
+    <title>PanorStereo ヘルプ - 公式マニュアル (v0.4.2)</title>
 
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
@@ -555,7 +555,7 @@ code {
                 </div>
             </div>
         <div>
-            <span class="version-pill">Version 0.3.3 (開発初期・開発中)</span>
+            <span class="version-pill">Version 0.4.2 (開発初期・開発中)</span>
         </div>
         <p class="header-subtitle">
             単眼360°全天球パノラマ写真から、先端AI深度モデルが高精度な全方位奥行きを瞬時に解析。<br>
@@ -633,8 +633,16 @@ code {
 
             <!-- 3. パノラマ読込とAI全方位深度推定 -->
             <section id="import-depth">
-                <h2>3. パノラマ写真の読み込みとAI全方位深度推定</h2>
-                <p>PanorStereo の操作は極めてシンプルです。ウインドウの中央に360°全天球パノラマ写真ファイルをドラッグ＆ドロップするだけで、自動的に深度推定が開始され、数秒で全方位立体空間が立ち上がります。</p>
+                <h2>3. パノラマ写真の読み込みと 2 つの 3D 化方式</h2>
+                <p>PanorStereo では、ウインドウ中央に 360° パノラマ写真をドラッグ＆ドロップすると即座に 2D プレビューが開き、軽快に構図やカメラワークを編集できます。3D 立体化には用途に応じた <strong>2 つのアプローチ</strong> があります。</p>
+
+                <div class="highlight-box">
+                    <strong>■ プレビュー時の 3D 化 vs 書き出し時の 3D 化</strong>
+                    <ul class="feature-list" style="margin-top: 8px;">
+                        <li><strong>① プレビュー時の 3D 化（元画像 360° 全天球の事前深度推定）:</strong> サイドバーの「深度マップ生成」から元画像全体（2:1 ERP）に対して深度を 1 回生成します（<strong>DAP 360°</strong> 推奨）。リアルタイム（120fps）での立体視プレビュー、360° 全天球 ERP（VR ゴーグル用 ODS）書き出し、および高速・ノーフリッカーの通常動画書き出しに対応します。</li>
+                        <li><strong>② 書き出し時の 3D 化（フレーム毎 AI 3D 変換・構図切り出し限定）:</strong> 「出力」タブで ON にできる書き出し専用オプションです。2D のまま組んだカメラワークから、出力フレーム毎に AI 深度推定と DIBR 合成を行います（<strong>Depth Pro 2</strong> / <strong>DA3 Mono-Large</strong> 等）。事前深度が不要なほか、ズーム時の高精細な輪郭や、天頂・天底・大きなロール・リトルプラネットでも<strong>常に画面水平方向の自然な立体視</strong>を得られるのが特長です。</li>
+                    </ul>
+                </div>
 
                 <h3>3.1 対応画像フォーマット</h3>
                 <p>以下のフォーマットの読み込みに対応しています（アスペクト比 2:1 の Equirectangular 全天球画像を推奨）：</p>
@@ -656,14 +664,29 @@ code {
                         全方位パノラマ専用に学習された最先端AI。左右境界（0°/360°）の連続性を完全保証し、部屋の四隅や広大な屋外風景の幾何学的奥行きを歪みなく立体化します。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🍏 Apple Depth Pro (超高精細 / 1536px)</h4>
-                        <p><strong>【作品制作・絶対スケール超高解像度鑑賞に最適】</strong><br>
-                        Apple ML Research による最大 1536×1536 の超高密度メッシュ生成モデル。人物の輪郭や樹木の枝先まで圧倒的な情報量で立体化します。</p>
+                        <h4>✨ Apple Depth Pro 2 (S / B / L)</h4>
+                        <p><strong>【動画の時間一貫性・通常構図切り出しに最適】</strong><br>
+                        時間状態（<code>MLState</code>）を保持して連続推論し、鋭い被写体境界とチラつきの少なさを両立。実写パン・チルト・ズーム中心の動画書き出しで最高クラスの安定性を発揮します。</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📐 MoGe-2 & Depth Anything V2</h4>
-                        <p><strong>【幾何学構造・汎用深度推定】</strong><br>
-                        Microsoft Research の幾何学重視モデル MoGe-2 や、高速・堅牢な Depth Anything V2 をワンクリックで選択可能です。</p>
+                        <h4>🌊 DA3 Mono-Large (504px)</h4>
+                        <p><strong>【リトルプラネット・高速回転に強い】</strong><br>
+                        フレーム独立で滑らかな直接深度＋空マスクを出力。時間メモリによる残像の影響を受けないため、リトルプラネットや急激なカメラ回転・モーフィングを含む動画でも安定して立体化できます。</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🧭 MoGe-2 (ViT-B / ViT-L Normal)</h4>
+                        <p><strong>【幾何学・法線・建築風景の遠近に最適】</strong><br>
+                        メトリック深度に加えて法線マップと空マスクを出力。建物・室内・風景の立体形状や遠近バランスを破綻なく再現したい場合に有効です（商用利用可 MIT）。</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>💎 Apple Depth Pro (1536px)</h4>
+                        <p><strong>【静止画・超高精細境界に最適】</strong><br>
+                        Apple ML Research による最大 1536×1536 の超高密度メッシュ生成モデル。人物の毛髪や樹木の枝先まで圧倒的な情報量で立体化します。</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>⚡️ Depth Anything V2 (Small / Large)</h4>
+                        <p><strong>【超高速プレビュー・軽量処理】</strong><br>
+                        Small（約50MB）は極めて軽量かつ高速で、手早く立体感を確認したい場合や長尺動画の高速テストに最適です。</p>
                     </div>
                 </div>
 
@@ -746,6 +769,7 @@ code {
                     <li><strong>ODS 360° 全方位立体動画:</strong> VRゴーグル（Quest / Vision Pro / Pico）で完全な全方位立体視を楽しめる ODS Top-and-Bottom / Side-by-Side 動画を出力。</li>
                     <li><strong>スイング立体動画 (MP4/MOV):</strong> 裸眼でそのまま立体感が伝わるスイング動画を書き出し（SNS共有に最適）。</li>
                     <li><strong>RGB+D / デプス動画エクスポート:</strong> カラー映像と深度マップを結合した RGB+D ビデオや、深度情報のみのアニメーション動画を出力可能。</li>
+                    <li><strong>フレーム毎 AI 3D 変換（構図切り出し書き出し限定）:</strong> 出力されたビューポート映像 1 フレームごとに AI 深度推定と DIBR 合成を実行。事前の全天球深度生成なしでも高精細な 3D 動画を作成でき、上下チルト・ロール・ズーム時も常に画面水平方向の自然な立体視になります。通常のパン/ズームには <strong>Depth Pro 2</strong>、リトルプラネットや急激な回転には <strong>DA3 Mono-Large / MoGe-2</strong>、ウィンドウの安定には「ステレオウィンドウ自動追従 OFF（固定）」が推奨です。</li>
                 </ul>
 
                 <h3>6.2 静止画・空間写真書き出し</h3>

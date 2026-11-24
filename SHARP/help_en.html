@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo Help - Official Manual (v0.3.3)</title>
+    <title>PanorStereo Help - Official Manual (v0.4.2)</title>
 
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
@@ -555,7 +555,7 @@ code {
                 </div>
             </div>
         <div>
-            <span class="version-pill">Version 0.3.3 (Early Development)</span>
+            <span class="version-pill">Version 0.4.2 (Early Development)</span>
         </div>
         <p class="header-subtitle">
             Transform monocular 360° equirectangular panoramas into immersive stereoscopic 3D scenes using advanced AI omnidirectional depth estimation.<br>
@@ -633,8 +633,16 @@ code {
 
             <!-- 3. Panorama Import & AI Depth -->
             <section id="import-depth">
-                <h2>3. Panorama Import & AI Omnidirectional Depth</h2>
-                <p>Simply drag and drop any 360° equirectangular panorama into the main window. PanorStereo automatically infers omnidirectional depth and builds the 3D space in seconds.</p>
+                <h2>3. Panorama Import &amp; Two 3D Conversion Workflows</h2>
+                <p>Drag and drop any 360° equirectangular panorama into the main window for instant 2D loading and responsive camera editing. PanorStereo offers <strong>two complementary 3D conversion workflows</strong> depending on your goal:</p>
+
+                <div class="highlight-box">
+                    <strong>■ Preview-Time 3D vs. Export-Time 3D</strong>
+                    <ul class="feature-list" style="margin-top: 8px;">
+                        <li><strong>① Preview-Time 3D (Pre-computed 360° Omnidirectional Depth):</strong> Generates a single depth map across the full 2:1 panorama via "Generate Depth Map" (<strong>DAP 360°</strong> recommended). Enables real-time 120fps stereoscopic preview, 360° ERP (VR headset ODS) output, and fast, flicker-free standard video exports.</li>
+                        <li><strong>② Export-Time 3D (Per-Frame AI 3D Conversion — Viewport Export Only):</strong> Enabled in the Export tab. Runs AI depth estimation and DIBR per rendered viewport frame from your 2D camera animation (<strong>Depth Pro 2</strong> / <strong>DA3 Mono-Large</strong>, etc.). Requires no pre-computed 360° depth, provides sharp high-res depth on deep zooms, and preserves natural horizontal stereoscopy even during steep tilts, rolls, and Little Planet projections.</li>
+                    </ul>
+                </div>
 
                 <h3>3.1 Supported File Formats</h3>
                 <p>PanorStereo supports standard 2:1 equirectangular panoramic formats:</p>
@@ -656,14 +664,29 @@ code {
                         Trained specifically on omnidirectional imagery, guaranteeing perfect boundary continuity and authentic depth geometry across indoor and outdoor spaces.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>🍏 Apple Depth Pro (1536px Ultra-Resolution)</h4>
-                        <p><strong>[Ideal for Fine Details]</strong><br>
+                        <h4>✨ Apple Depth Pro 2 (S / B / L)</h4>
+                        <p><strong>[Best for Video Temporal Consistency]</strong><br>
+                        Maintains temporal <code>MLState</code> across frames, combining sharp object boundaries with minimal flicker. Ideal for smooth pan, tilt, and zoom video exports.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🌊 DA3 Mono-Large (504px)</h4>
+                        <p><strong>[Strong on Little Planet &amp; Fast Rotation]</strong><br>
+                        Per-frame independent direct depth with sky mask. Free from temporal ghosting, making it robust for Little Planet projections, rapid camera orbits, and projection morphing.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🧭 MoGe-2 (ViT-B / ViT-L Normal)</h4>
+                        <p><strong>[Geometric &amp; Architectural Precision]</strong><br>
+                        Outputs metric depth, surface normals, and sky masks for faithful 3D perspective on architecture, interiors, and landscapes (MIT License).</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>💎 Apple Depth Pro (1536px)</h4>
+                        <p><strong>[Ideal for Still Fine Details]</strong><br>
                         Apple ML Research's high-resolution foundation model, synthesizing up to 1536×1536 sharp depth maps with exquisite boundary detail.</p>
                     </div>
                     <div class="feature-card">
-                        <h4>📐 MoGe-2 & Depth Anything V2</h4>
-                        <p><strong>[Geometric & General Purpose]</strong><br>
-                        Microsoft's geometry-oriented MoGe-2 and fast, reliable Depth Anything V2 selectable with one click.</p>
+                        <h4>⚡️ Depth Anything V2 (Small / Large)</h4>
+                        <p><strong>[Ultra-Fast &amp; Lightweight]</strong><br>
+                        Small (~50MB) runs at very high speed, ideal for quick depth previews and fast test exports.</p>
                     </div>
                 </div>
 
@@ -746,6 +769,7 @@ code {
                     <li><strong>ODS 360° Panoramic Stereo Video:</strong> Standard Top-and-Bottom or Side-by-Side formats for YouTube VR and VR headsets.</li>
                     <li><strong>Wigglegram Swing Video (MP4/MOV):</strong> Loop animations ready for Instagram, X (Twitter), and web sharing.</li>
                     <li><strong>RGB+D & Depth Pass Video:</strong> Dual-stream and depth-only animations for visual effects pipelines.</li>
+                    <li><strong>Per-Frame AI 3D Conversion (Viewport Export Option):</strong> Estimates AI depth and runs DIBR per rendered viewport frame. Works even on 2D panoramas without pre-computed 360° depth and preserves natural horizontal parallax during steep tilts, rolls, and zooms. Use <strong>Depth Pro 2</strong> for smooth pans/zooms, <strong>DA3 Mono-Large / MoGe-2</strong> for Little Planet or fast rotations, and keep Auto Window Tracking OFF (Fixed) for steady stereo windows.</li>
                 </ul>
 
                 <h3>6.2 Still Photography & Depth Maps</h3>

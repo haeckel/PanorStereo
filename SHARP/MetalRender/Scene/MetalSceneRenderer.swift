@@ -52,6 +52,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         Logger(subsystem: Bundle.main.bundleIdentifier ?? "DepthStereo",
                category: "MetalSceneRenderer")
 
+    public static weak var activeRenderer: MetalSceneRenderer?
+
     enum RendererError: Error {
         case anaglyphShaderNotFound
     }
@@ -242,6 +244,42 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
             defaultIsPanorama: isPanoramaDefaultByAspect
         )
         applyAnimationState(state)
+    }
+
+    public func captureCurrentAnimationState() -> BookmarkAnimationState {
+        let pos = customCameraPosition ?? SIMD3<Float>(panX, panY, -distance)
+        let tgt = customCameraTarget ?? SIMD3<Float>(panX, panY, 0)
+        let up = customCameraUp ?? SIMD3<Float>(0, -1, 0)
+        return BookmarkAnimationState(
+            position: pos,
+            target: tgt,
+            up: up,
+            fov: isPanoramaMode ? depthParameters.fovDegrees : Float(fovy.degrees),
+            focus: focus,
+            depth: depth,
+            roll: roll,
+            brightness: brightness,
+            contrast: contrast,
+            restoreBlackPoint: restoreBlackPoint,
+            lightingEnabled: lightingEnabled,
+            lightAzimuth: lightAzimuth,
+            lightElevation: lightElevation,
+            lightIntensity: lightIntensity,
+            ambientIntensity: ambientIntensity,
+            shadowContrast: shadowContrast,
+            modelOffsetX: modelOffsetX,
+            modelOffsetY: modelOffsetY,
+            modelOffsetZ: modelOffsetZ,
+            modelScale: modelScale,
+            panoramaDistance: depthParameters.panoramaDistance,
+            panoramaViewMode: activePanoramaViewMode,
+            fromPanoramaProjection: depthParameters.panoramaProjection,
+            toPanoramaProjection: depthParameters.toPanoramaProjection,
+            projectionBlend: depthParameters.projectionBlend,
+            panoramaMix: depthParameters.panoramaMix,
+            panoramaYaw: isPanoramaMode ? yaw.degrees : nil,
+            panoramaPitch: isPanoramaMode ? pitch.degrees : nil
+        )
     }
 
     public func resetToSelectedOrFirstKeyframe() {
@@ -2448,6 +2486,85 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         return (mainImg, lImg, rImg)
     }
 
+    /// 現在のカメラ・カラーグレーディング設定で 2D 単眼ビューポートをオフスクリーン描画し、CGImage と RGB24 を直接返す
+    public func render2DViewportFrame(targetSize: CGSize) -> (cgImage: CGImage, rgb24: [UInt8])? {
+        guard depthMeshRenderer != nil else { return nil }
+        let width = max(2, Int(targetSize.width))
+        let height = max(2, Int(targetSize.height))
+
+        ensureExportTextures(width: width, height: height,
+                             colorFormat: metalKitView.colorPixelFormat,
+                             depthFormat: metalKitView.depthStencilPixelFormat)
+        guard let outTex = exportOutputTexture,
+              let leftTex = exportLeftColorTexture,
+              let leftDepth = exportLeftDepthTexture,
+              let commandBuffer = commandQueue.makeCommandBuffer() else { return nil }
+
+        let aspect = Float(width) / Float(max(1, height))
+        let (eye, tgt, up, _, _) = baseCameraVectors
+        let centerViewMatrix: matrix_float4x4
+        if customCameraPosition != nil {
+            centerViewMatrix = matrix_look_at(eye: eye, target: tgt, up: up) * modelMatrix
+        } else {
+            let rotationMatrix = matrix4x4_rotation(radians: Float(pitch.radians), axis: SIMD3<Float>(1, 0, 0))
+                * matrix4x4_rotation(radians: Float(yaw.radians), axis: MetalSceneConstants.rotationAxis)
+            let translationMatrix = matrix4x4_translation(panX, panY, -distance)
+            centerViewMatrix = translationMatrix * rotationMatrix * sharpUpCalibration * modelMatrix
+        }
+        let centerProjMatrix = matrix_perspective_right_hand(
+            fovyRadians: Float(fovy.radians),
+            aspectRatio: aspect,
+            nearZ: 0.1,
+            farZ: MetalSceneConstants.farZ,
+            shearX: 0
+        )
+        let centerVP = MetalViewportDescriptor(
+            viewport: MTLViewport(originX: 0, originY: 0, width: Double(width), height: Double(height), znear: 0, zfar: 1),
+            projectionMatrix: centerProjMatrix,
+            viewMatrix: centerViewMatrix,
+            screenSize: SIMD2(x: width, y: height)
+        )
+
+        do {
+            _ = try renderSceneViewports([centerVP],
+                                         colorTexture: leftTex,
+                                         depthTexture: leftDepth,
+                                         stereoEyeMode: .center2D,
+                                         to: commandBuffer)
+            let copyState = try copyPipelineState()
+            if let enc = commandBuffer.makeComputeCommandEncoder() {
+                enc.setComputePipelineState(copyState)
+                enc.setTexture(leftTex, index: 0)
+                enc.setTexture(outTex, index: 1)
+                var cp = ColorGradingParams(brightness: brightness, contrast: contrast, restoreBlackPoint: restoreBlackPoint)
+                enc.setBytes(&cp, length: MemoryLayout<ColorGradingParams>.stride, index: 0)
+                var bg = backgroundParams
+                enc.setBytes(&bg, length: MemoryLayout<BackgroundParams>.stride, index: 1)
+                var dfwDisabled = DFWParams(maskWidth: 0, softness: 0, enabled: 0)
+                enc.setBytes(&dfwDisabled, length: MemoryLayout<DFWParams>.stride, index: 2)
+                var isSBSDisabled: UInt32 = 0
+                enc.setBytes(&isSBSDisabled, length: MemoryLayout<UInt32>.stride, index: 3)
+                let w = copyState.threadExecutionWidth
+                let h = max(1, copyState.maxTotalThreadsPerThreadgroup / w)
+                enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1),
+                                    threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
+                enc.endEncoding()
+            }
+        } catch {
+            print("[MetalSceneRenderer] render2DViewportFrame error: \(error)")
+            return nil
+        }
+
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        guard let cgImage = outTex.makeCGImage(),
+              let rgb24 = outTex.makeRGB24() else {
+            return nil
+        }
+        return (cgImage, rgb24)
+    }
+
     // MARK: - 360° 全天球 Equirectangular ODS 出力 (最大 8K)
 
     public enum EquirectangularStereoLayout: Int, Sendable {
@@ -3114,6 +3231,41 @@ extension MTLTexture {
     func makeNSImage() -> NSImage? {
         guard let cg = makeCGImage() else { return nil }
         return NSImage(cgImage: cg, size: NSSize(width: width, height: height))
+    }
+
+    func makeRGB24() -> [UInt8]? {
+        let w = self.width
+        let h = self.height
+        guard w > 0, h > 0 else { return nil }
+        let rowBytes = w * 4
+        var bgra = [UInt8](repeating: 0, count: rowBytes * h)
+        let region = MTLRegionMake2D(0, 0, w, h)
+        bgra.withUnsafeMutableBytes { ptr in
+            if let base = ptr.baseAddress {
+                self.getBytes(base, bytesPerRow: rowBytes, from: region, mipmapLevel: 0)
+            }
+        }
+        let isRGBA = (self.pixelFormat == .rgba8Unorm || self.pixelFormat == .rgba8Unorm_srgb)
+        var rgb = [UInt8](repeating: 0, count: w * h * 3)
+        let pixelCount = w * h
+        if isRGBA {
+            for i in 0..<pixelCount {
+                let s = i * 4
+                let d = i * 3
+                rgb[d] = bgra[s]
+                rgb[d + 1] = bgra[s + 1]
+                rgb[d + 2] = bgra[s + 2]
+            }
+        } else {
+            for i in 0..<pixelCount {
+                let s = i * 4
+                let d = i * 3
+                rgb[d] = bgra[s + 2]
+                rgb[d + 1] = bgra[s + 1]
+                rgb[d + 2] = bgra[s]
+            }
+        }
+        return rgb
     }
 }
 

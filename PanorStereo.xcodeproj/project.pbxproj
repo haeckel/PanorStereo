@@ -18,6 +18,7 @@
 		B10000022A00000100000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000022A00000100000001 /* ContentView.swift */; };
 		B10000032A00000100000001 /* SHARPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000032A00000100000001 /* SHARPApp.swift */; };
 		B10000072A00000100000001 /* VideoExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000092A00000100000001 /* VideoExportSheet.swift */; };
+		B10000082A00000100000001 /* PanorStereoPerFrame3DExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000182A00000100000001 /* PanorStereoPerFrame3DExporter.swift */; };
 		B10000162A00000100000001 /* DepthAnythingRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000162A00000100000001 /* DepthAnythingRunner.swift */; };
 		B10000172A00000100000001 /* DepthInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000172A00000100000001 /* DepthInspectorView.swift */; };
 		B20000052A00000100000001 /* help_en.html in Resources */ = {isa = PBXBuildFile; fileRef = F20000052A00000100000001 /* help_en.html */; };
@@ -78,6 +79,7 @@
 		F10000042A00000100000099 /* InfiniSplatRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfiniSplatRunner.swift; sourceTree = "<group>"; };
 		F10000072A00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000092A00000100000001 /* VideoExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoExportSheet.swift; sourceTree = "<group>"; };
+		F10000182A00000100000001 /* PanorStereoPerFrame3DExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanorStereoPerFrame3DExporter.swift; sourceTree = "<group>"; };
 		F10000102A00000100000001 /* OutpaintRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutpaintRunner.swift; sourceTree = "<group>"; };
 		F10000112A00000100000001 /* EmbeddingGemmaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingGemmaService.swift; sourceTree = "<group>"; };
 		F10000122A00000100000001 /* CoreMLSDInpaintRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLSDInpaintRunner.swift; sourceTree = "<group>"; };
@@ -247,6 +249,7 @@
 				F10000172A00000100000001 /* DepthInspectorView.swift */,
 				F20000102A00000100000001 /* outpaint_prompt_bank.json */,
 				F10000092A00000100000001 /* VideoExportSheet.swift */,
+				F10000182A00000100000001 /* PanorStereoPerFrame3DExporter.swift */,
 				F10000072A00000100000001 /* Info.plist */,
 				F20000072A00000100000001 /* portrait_template.heic */,
 				F20000052A00000100000001 /* help_en.html */,
@@ -381,6 +384,7 @@
 				B10000162A00000100000001 /* DepthAnythingRunner.swift in Sources */,
 				B10000172A00000100000001 /* DepthInspectorView.swift in Sources */,
 				B10000072A00000100000001 /* VideoExportSheet.swift in Sources */,
+				B10000082A00000100000001 /* PanorStereoPerFrame3DExporter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -424,7 +428,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo.PanorStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -449,7 +453,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo.PanorStereoThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -596,6 +600,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				CODE_SIGN_ENTITLEMENTS = SHARP/PanorStereo.entitlements;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -604,7 +609,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo;
 				PRODUCT_NAME = PanorStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -625,6 +630,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				CODE_SIGN_ENTITLEMENTS = SHARP/PanorStereo.entitlements;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = SHARP/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -633,7 +639,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.okano.PanorStereo;
 				PRODUCT_NAME = PanorStereo;
 				PROVISIONING_PROFILE_SPECIFIER = "";

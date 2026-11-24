@@ -704,6 +704,7 @@ struct ContentView: View {
     
     // Video Export States
     @StateObject fileprivate var videoExporter = VideoExporter()
+    @StateObject fileprivate var perFrame3DExporter = PanorStereoPerFrame3DExporter()
     @State fileprivate var isShowingVideoExportSheet = false
     @State fileprivate var exportFrameSignal: Int = 0
     @State fileprivate var exportProgress = 0.0
@@ -2310,24 +2311,135 @@ struct ContentView: View {
                         exportRGBDVideo = false
                     }
                 }
+
+                // フレーム毎 AI 3D コンバージョン（書き出し時限定）
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(isOn: $settings.exportPerFrame3DEnabled) {
+                        HStack(spacing: 6) {
+                            Text("フレーム毎 AI 3D 変換 (書き出し限定)")
+                                .appSemanticFont(.subheadline, weight: .bold)
+                                .foregroundColor(.primary)
+                            Image(systemName: "wand.and.stars")
+                                .foregroundColor(.brightTeal)
+                        }
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                    .disabled(isPreviewing)
+                    .opacity(isPreviewing ? 0.6 : 1.0)
+
+                    if settings.exportPerFrame3DEnabled {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("出力フレーム毎に AI 深度推定と DIBR 合成を行います。事前深度未生成の 2D パノラマや、上下チルト・ロール・ズーム構図に有効です。")
+                                .appSemanticFont(.caption)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("深度推定エンジン")
+                                    .appSemanticFont(.caption, weight: .bold)
+                                    .foregroundColor(.secondary)
+                                Picker("", selection: $settings.exportPerFrame3DEngine) {
+                                    ForEach(StudioDepthEngine.allCases) { eng in
+                                        let installed = eng.isInstalled(preferredAppFolder: "PanorStereo")
+                                        Text(installed ? eng.shortLabel : "\(eng.shortLabel) [未導入]").tag(eng.rawValue)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .labelsHidden()
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("視差強度")
+                                        .appSemanticFont(.caption, weight: .bold)
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                    Text(String(format: "%.1f%%", settings.exportPerFrame3DDisparityPercent))
+                                        .appSemanticFont(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                Slider(value: $settings.exportPerFrame3DDisparityPercent, in: 0.5...6.0, step: 0.1)
+                                    .tint(.brightTeal)
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("時間平滑化 (チラつき抑制)")
+                                        .appSemanticFont(.caption, weight: .bold)
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                    Text("\(Int((settings.exportPerFrame3DTemporalSmoothing * 100).rounded()))%")
+                                        .appSemanticFont(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                Slider(value: $settings.exportPerFrame3DTemporalSmoothing, in: 0.0...1.0, step: 0.05)
+                                    .tint(.brightTeal)
+                            }
+
+                            Toggle("深度レンジを先頭フレームで固定", isOn: $settings.exportPerFrame3DLockRange)
+                                .appSemanticFont(.caption)
+                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+
+                            Toggle("ステレオウィンドウ自動追従", isOn: $settings.exportPerFrame3DAutoFocus)
+                                .appSemanticFont(.caption)
+                                .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+
+                            if !settings.exportPerFrame3DAutoFocus {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("ウィンドウ位置 (ゼロ視差面)")
+                                            .appSemanticFont(.caption, weight: .bold)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        Text("\(Int((settings.exportPerFrame3DFocusRatio * 100).rounded()))%")
+                                            .appSemanticFont(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    Slider(value: $settings.exportPerFrame3DFocusRatio, in: 0.2...0.95, step: 0.05)
+                                        .tint(.brightTeal)
+                                }
+                            }
+
+                            if settings.stereoMode == 6 && !exportSpatialVideo && !exportDepthVideo && !exportRGBDVideo {
+                                Text("⚠️ 立体視方式が「2D」のため、SBS や Spatial Video 等を選択すると 3D 出力されます。")
+                                    .appSemanticFont(.caption)
+                                    .foregroundColor(.orange)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(8)
+                        .background(Color.brightTeal.opacity(0.08))
+                        .cornerRadius(8)
+                    }
+                }
+                .padding(.vertical, 2)
                 
                 VStack(spacing: 8) {
-                    Button(action: startVideoExport) {
-                        Label("video_export_btn", systemImage: "video.fill")
-                            .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Button(action: { startVideoExport() }) {
+                            Label("video_export_btn", systemImage: "video.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.brightTeal)
+                        .disabled(isPreviewing || videoExporter.isExporting || perFrame3DExporter.isExporting || bookmarks.isEmpty)
+                        .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
+
+                        SpatialDeliveryMenuButton(
+                            isEnabled: !isPreviewing && !videoExporter.isExporting && !perFrame3DExporter.isExporting && !bookmarks.isEmpty,
+                            prepareItems: {
+                                try await prepareVideoForDelivery()
+                            }
+                        )
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brightTeal)
-                    .disabled(isPreviewing || videoExporter.isExporting || bookmarks.isEmpty)
-                    .customTooltip(String(localized: "video_export_btn") + " (⌘E)", offsetY: 36)
                     
-                    Button(action: startSelectedVideoExport) {
+                    Button(action: { startSelectedVideoExport() }) {
                         Label("export_selected_video_dots", systemImage: "video.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                     .tint(.brightTeal)
-                    .disabled(isPreviewing || videoExporter.isExporting || selectedBookmarkId == nil)
+                    .disabled(isPreviewing || videoExporter.isExporting || perFrame3DExporter.isExporting || selectedBookmarkId == nil)
                     .customTooltip(String(localized: "export_selected_video_dots") + " (⇧⌘E)", offsetY: 36)
                 }
             }
@@ -2455,13 +2567,22 @@ struct ContentView: View {
                         }
                     }
                     
-                    Button(action: { saveImageSignal += 1 }) {
-                        Label("save_image", systemImage: "camera")
-                            .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Button(action: { saveImageSignal += 1 }) {
+                            Label("save_image", systemImage: "camera")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.brightTeal)
+                        .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
+
+                        SpatialDeliveryMenuButton(
+                            isEnabled: !isPreviewing && !videoExporter.isExporting && !perFrame3DExporter.isExporting && isShowingPLYPreview,
+                            prepareItems: {
+                                try await SpatialDeliveryService.requestActiveSceneDelivery()
+                            }
+                        )
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brightTeal)
-                    .customTooltip(String(localized: "save_image") + " (⌥⇧⌘S)", offsetY: 36)
                     
                     VStack(alignment: .leading, spacing: 6) {
                         Text("depth_export_format_title")
@@ -3816,6 +3937,22 @@ struct ContentView: View {
         saveImageSignal += 1
     }
     
+    private func computePerFrame3DEyeSize() -> CGSize {
+        let baseAspect = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
+        let maxLongSide: CGFloat
+        switch exportResolution {
+        case "720p": maxLongSide = 1280
+        case "2160p": maxLongSide = 3840
+        case "custom": maxLongSide = CGFloat(customExportVideoLongSide)
+        default: maxLongSide = 1920
+        }
+        let eyeW = baseAspect >= 1.0 ? maxLongSide : round(maxLongSide * baseAspect)
+        let eyeH = baseAspect >= 1.0 ? round(maxLongSide / baseAspect) : maxLongSide
+        let evenW = CGFloat(max(16, Int(eyeW) - (Int(eyeW) % 2)))
+        let evenH = CGFloat(max(16, Int(eyeH) - (Int(eyeH) % 2)))
+        return CGSize(width: evenW, height: evenH)
+    }
+
     private func currentStereoFileSuffix() -> String {
         let baseSuffix: String
         switch settings.stereoMode {
@@ -3832,7 +3969,27 @@ struct ContentView: View {
         return baseSuffix + swapSuffix
     }
 
-    fileprivate func startVideoExport() {
+    fileprivate func prepareVideoForDelivery() async throws -> [SpatialDeliveryItem] {
+        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent
+            ?? outputPLYURL?.deletingPathExtension().lastPathComponent
+            ?? "PanorStereo_video"
+        let isSpatial = exportSpatialVideo
+        let ext = isSpatial ? "mov" : "mp4"
+        let tempURL = try SpatialDeliveryService.makeTemporaryDeliveryURL(filename: "\(baseName)_video", ext: ext)
+
+        let exportedURL: URL? = await withCheckedContinuation { continuation in
+            startVideoExport(destinationURL: tempURL) { url in
+                continuation.resume(returning: url)
+            }
+        }
+        guard let url = exportedURL else {
+            try? FileManager.default.removeItem(at: tempURL)
+            return []
+        }
+        return [SpatialDeliveryItem(url: url, kind: isSpatial ? .spatialVideo : .video, isTemporaryFile: true)]
+    }
+
+    fileprivate func startVideoExport(destinationURL: URL? = nil, onDeliveryComplete: ((URL?) -> Void)? = nil) {
         stopPreview()
         
         // Jump to the first keyframe to ensure we start from the beginning of the timeline
@@ -3841,7 +3998,7 @@ struct ContentView: View {
                 // Redirect to individual export mode for single keyframe loop
                 selectedBookmarkIds = [firstBookmark.id]
                 selectedBookmarkId = firstBookmark.id
-                startSelectedVideoExport()
+                startSelectedVideoExport(destinationURL: destinationURL, onDeliveryComplete: onDeliveryComplete)
                 return
             } else {
                 selectedBookmarkId = firstBookmark.id
@@ -3855,28 +4012,72 @@ struct ContentView: View {
         
         exportPrepareSignal += 1
         
-        let savePanel = NSSavePanel()
-        if exportSpatialVideo {
-            savePanel.allowedContentTypes = [.quickTimeMovie]
+        let resolvedURL: URL?
+        if let destinationURL {
+            resolvedURL = destinationURL
         } else {
-            savePanel.allowedContentTypes = [.mpeg4Movie]
+            let savePanel = NSSavePanel()
+            if exportSpatialVideo {
+                savePanel.allowedContentTypes = [.quickTimeMovie]
+            } else {
+                savePanel.allowedContentTypes = [.mpeg4Movie]
+            }
+            
+            let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
+            let suffix: String
+            if exportSpatialVideo {
+                suffix = "_spatial"
+            } else if exportDepthVideo {
+                suffix = "_depth"
+            } else if exportRGBDVideo {
+                suffix = "_rgbd"
+            } else {
+                suffix = currentStereoFileSuffix()
+            }
+            let ext = exportSpatialVideo ? ".mov" : ".mp4"
+            savePanel.nameFieldStringValue = baseName + suffix + ext
+            resolvedURL = (savePanel.runModal() == .OK) ? savePanel.url : nil
         }
-        
-        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "video"
-        let suffix: String
-        if exportSpatialVideo {
-            suffix = "_spatial"
-        } else if exportDepthVideo {
-            suffix = "_depth"
-        } else if exportRGBDVideo {
-            suffix = "_rgbd"
-        } else {
-            suffix = currentStereoFileSuffix()
-        }
-        let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + suffix + ext
-        
-        if savePanel.runModal() == .OK, let url = savePanel.url {
+
+        if let url = resolvedURL {
+            if settings.exportPerFrame3DEnabled, let renderer = MetalSceneRenderer.activeRenderer {
+                let eyeSize = computePerFrame3DEyeSize()
+                let engine = StudioDepthEngine(rawValue: settings.exportPerFrame3DEngine) ?? .depthPro2Small
+                isExportingVideo = true
+                isShowingVideoExportSheet = true
+                perFrame3DExporter.startExport(
+                    renderer: renderer,
+                    to: url,
+                    bookmarks: bookmarks,
+                    isLoopSequence: isLoopSequence,
+                    exportRepeats: exportRepeats,
+                    totalDuration: totalSequenceDuration,
+                    exportPreset: exportPreset,
+                    swingPivot: exportSwingPivot,
+                    fps: exportFPS,
+                    eyeSize: eyeSize,
+                    stereoMode: settings.stereoMode,
+                    isHalfSBS: settings.isHalfSBS,
+                    isSwapped: settings.isSwapped,
+                    exportSpatialVideo: exportSpatialVideo,
+                    exportDepthVideo: exportDepthVideo,
+                    exportRGBDVideo: exportRGBDVideo,
+                    preferredEngine: engine,
+                    disparityPercent: settings.exportPerFrame3DDisparityPercent,
+                    depthGamma: settings.depthGamma,
+                    depthContrast: settings.depthContrast,
+                    temporalSmoothing: settings.exportPerFrame3DTemporalSmoothing,
+                    lockDepthRange: settings.exportPerFrame3DLockRange,
+                    fixedFocusRatio: settings.exportPerFrame3DAutoFocus ? nil : settings.exportPerFrame3DFocusRatio,
+                    releaseModelAfterExport: settings.releaseAIModelsAfterGeneration
+                ) { outputURL in
+                    isExportingVideo = false
+                    isShowingVideoExportSheet = false
+                    onDeliveryComplete?(outputURL)
+                }
+                return
+            }
+
             let width: CGFloat
             let height: CGFloat
             
@@ -3936,6 +4137,7 @@ struct ContentView: View {
                 isShowingVideoExportSheet = false
                 // Trigger one last signal to JS to resume autonomous rendering
                 exportFrameSignal += 1
+                onDeliveryComplete?(outputURL)
             }
             
             // Trigger first frame of export
@@ -4014,8 +4216,11 @@ struct ContentView: View {
         }
     }
 
-    fileprivate func startSelectedVideoExport() {
-        guard !selectedBookmarkIds.isEmpty else { return }
+    fileprivate func startSelectedVideoExport(destinationURL: URL? = nil, onDeliveryComplete: ((URL?) -> Void)? = nil) {
+        guard !selectedBookmarkIds.isEmpty else {
+            onDeliveryComplete?(nil)
+            return
+        }
         
         isIndividualExportMode = true
         
@@ -4032,28 +4237,74 @@ struct ContentView: View {
         
         exportPrepareSignal += 1
         
-        let savePanel = NSSavePanel()
-        if exportSpatialVideo {
-            savePanel.allowedContentTypes = [.quickTimeMovie]
+        let resolvedURL: URL?
+        if let destinationURL {
+            resolvedURL = destinationURL
         } else {
-            savePanel.allowedContentTypes = [.mpeg4Movie]
+            let savePanel = NSSavePanel()
+            if exportSpatialVideo {
+                savePanel.allowedContentTypes = [.quickTimeMovie]
+            } else {
+                savePanel.allowedContentTypes = [.mpeg4Movie]
+            }
+            
+            let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
+            let suffix: String
+            if exportSpatialVideo {
+                suffix = "_spatial"
+            } else if exportDepthVideo {
+                suffix = "_depth"
+            } else if exportRGBDVideo {
+                suffix = "_rgbd"
+            } else {
+                suffix = currentStereoFileSuffix()
+            }
+            let ext = exportSpatialVideo ? ".mov" : ".mp4"
+            savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
+            resolvedURL = (savePanel.runModal() == .OK) ? savePanel.url : nil
         }
-        
-        let baseName = settings.currentProjectURL?.deletingPathExtension().lastPathComponent ?? outputPLYURL?.deletingPathExtension().lastPathComponent ?? "selected"
-        let suffix: String
-        if exportSpatialVideo {
-            suffix = "_spatial"
-        } else if exportDepthVideo {
-            suffix = "_depth"
-        } else if exportRGBDVideo {
-            suffix = "_rgbd"
-        } else {
-            suffix = currentStereoFileSuffix()
-        }
-        let ext = exportSpatialVideo ? ".mov" : ".mp4"
-        savePanel.nameFieldStringValue = baseName + suffix + "_\(presetNameForFile)" + ext
-        
-        if savePanel.runModal() == .OK, let url = savePanel.url {
+
+        if let url = resolvedURL {
+            if settings.exportPerFrame3DEnabled, let renderer = MetalSceneRenderer.activeRenderer {
+                let eyeSize = computePerFrame3DEyeSize()
+                let engine = StudioDepthEngine(rawValue: settings.exportPerFrame3DEngine) ?? .depthPro2Small
+                let selectedList = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
+                let targetBookmarks = selectedList.isEmpty ? bookmarks : selectedList
+                isExportingVideo = true
+                isShowingVideoExportSheet = true
+                perFrame3DExporter.startExport(
+                    renderer: renderer,
+                    to: url,
+                    bookmarks: targetBookmarks,
+                    isLoopSequence: isLoopSequence,
+                    exportRepeats: exportRepeats,
+                    totalDuration: totalSequenceDuration,
+                    exportPreset: exportPreset,
+                    swingPivot: exportSwingPivot,
+                    fps: exportFPS,
+                    eyeSize: eyeSize,
+                    stereoMode: settings.stereoMode,
+                    isHalfSBS: settings.isHalfSBS,
+                    isSwapped: settings.isSwapped,
+                    exportSpatialVideo: exportSpatialVideo,
+                    exportDepthVideo: exportDepthVideo,
+                    exportRGBDVideo: exportRGBDVideo,
+                    preferredEngine: engine,
+                    disparityPercent: settings.exportPerFrame3DDisparityPercent,
+                    depthGamma: settings.depthGamma,
+                    depthContrast: settings.depthContrast,
+                    temporalSmoothing: settings.exportPerFrame3DTemporalSmoothing,
+                    lockDepthRange: settings.exportPerFrame3DLockRange,
+                    fixedFocusRatio: settings.exportPerFrame3DAutoFocus ? nil : settings.exportPerFrame3DFocusRatio,
+                    releaseModelAfterExport: settings.releaseAIModelsAfterGeneration
+                ) { outputURL in
+                    isExportingVideo = false
+                    isShowingVideoExportSheet = false
+                    onDeliveryComplete?(outputURL)
+                }
+                return
+            }
+
             let height: CGFloat
             switch exportResolution {
             case "720p": height = 720
@@ -4084,6 +4335,7 @@ struct ContentView: View {
                 isShowingVideoExportSheet = false
                 // Trigger one last signal to JS to resume autonomous rendering
                 exportFrameSignal += 1
+                onDeliveryComplete?(outputURL)
             }
             
             // Trigger first frame of export
@@ -4690,6 +4942,8 @@ extension View {
                     .sheet(isPresented: parent.$isShowingVideoExportSheet) {
                         VideoExportSheet(
                             exporter: parent.videoExporter,
+                            perFrame3DExporter: parent.perFrame3DExporter,
+                            isPerFrame3DMode: parent.settings.exportPerFrame3DEnabled && parent.settings.exportOutputTrack == 0,
                             exportFrameSignal: parent.$exportFrameSignal,
                             exportProgress: parent.$exportProgress,
                             exportPreset: parent.$exportPreset

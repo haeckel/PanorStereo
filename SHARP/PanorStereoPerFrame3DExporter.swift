@@ -45,6 +45,8 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
         stereoMode: Int,
         isHalfSBS: Bool,
         isSwapped: Bool,
+        stereoBorderSize: Double = 5.0,
+        stereoBorderColor: String = "#FFFFFFFF",
         exportSpatialVideo: Bool,
         exportDepthVideo: Bool,
         exportRGBDVideo: Bool,
@@ -273,7 +275,14 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
                                         _ = exporter.appendPixelBuffer(pb, at: pts)
                                     }
                                 case 1: // LR/RL 4-Way
-                                    let grid = StudioStereoFrameCompositor.combineLRRL(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH)
+                                    let grid = StudioStereoFrameCompositor.combineLRRL(
+                                        left: leftRGB,
+                                        right: rightRGB,
+                                        width: eyeW,
+                                        height: eyeH,
+                                        borderSize: stereoBorderSize,
+                                        borderColorHex: stereoBorderColor
+                                    )
                                     if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: grid, width: eyeW * 2, height: eyeH * 2) {
                                         _ = exporter.appendPixelBuffer(pb, at: pts)
                                     }

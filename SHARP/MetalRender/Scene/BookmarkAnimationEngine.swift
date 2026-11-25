@@ -30,6 +30,10 @@ public struct BookmarkAnimationState {
     public var panoramaMix: Float
     public var panoramaYaw: Double?
     public var panoramaPitch: Double?
+    public var customMotionX: Float?
+    public var customMotionY: Float?
+    public var droneDolly: Float
+    public var crystalBallIntensity: Float
 
     public init(
         position: SIMD3<Float> = SIMD3<Float>(0, 0, -3),
@@ -59,7 +63,11 @@ public struct BookmarkAnimationState {
         projectionBlend: Float = 0.0,
         panoramaMix: Float = 1.0,
         panoramaYaw: Double? = nil,
-        panoramaPitch: Double? = nil
+        panoramaPitch: Double? = nil,
+        customMotionX: Float? = nil,
+        customMotionY: Float? = nil,
+        droneDolly: Float = 0.0,
+        crystalBallIntensity: Float = 0.0
     ) {
         self.position = position
         self.target = target
@@ -89,6 +97,10 @@ public struct BookmarkAnimationState {
         self.panoramaMix = panoramaMix
         self.panoramaYaw = panoramaYaw
         self.panoramaPitch = panoramaPitch
+        self.customMotionX = customMotionX
+        self.customMotionY = customMotionY
+        self.droneDolly = droneDolly
+        self.crystalBallIntensity = crystalBallIntensity
     }
 }
 
@@ -293,12 +305,87 @@ struct BookmarkAnimationEngine {
             cumTime += dur
         }
 
+        let currState = evaluateSegmentState(
+            segIndex: segIndex,
+            localProgress: localProgress,
+            segmentDurations: segmentDurations,
+            bookmarks: bookmarks,
+            progressTime: progressTime,
+            defaultIsPanorama: defaultIsPanorama
+        )
+
+        // キーフレーム境界クロスフェード（異なる動画スタイル間や特殊空間プリセット間をシームレスに接続）
+        let currDur = segmentDurations[segIndex]
+        let elapsedInSeg = localProgress * currDur
+        let remainingInSeg = (1.0 - localProgress) * currDur
+
+        let hasPrevBoundary = isLoop || segIndex > 0
+        let hasNextBoundary = isLoop || segIndex < (segmentCount - 1)
+
+        if hasPrevBoundary {
+            let prevIndex = (segIndex - 1 + segmentCount) % segmentCount
+            let prevDur = segmentDurations[prevIndex]
+            let halfFade = min(0.45, min(prevDur, currDur) * 0.28)
+            let bPrev = bookmarks[prevIndex]
+            let bCurr = bookmarks[segIndex]
+            let needsBlend = (bPrev.videoPreset != bCurr.videoPreset) || bPrev.videoPreset != "bookmark" || bCurr.videoPreset != "bookmark"
+            if needsBlend && halfFade > 0.02 && elapsedInSeg < halfFade {
+                let rawW = 0.5 + 0.5 * (elapsedInSeg / halfFade)
+                let w = Float(rawW * rawW * (3.0 - 2.0 * rawW))
+                let prevState = evaluateSegmentState(
+                    segIndex: prevIndex,
+                    localProgress: 1.0,
+                    segmentDurations: segmentDurations,
+                    bookmarks: bookmarks,
+                    progressTime: progressTime,
+                    defaultIsPanorama: defaultIsPanorama
+                )
+                return blendAnimationStates(prevState, currState, weight: w)
+            }
+        }
+
+        if hasNextBoundary {
+            let nextIndex = (segIndex + 1) % segmentCount
+            let nextDur = segmentDurations[nextIndex]
+            let halfFade = min(0.45, min(currDur, nextDur) * 0.28)
+            let bCurr = bookmarks[segIndex]
+            let bNext = bookmarks[nextIndex]
+            let needsBlend = (bCurr.videoPreset != bNext.videoPreset) || bCurr.videoPreset != "bookmark" || bNext.videoPreset != "bookmark"
+            if needsBlend && halfFade > 0.02 && remainingInSeg < halfFade {
+                let rawW = 0.5 * (1.0 - remainingInSeg / halfFade)
+                let w = Float(rawW * rawW * (3.0 - 2.0 * rawW))
+                let nextState = evaluateSegmentState(
+                    segIndex: nextIndex,
+                    localProgress: 0.0,
+                    segmentDurations: segmentDurations,
+                    bookmarks: bookmarks,
+                    progressTime: progressTime,
+                    defaultIsPanorama: defaultIsPanorama
+                )
+                return blendAnimationStates(currState, nextState, weight: w)
+            }
+        }
+
+        return currState
+    }
+
+    /// 指定セグメント内の特定進捗 (localProgress: 0.0〜1.0) におけるアニメーション状態を評価する
+    private static func evaluateSegmentState(
+        segIndex: Int,
+        localProgress initialLocalProgress: Double,
+        segmentDurations: [Double],
+        bookmarks: [Bookmark],
+        progressTime: Double,
+        defaultIsPanorama: Bool
+    ) -> BookmarkAnimationState {
+        let count = bookmarks.count
         let nextIndex = (segIndex + 1) % count
         let b1 = bookmarks[segIndex]
         let b2 = bookmarks[nextIndex]
 
         let wait = max(0.0, b1.waitTime)
         let totalSeg = segmentDurations[segIndex]
+        var localProgress = min(1.0, max(0.0, initialLocalProgress))
 
         // フレームレート間引き (Local Frame Dropping)
         var evalProgressTime = progressTime
@@ -326,7 +413,7 @@ struct BookmarkAnimationEngine {
         // 基本位置・注視点の補間 (パノラマ・球面対応: 原点を中心とするSlerpにより視点距離を一定保持)
         let p1 = b1.position.count >= 3 ? SIMD3<Float>(Float(b1.position[0]), Float(b1.position[1]), Float(b1.position[2])) : SIMD3<Float>(0, 0, -3)
         let p2 = b2.position.count >= 3 ? SIMD3<Float>(Float(b2.position[0]), Float(b2.position[1]), Float(b2.position[2])) : p1
-        
+
         let len1 = simd_length(p1)
         let len2 = simd_length(p2)
         let basePos: SIMD3<Float>
@@ -428,7 +515,7 @@ struct BookmarkAnimationEngine {
         let modelScale = mScale1 + (mScale2 - mScale1) * fMoveT
 
         let vm = defaultIsPanorama ? 1 : 0
-        let panoramaMix = mixForViewMode(vm)
+        let panoramaMix: Float = defaultIsPanorama ? 1.0 : 0.0
         let panoramaViewMode = vm
 
         let pd1 = Float(b1.panoramaDistance ?? 606.0)
@@ -491,7 +578,7 @@ struct BookmarkAnimationEngine {
             panoramaPitch: interpPitch
         )
 
-        // プリセットモーション効果 (orbit, pan, swing, infinity, circular_swing, pulse) の適用
+        // プリセットモーション効果の適用
         applyPresetMotion(
             basePos: basePos,
             baseTarget: baseTarget,
@@ -504,6 +591,95 @@ struct BookmarkAnimationEngine {
         )
 
         return state
+    }
+
+    /// 2つの BookmarkAnimationState を全パラメータ（角度最短経路・立体視・シェーダー効果含む）で滑らかにクロスフェードする
+    private static func blendAnimationStates(
+        _ a: BookmarkAnimationState,
+        _ b: BookmarkAnimationState,
+        weight w: Float
+    ) -> BookmarkAnimationState {
+        let wd = Double(w)
+        func lerp(_ x: Float, _ y: Float) -> Float { x + (y - x) * w }
+        func lerpD(_ x: Double, _ y: Double) -> Double { x + (y - x) * wd }
+        func lerpAngle(_ deg1: Double, _ deg2: Double) -> Double {
+            var d = (deg2 - deg1).truncatingRemainder(dividingBy: 360.0)
+            if d > 180.0 { d -= 360.0 }
+            if d < -180.0 { d += 360.0 }
+            return deg1 + d * wd
+        }
+        func resolvedYawPitch(_ s: BookmarkAnimationState) -> (yaw: Double, pitch: Double) {
+            if let y = s.panoramaYaw, let p = s.panoramaPitch {
+                return (y, p)
+            }
+            let rel = s.position - s.target
+            let len = simd_length(rel)
+            let dir = len > 0.0001 ? (rel / len) : SIMD3<Float>(0, 0, -1)
+            let signCosP: Float = (-s.up.y >= 0) ? 1.0 : -1.0
+            let pDeg = Double(atan2(dir.y, -s.up.y) * 180.0 / Float.pi)
+            let yDeg = Double(atan2(-dir.x * signCosP, -dir.z * signCosP) * 180.0 / Float.pi)
+            return (yDeg, pDeg)
+        }
+
+        let pos = simd_mix(a.position, b.position, SIMD3<Float>(repeating: w))
+        let tgt = simd_mix(a.target, b.target, SIMD3<Float>(repeating: w))
+        let rawUp = simd_mix(a.up, b.up, SIMD3<Float>(repeating: w))
+        let upLen = simd_length(rawUp)
+        let up = upLen > 0.0001 ? (rawUp / upLen) : (w < 0.5 ? a.up : b.up)
+
+        let blendedRoll = Float(lerpAngle(Double(a.roll), Double(b.roll)))
+        let blendedAz = (lerpAngle(a.lightAzimuth, b.lightAzimuth).truncatingRemainder(dividingBy: 360.0) + 360.0).truncatingRemainder(dividingBy: 360.0)
+
+        var outYaw: Double? = nil
+        var outPitch: Double? = nil
+        if a.panoramaYaw != nil || b.panoramaYaw != nil || a.panoramaPitch != nil || b.panoramaPitch != nil {
+            let ypA = resolvedYawPitch(a)
+            let ypB = resolvedYawPitch(b)
+            outYaw = lerpAngle(ypA.yaw, ypB.yaw)
+            outPitch = lerpAngle(ypA.pitch, ypB.pitch)
+        }
+
+        let outMotionX: Float? = (a.customMotionX != nil || b.customMotionX != nil)
+            ? lerp(a.customMotionX ?? 0.0, b.customMotionX ?? 0.0)
+            : nil
+        let outMotionY: Float? = (a.customMotionY != nil || b.customMotionY != nil)
+            ? lerp(a.customMotionY ?? 0.0, b.customMotionY ?? 0.0)
+            : nil
+
+        return BookmarkAnimationState(
+            position: pos,
+            target: tgt,
+            up: up,
+            fov: lerp(a.fov, b.fov),
+            focus: lerp(a.focus, b.focus),
+            depth: lerp(a.depth, b.depth),
+            roll: blendedRoll,
+            brightness: lerp(a.brightness, b.brightness),
+            contrast: lerp(a.contrast, b.contrast),
+            restoreBlackPoint: lerp(a.restoreBlackPoint, b.restoreBlackPoint),
+            lightingEnabled: w >= 0.5 ? b.lightingEnabled : a.lightingEnabled,
+            lightAzimuth: blendedAz,
+            lightElevation: lerpD(a.lightElevation, b.lightElevation),
+            lightIntensity: lerpD(a.lightIntensity, b.lightIntensity),
+            ambientIntensity: lerpD(a.ambientIntensity, b.ambientIntensity),
+            shadowContrast: lerpD(a.shadowContrast, b.shadowContrast),
+            modelOffsetX: lerp(a.modelOffsetX, b.modelOffsetX),
+            modelOffsetY: lerp(a.modelOffsetY, b.modelOffsetY),
+            modelOffsetZ: lerp(a.modelOffsetZ, b.modelOffsetZ),
+            modelScale: lerp(a.modelScale, b.modelScale),
+            panoramaDistance: lerp(a.panoramaDistance, b.panoramaDistance),
+            panoramaViewMode: w >= 0.5 ? b.panoramaViewMode : a.panoramaViewMode,
+            fromPanoramaProjection: w >= 0.5 ? b.fromPanoramaProjection : a.fromPanoramaProjection,
+            toPanoramaProjection: w >= 0.5 ? b.toPanoramaProjection : a.toPanoramaProjection,
+            projectionBlend: lerp(a.projectionBlend, b.projectionBlend),
+            panoramaMix: lerp(a.panoramaMix, b.panoramaMix),
+            panoramaYaw: outYaw,
+            panoramaPitch: outPitch,
+            customMotionX: outMotionX,
+            customMotionY: outMotionY,
+            droneDolly: lerp(a.droneDolly, b.droneDolly),
+            crystalBallIntensity: lerp(a.crystalBallIntensity, b.crystalBallIntensity)
+        )
     }
 
     /// 各種プリセットモーションおよび手ブレ効果の適用
@@ -589,6 +765,248 @@ struct BookmarkAnimationEngine {
                 state.target = baseTarget
                 state.up = rotatedUp
                 state.roll += Float(currentAngle * 180.0 / Float.pi)
+
+            case "pano_dive":
+                // プラネット・ダイブ (宇宙のリトルプラネット俯瞰 ⇄ 地上360°内部没入への急降下・急上昇)
+                let cycleRepeats = max(1.0, round(repeats))
+                let rawCycle = (localT * cycleRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = rawCycle < 0 ? rawCycle + 1.0 : rawCycle
+                let intensity = min(2.0, max(0.25, moveAmount / 1.5))
+
+                // 0.0 = 宇宙プラネット俯瞰, 1.0 = 地上360°内部没入
+                let diveVal: Float
+                if u < 0.10 {
+                    diveVal = 0.0
+                } else if u < 0.38 {
+                    let t = Float((u - 0.10) / 0.28)
+                    let s = t * t * (3.0 - 2.0 * t)
+                    diveVal = s * s * (3.0 - 2.0 * s)
+                } else if u < 0.66 {
+                    diveVal = 1.0
+                } else if u < 0.92 {
+                    let t = Float((u - 0.66) / 0.26)
+                    let s = t * t * (3.0 - 2.0 * t)
+                    diveVal = 1.0 - s * s * (3.0 - 2.0 * s)
+                } else {
+                    diveVal = 0.0
+                }
+
+                // 基準姿勢 (Yaw / Pitch) の取得（未設定時はベクトルから逆算）
+                let signCosP: Float = (-upVector.y >= 0) ? 1.0 : -1.0
+                let fallbackPitch = Double(atan2(baseDir.y, -upVector.y) * 180.0 / Float.pi)
+                let fallbackYaw = Double(atan2(-baseDir.x * signCosP, -baseDir.z * signCosP) * 180.0 / Float.pi)
+                let baseYaw = state.panoramaYaw ?? fallbackYaw
+                let basePitch = state.panoramaPitch ?? fallbackPitch
+
+                // 1. カメラ引き距離: 宇宙プラネット (850〜1050) ⇄ 球体中心 (0)
+                let planetDist = max(state.panoramaDistance, 620.0) + 260.0 * intensity
+                state.panoramaDistance = planetDist * (1.0 - diveVal)
+                state.panoramaMix = 1.0
+                state.panoramaViewMode = 1
+
+                // 2. 視野角 (FOV): 広角プラネット (135°〜155°) ⇄ 自然な地上没入画角 (60°〜75°)
+                let planetFov = min(160.0, max(state.fov, 118.0) + 18.0 * intensity)
+                let groundFov = max(48.0, min(state.fov, 82.0) - 10.0 * intensity)
+                state.fov = planetFov * (1.0 - diveVal) + groundFov * diveVal
+
+                // 3. 仰角 (Pitch): 惑星見下ろし (-70°) から地上正面 (basePitch) へ滑らかに起き上がる
+                let planetPitchOffset = -68.0 * Double(intensity)
+                let lookAroundWave = sin(u * Double.pi * 2.0) * 8.0 * Double(diveVal)
+                state.panoramaPitch = basePitch + planetPitchOffset * Double(1.0 - diveVal) + lookAroundWave
+
+                // 4. 方位角 (Yaw): 1サイクルで360°シームレス旋回
+                let spinDeg = 360.0 * Double(orbitDirection) * u
+                state.panoramaYaw = baseYaw + spinDeg
+
+                // 5. ダイブ＆離脱中のダイナミックなスパイラルバンク角 (Roll) と着地時の立体視ブースト
+                let diveTransition = 4.0 * diveVal * (1.0 - diveVal) // ダイブ・上昇の中間点で1.0
+                state.roll += orbitDirection * 22.0 * intensity * diveTransition
+                state.depth = max(0.0, state.depth * (1.0 + 0.35 * diveVal * intensity))
+                state.focus = state.focus + 10.0 * diveVal * intensity
+
+            case "pano_vertigo":
+                // 360° ヴァーティゴ (中央被写体のサイズを維持したまま周囲360°空間を球体化⇔部屋化する球面ドリーズーム)
+                let cycleRepeats = max(1.0, round(repeats))
+                let rawCycle = (localT * cycleRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = rawCycle < 0 ? rawCycle + 1.0 : rawCycle
+                let intensity = min(2.0, max(0.25, moveAmount / 1.5))
+
+                // 0.0 (球体内部・狭角) ⇄ 1.0 (球体外側・超広角リトルプラネット) の滑らかな往復波
+                let wave = Float(0.5 * (1.0 - cos(u * Double.pi * 2.0)))
+
+                // 球面ドリーズーム方程式: (D + 1) * tan(FOV / 2) ≈ const
+                // D = panoDistance / 500.0 を 0.0 -> 1.65 * intensity (panoDistance: 0 -> 825 * intensity) まで変化
+                let maxNormD: Float = 1.55 * intensity
+                let curNormD: Float = wave * maxNormD
+                state.panoramaDistance = curNormD * 500.0
+                state.panoramaMix = 1.0
+                state.panoramaViewMode = 1
+
+                let minFovDeg: Float = 46.0
+                let baseTan = tanf(minFovDeg * 0.5 * Float.pi / 180.0)
+                let targetTan = baseTan * powf(1.0 + curNormD, 0.88)
+                let computedFov = 2.0 * atanf(targetTan) * 180.0 / Float.pi
+                state.fov = min(162.0, max(35.0, computedFov))
+
+                // 基準姿勢を維持しつつ、空間歪調に合わせてわずかな立体スイングとロールゆらぎを付与
+                let signCosP: Float = (-upVector.y >= 0) ? 1.0 : -1.0
+                let fallbackPitch = Double(atan2(baseDir.y, -upVector.y) * 180.0 / Float.pi)
+                let fallbackYaw = Double(atan2(-baseDir.x * signCosP, -baseDir.z * signCosP) * 180.0 / Float.pi)
+                let baseYaw = state.panoramaYaw ?? fallbackYaw
+                let basePitch = state.panoramaPitch ?? fallbackPitch
+
+                let swayDeg = sin(u * Double.pi * 2.0) * 14.0 * Double(intensity) * Double(orbitDirection)
+                let tiltDeg = sin(u * Double.pi * 2.0) * (-18.0 * Double(intensity) * Double(wave))
+                state.panoramaYaw = baseYaw + swayDeg
+                state.panoramaPitch = basePitch + tiltDeg
+                state.roll += Float(sin(u * Double.pi * 2.0)) * 6.0 * intensity * orbitDirection
+
+                // 惑星化・空間反転のピークで立体感と飛び出しを増幅
+                state.depth = max(0.0, state.depth * (1.0 + 0.40 * wave * intensity))
+                state.focus = state.focus + 12.0 * wave * intensity
+
+            case "pano_origami":
+                // オリガミ球体 (2:1 平面展開パノラマ絵画 ⇄ 3D立体惑星への連続折り畳み・展開モーフィング)
+                let cycleRepeats = max(1.0, round(repeats))
+                let rawCycle = (localT * cycleRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = rawCycle < 0 ? rawCycle + 1.0 : rawCycle
+                let intensity = min(2.0, max(0.25, moveAmount / 1.5))
+
+                // panoramaMix: 0.002 (平面展開シート) ⇄ 1.0 (完全3D球体)
+                let foldVal: Float
+                if u < 0.10 {
+                    foldVal = 0.002
+                } else if u < 0.38 {
+                    let t = Float((u - 0.10) / 0.28)
+                    let s = t * t * (3.0 - 2.0 * t)
+                    foldVal = 0.002 + 0.998 * s
+                } else if u < 0.66 {
+                    foldVal = 1.0
+                } else if u < 0.92 {
+                    let t = Float((u - 0.66) / 0.26)
+                    let s = t * t * (3.0 - 2.0 * t)
+                    foldVal = 1.0 - 0.998 * s
+                } else {
+                    foldVal = 0.002
+                }
+
+                state.panoramaMix = foldVal
+                state.panoramaViewMode = 1
+
+                // 球体に閉じた状態で一番美しく見えるカメラ距離と視野角へ連動
+                let targetDist = max(state.panoramaDistance, 580.0) + 120.0 * intensity
+                let sphereSpinPhase: Float
+                if u >= 0.30 && u <= 0.74 {
+                    let st = Float((u - 0.30) / 0.44)
+                    sphereSpinPhase = st * st * (3.0 - 2.0 * st)
+                } else if u > 0.74 {
+                    sphereSpinPhase = 1.0
+                } else {
+                    sphereSpinPhase = 0.0
+                }
+
+                // 球体ホールド中に少しズームインして立体感を強調
+                let holdPulse = Float(sin(Double(foldVal) * Double.pi * 0.5))
+                state.panoramaDistance = targetDist - (85.0 * intensity * holdPulse)
+                state.fov = min(145.0, max(state.fov, 110.0) + 12.0 * intensity * holdPulse)
+
+                let signCosP: Float = (-upVector.y >= 0) ? 1.0 : -1.0
+                let fallbackPitch = Double(atan2(baseDir.y, -upVector.y) * 180.0 / Float.pi)
+                let fallbackYaw = Double(atan2(-baseDir.x * signCosP, -baseDir.z * signCosP) * 180.0 / Float.pi)
+                let baseYaw = state.panoramaYaw ?? fallbackYaw
+                let basePitch = state.panoramaPitch ?? fallbackPitch
+
+                // 球体に丸まった状態でぐるっと1周回転し、展開時に正面へピタッと戻る
+                state.panoramaYaw = baseYaw + 360.0 * Double(orbitDirection) * Double(sphereSpinPhase)
+                state.panoramaPitch = basePitch - 15.0 * Double(foldVal) * Double(intensity)
+                state.depth = max(0.0, state.depth * (1.0 + 0.30 * foldVal * intensity))
+
+            case "pano_diff_orbit":
+                // 2層LDI 差動ドローン・オービット (360°旋回 ＋ 前景/背景レイヤー差動横視差 ＋ 放射状前進ドリー運動視差)
+                let cycleRepeats = max(1.0, round(repeats))
+                let rawCycle = (localT * cycleRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = rawCycle < 0 ? rawCycle + 1.0 : rawCycle
+                let intensity = min(2.0, max(0.25, moveAmount / 1.5))
+
+                let signCosP: Float = (-upVector.y >= 0) ? 1.0 : -1.0
+                let fallbackPitch = Double(atan2(baseDir.y, -upVector.y) * 180.0 / Float.pi)
+                let fallbackYaw = Double(atan2(-baseDir.x * signCosP, -baseDir.z * signCosP) * 180.0 / Float.pi)
+                let baseYaw = state.panoramaYaw ?? fallbackYaw
+                let basePitch = state.panoramaPitch ?? fallbackPitch
+
+                // 1. ドローン旋回カメラパス:
+                //    現在がリトルプラネット (panoDistance > 300) の場合はその立体球体感を活かしつつ少し引き締め、
+                //    球体内部 (panoDistance <= 300) の場合は完全に内部 (0) で広角FPVドローンクルーズ (FOV ~78°) に設定
+                if state.panoramaDistance <= 300.0 {
+                    state.panoramaDistance = 0.0
+                    let targetFov: Float = min(105.0, max(65.0, state.fov))
+                    let fovWave = Float(sin(u * Double.pi * 4.0)) * 5.0 * intensity
+                    state.fov = targetFov - fovWave
+                } else {
+                    let distWave = Float(sin(u * Double.pi * 2.0)) * 65.0 * intensity
+                    state.panoramaDistance = max(350.0, state.panoramaDistance - distWave)
+                }
+                state.panoramaMix = 1.0
+                state.panoramaViewMode = 1
+
+                // 360°連続回転に緩急（ドローンの加速・旋回うねり）を付与（始点・終点で完全シームレス）
+                let speedMod = sin(u * Double.pi * 4.0) * 12.0 * Double(intensity) * Double(orbitDirection)
+                state.panoramaYaw = baseYaw + 360.0 * Double(orbitDirection) * u + speedMod
+
+                // ドローンの高度変化（上下うねり）とFPVバンク角（Roll）
+                let pitchSway = sin(u * Double.pi * 2.0) * 14.0 * Double(intensity)
+                state.panoramaPitch = basePitch + pitchSway
+                let bankRoll = Float(cos(u * Double.pi * 2.0)) * 9.0 * intensity * orbitDirection
+                state.roll += bankRoll
+
+                // 2. 2層LDI 差動パララックス駆動:
+                //    (a) 横方向差動視差 (customMotionX): 旋回方向への進行視差バイアス + 公転軌道うねり
+                //        手前の被写体レイヤーが背景クリーンプレートに対して立体的に横へ回り込む
+                let steadyFlowX: Float = 26.0 * orbitDirection * intensity
+                let orbitWaveX: Float = Float(sin(u * Double.pi * 4.0)) * 38.0 * orbitDirection * intensity
+                state.customMotionX = max(-68.0, min(68.0, steadyFlowX + orbitWaveX))
+
+                //    (b) 垂直方向差動視差 (customMotionY): 高度変化に連動して手前と奥が上下に立体交差
+                let orbitWaveY: Float = Float(cos(u * Double.pi * 2.0)) * 22.0 * intensity
+                state.customMotionY = max(-30.0, min(30.0, orbitWaveY))
+
+                //    (c) 放射状ドリー移動視差 (droneDolly):
+                //        画面中心から左右・上下の外側に向かって手前の物体だけがグワッと広がりながら後ろへ流れる真の前進運動視差
+                let dollyPulse = Float(0.5 * (1.0 - cos(u * Double.pi * 4.0))) // 1周中に2回グッと前進加速
+                state.droneDolly = (18.0 + 36.0 * dollyPulse) * intensity
+
+                //    (d) 前進ピークに合わせて両眼ステレオ立体感と飛び出しも自然にブースト
+                state.depth = max(0.0, state.depth * (1.0 + 0.28 * dollyPulse * intensity))
+                state.focus = state.focus + 8.0 * dollyPulse * intensity
+
+            case "pano_crystal":
+                // 表裏デュアル水晶玉（スノードームモード: 手前ガラス殻の立体膨張 ＋ 光学屈折 ＋ 内部360°回転）
+                let cycleRepeats = max(1.0, round(repeats))
+                let rawCycle = (localT * cycleRepeats).truncatingRemainder(dividingBy: 1.0)
+                let u = rawCycle < 0 ? rawCycle + 1.0 : rawCycle
+                let intensity = min(2.0, max(0.25, moveAmount / 1.5))
+
+                let signCosP: Float = (-upVector.y >= 0) ? 1.0 : -1.0
+                let fallbackPitch = Double(atan2(baseDir.y, -upVector.y) * 180.0 / Float.pi)
+                let fallbackYaw = Double(atan2(-baseDir.x * signCosP, -baseDir.z * signCosP) * 180.0 / Float.pi)
+                let baseYaw = state.panoramaYaw ?? fallbackYaw
+                let basePitch = state.panoramaPitch ?? fallbackPitch
+
+                // 水晶玉全体が画面内に美しく収まる球外距離 (D ≈ 1.75) と望遠寄り画角 (FOV ~78°)
+                let breathWave = Float(0.5 * (1.0 - cos(u * Double.pi * 2.0)))
+                state.panoramaDistance = 880.0 - 60.0 * breathWave * intensity
+                state.fov = 78.0 - 4.0 * breathWave * intensity
+                state.panoramaMix = 1.0
+                state.panoramaViewMode = 1
+                state.crystalBallIntensity = min(1.5, max(0.4, intensity))
+
+                // 水晶玉内部の世界を優雅に360°回転＋わずかな上下傾きでガラスのハイライトが滑る
+                state.panoramaYaw = baseYaw + 360.0 * Double(orbitDirection) * u
+                state.panoramaPitch = basePitch * 0.35 + sin(u * Double.pi * 2.0) * 14.0 * Double(intensity)
+                state.roll += Float(sin(u * Double.pi * 2.0)) * 4.0 * intensity * orbitDirection
+
+                // ガラス殻の手前飛び出しと内部奥行きのコントラストを強調
+                state.depth = max(0.0, state.depth * (1.0 + 0.25 * intensity))
 
             case "orbit":
                 let totalAngle = Float(bookmark.orbitAngle) * orbitDirection * Float(repeats)
@@ -847,9 +1265,7 @@ struct BookmarkAnimationEngine {
             default:
                 break
             }
-            if preset != "pano_orbit_h" && preset != "pano_horizontal" &&
-               preset != "pano_orbit_v" && preset != "pano_vertical" &&
-               preset != "pano_roll" && preset != "pano_barrel_roll" {
+            if !preset.hasPrefix("pano_") {
                 didModifyCameraPose = true
             }
         }

@@ -278,6 +278,11 @@
 "video_preset_pano_h" = "360° Horizontal";
 "video_preset_pano_v" = "360° Vertical";
 "video_preset_pano_roll" = "360° Roll";
+"video_preset_pano_dive" = "Planet Dive";
+"video_preset_pano_vertigo" = "360° Vertigo";
+"video_preset_pano_origami" = "Origami Sphere";
+"video_preset_pano_diff_orbit" = "Parallax Drone";
+"video_preset_pano_crystal" = "Crystal Globe";
 
 "circular_swing_direction" = "Rotation Direction";
 "circular_swing_clockwise" = "Clockwise";

@@ -50,6 +50,10 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         public var isEquirectangularOutput: Bool = false
         /// 平面展開図表示時のズーム基準補正倍率 (例: パノラマFOV 50° 基準の場合は 50/35)
         public var flatZoomScale: Float = 1.0
+        /// 2層LDI 差動ドローン・オービット用の放射状ドリー移動視差強度
+        public var droneDolly: Float = 0.0
+        /// 表裏デュアル水晶玉（スノードーム）モード強度 (0.0 = OFF, 1.0 = ON)
+        public var crystalBallIntensity: Float = 0.0
 
         public init(
             gamma: Float = 1.0,
@@ -71,7 +75,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             enableNadirProtection: Bool = true,
             nadirCutoffDegrees: Float = -75.0,
             isEquirectangularOutput: Bool = false,
-            flatZoomScale: Float = 1.0
+            flatZoomScale: Float = 1.0,
+            droneDolly: Float = 0.0,
+            crystalBallIntensity: Float = 0.0
         ) {
             self.gamma = gamma
             self.contrast = contrast
@@ -93,6 +99,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             self.nadirCutoffDegrees = nadirCutoffDegrees
             self.isEquirectangularOutput = isEquirectangularOutput
             self.flatZoomScale = flatZoomScale
+            self.droneDolly = droneDolly
+            self.crystalBallIntensity = crystalBallIntensity
         }
     }
 
@@ -143,6 +151,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         var flatZoomScale: Float = 1.0 // 平面展開図表示時のズーム基準補正倍率
         var flatPanX: Float = 0.0 // 平面展開図用のパンX (orbitYawを含まない)
         var flatPanY: Float = 0.0 // 平面展開図用のパンY (orbitPitchを含まない)
+        var droneDolly: Float = 0.0 // 差動ドローン・オービット用の放射状ドリー移動視差強度
+        var crystalBallIntensity: Float = 0.0 // 表裏デュアル水晶玉モード強度
     }
 
     public let device: MTLDevice
@@ -926,8 +936,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
 
         let swapSign: Float = swapEyes ? -1.0 : 1.0
 
-        // 2層LDIの適用判定: 輪郭保護ON かつ Mode 1 (2層LDI補完) かつ 2層テクスチャ生成済み
-        let useTwoLayerLDI = depthParams.enableEdgeProtection && (depthParams.edgeProtectionMode == 1) && hasTwoLayerLDI
+        // 2層LDIの適用判定: 輪郭保護ON（または差動ドローンオービット有効時）かつ Mode 1 (2層LDI補完) かつ 2層テクスチャ生成済み
+        let forceEdgeProtect = depthParams.enableEdgeProtection || abs(depthParams.droneDolly) > 0.01
+        let useTwoLayerLDI = forceEdgeProtect && (depthParams.edgeProtectionMode == 1) && hasTwoLayerLDI
 
         for (vpIndex, vpDesc) in viewports.enumerated() {
             encoder.setViewport(vpDesc.viewport)
@@ -973,7 +984,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 camRoll: cameraRoll,
                 vpAspect: vpAspect,
                 imgAspect: imgAspect,
-                enableEdgeProtection: depthParams.enableEdgeProtection ? 1 : 0,
+                enableEdgeProtection: forceEdgeProtect ? 1 : 0,
                 layerPass: 0,
                 aspectFillMode: depthParams.aspectFillMode ? 1 : 0,
                 pad2: ldiSplitThresh,
@@ -990,7 +1001,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 panoramaMix: depthParams.panoramaMix,
                 flatZoomScale: depthParams.flatZoomScale,
                 flatPanX: cameraFlatPanX ?? cameraPanX,
-                flatPanY: cameraFlatPanY ?? cameraPanY
+                flatPanY: cameraFlatPanY ?? cameraPanY,
+                droneDolly: depthParams.droneDolly,
+                crystalBallIntensity: depthParams.crystalBallIntensity
             )
 
             if useTwoLayerLDI,
@@ -1075,6 +1088,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float flatZoomScale;
         float flatPanX;
         float flatPanY;
+        float droneDolly;
+        float crystalBallIntensity;
     };
 
     struct VertexOut {
@@ -1100,7 +1115,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         return float2(pImg.x / u.imgAspect - u.flatPanX, pImg.y + u.flatPanY) + float2(0.5f, 0.5f);
     }
 
-    // パノラマ投影方向（Gururin 準拠 BackSide 球面単一投影）計算ヘルパー
+    // パノラマ投影方向（Gururin 準拠 BackSide 球面単一投影 ＋ 表裏デュアル水晶玉モード対応）計算ヘルパー
     static inline void evalPanoramaDirection(
         uint proj,
         float2 scr,
@@ -1111,9 +1126,15 @@ public final class DepthMeshRenderer: @unchecked Sendable {
         float cY,
         float sY,
         float3 dWorld,
+        float crystalIntensity,
+        float stereoCoff,
         thread float3 &outEquiDir,
-        thread float &outAlpha
+        thread float &outAlpha,
+        thread float3 &outGlassGlow,
+        thread float &outGlassAlpha
     ) {
+        outGlassGlow = float3(0.0f);
+        outGlassAlpha = 0.0f;
         if (D < 0.005f) {
             outEquiDir = dWorld;
             outAlpha = 1.0f;
@@ -1154,9 +1175,58 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                     outAlpha = 0.0f;
                     return;
                 }
-                float3 pWorld = normalize(cWorld + tFar * dWorld);
-                outEquiDir = pWorld;
+                float3 pFar = normalize(cWorld + tFar * dWorld);
                 outAlpha = clamp(sqrtDelta * 35.0f, 0.0f, 1.0f);
+
+                // 表裏デュアル水晶玉モード (tNear 手前球面ガラス殻 ＋ 光学屈折)
+                if (crystalIntensity > 0.001f) {
+                    float tNear = -b - sqrtDelta;
+                    if (tNear > 0.0f) {
+                        float3 pNear = normalize(cWorld + tNear * dWorld);
+                        float3 N = pNear;
+                        float3 V = -dWorld;
+                        float ndotv = clamp(dot(N, V), 0.0f, 1.0f);
+
+                        // 1. ガラス球によるレンズ屈折 (内部の360°世界を球面レンズ状に湾曲)
+                        float iorInv = 1.0f / (1.0f + 0.24f * crystalIntensity);
+                        float3 dRefract = refract(dWorld, N, iorInv);
+                        if (length(dRefract) > 0.001f) {
+                            dRefract = normalize(dRefract);
+                            float tExit = max(0.0f, -2.0f * dot(pNear, dRefract));
+                            float3 pRefractFar = normalize(pNear + tExit * dRefract);
+                            pFar = normalize(mix(pFar, pRefractFar, clamp(crystalIntensity, 0.0f, 1.0f)));
+                        }
+
+                        // 2. 手前球面ガラスの立体視差オフセット (両眼でガラス殻が手前にぷっくり膨らむ)
+                        //    ndotv=1.0(球の頂点)が最前面(-視差)、ndotv=0.0(縁)が奥側になるようにカメラ空間右方向へ微小シフト
+                        float3 camRight = normalize(float3(cY, 0.0f, -sY));
+                        float stereoEyeShift = stereoCoff * 0.0022f * (ndotv - 0.15f) * crystalIntensity;
+                        float3 dStereo = normalize(dWorld + camRight * stereoEyeShift);
+                        float bS = dot(cWorld, dStereo);
+                        float deltaS = max(0.0f, bS * bS - c);
+                        float tNearS = -bS - sqrt(deltaS);
+                        float3 Ns = normalize(cWorld + max(0.001f, tNearS) * dStereo);
+                        float3 Vs = -dStereo;
+                        float ndotvS = clamp(dot(Ns, Vs), 0.0f, 1.0f);
+
+                        // 3. フレネル反射リム + スタジオライト・スペキュラハイライト (カメラ追従ライティング)
+                        float fresnel = pow(1.0f - ndotvS, 3.2f);
+                        float3 camUp = normalize(cross(dWorld, camRight));
+                        float3 keyLightDir = normalize(camRight * -0.55f + camUp * -0.65f - dWorld * 0.52f);
+                        float3 rimLightDir = normalize(camRight * 0.65f + camUp * 0.55f - dWorld * 0.35f);
+                        float3 R = reflect(-Vs, Ns);
+                        float specKey = pow(max(0.0f, dot(R, keyLightDir)), 52.0f);
+                        float specSoft = pow(max(0.0f, dot(R, keyLightDir)), 10.0f) * 0.14f;
+                        float specRim = pow(max(0.0f, dot(R, rimLightDir)), 28.0f) * 0.45f;
+
+                        // 水晶玉らしい透明感のあるシアン〜ホワイトの光沢と縁取り
+                        float3 rimColor = float3(0.72f, 0.90f, 1.00f) * (fresnel * 0.68f);
+                        float3 specColor = float3(1.00f, 0.99f, 0.97f) * (specKey * 0.95f + specSoft + specRim);
+                        outGlassGlow = (rimColor + specColor) * clamp(crystalIntensity, 0.0f, 1.5f) * outAlpha;
+                        outGlassAlpha = clamp((fresnel * 0.35f + specKey * 0.85f) * crystalIntensity, 0.0f, 0.9f);
+                    }
+                }
+                outEquiDir = pFar;
             }
         }
     }
@@ -1363,6 +1433,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             float sphereAlpha = 1.0f;
             float phi;
             float2 basePanoUV;
+            float2 viewScr = float2(0.0f, 0.0f);
+            float3 glassGlow = float3(0.0f);
+            float glassAlpha = 0.0f;
 
             if (u.isEquirectangularOutput != 0) {
                 // 直接 2:1 Equirectangular 全天球 ODS 出力パス
@@ -1371,6 +1444,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             } else {
             // 1. 画面中心 (0, 0) を原点とするアスペクト比対応の正規化ビューポート座標
             float2 scr = float2((in.uv.x - 0.5f) * u.vpAspect, 0.5f - in.uv.y);
+            viewScr = scr;
 
             // 2. 視野角 (FOV: 1.0° ~ 179.0° のフルレンジ) から焦点距離を算出 (Gururin PerspectiveCamera 準拠)
             float baseFov = (u.fovDegrees >= 1.0f) ? u.fovDegrees : 120.0f;
@@ -1410,10 +1484,10 @@ public final class DepthMeshRenderer: @unchecked Sendable {
             // 5. カメラ距離・投影方式 (Gururin 球半径500基準 -> 正規化半径1.0へ換算)
             D = max(0.0f, u.panoDistance / 500.0f);
             float3 pEqui;
-            evalPanoramaDirection(0u, scr, halfFovRad, D, u.camRoll, pitch, cY, sY, dWorld, pEqui, sphereAlpha);
+            evalPanoramaDirection(0u, scr, halfFovRad, D, u.camRoll, pitch, cY, sY, dWorld, u.crystalBallIntensity, u.coff, pEqui, sphereAlpha, glassGlow, glassAlpha);
 
             if (sphereAlpha <= 0.0001f && u.panoramaMix >= 0.9999f) {
-                return float4(0.0f, 0.0f, 0.0f, 1.0f);
+                return (u.portraitDepthMode != 0) ? float4(0.0f, 0.0f, 0.0f, 1.0f) : float4(0.0f, 0.0f, 0.0f, 0.0f);
             }
 
             // 6. 球面交点 pEqui から Equirectangular (方位角 theta, 仰角 phi) への変換
@@ -1446,7 +1520,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 float expandedSphereAlpha = mix(1.0f, sphereAlpha, smoothstep(0.0f, 0.55f, u.panoramaMix));
                 sphereAlpha = rectMaskY * rectMaskX * expandedSphereAlpha;
                 if (sphereAlpha <= 0.0001f) {
-                    return float4(0.0f, 0.0f, 0.0f, 1.0f);
+                    return (u.portraitDepthMode != 0) ? float4(0.0f, 0.0f, 0.0f, 1.0f) : float4(0.0f, 0.0f, 0.0f, 0.0f);
                 }
             }
             }
@@ -1461,7 +1535,21 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 : 1.0f;
             float stereoAtten = poleAtten * nadirAtten;
 
-            float totalCoff = u.coff + u.camMotionX;
+            // 2層LDI 差動ドローン・オービット時:
+            // 前景パス (layerPass==1) とクリーンプレート背景パス (layerPass==2) に差動ゲインを付与し、
+            // さらに画面中心からの放射状ドリー移動視差 (viewScr * droneDolly) を合成する
+            float layerMotionGain = 1.0f;
+            if (abs(u.droneDolly) > 0.01f) {
+                if (u.layerPass == 1) {
+                    layerMotionGain = 1.25f;
+                } else if (u.layerPass == 2) {
+                    layerMotionGain = 0.60f;
+                }
+            }
+            float radialX = (u.isEquirectangularOutput == 0) ? (viewScr.x * u.droneDolly) : 0.0f;
+            float radialY = (u.isEquirectangularOutput == 0) ? (viewScr.y * u.droneDolly) : 0.0f;
+
+            float totalCoff = u.coff + (u.camMotionX + radialX) * layerMotionGain;
             if (u.isEquirectangularOutput == 0) {
                 // モニター上のパノラマプレビュー／構図切り出し時は、広角FOVほど360°視差が画面上で圧縮されるため、
                 // 45°を基準に視差を補正して平面モード (depth=20) と同等の自然な立体感を得る
@@ -1482,11 +1570,12 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 panoSampler
             );
 
-            // 垂直視差 (Y軸スイングモーション)
-            if (abs(u.camMotionY) > 0.0001f) {
+            // 垂直視差 (Y軸スイングモーション + 放射状ドリー垂直成分)
+            float totalMotionY = (u.camMotionY - radialY * 0.65f) * layerMotionGain;
+            if (abs(totalMotionY) > 0.0001f) {
                 float rawD = depthTex.sample(panoSampler, finalPanoUV).r;
                 float normD = getNormDepth(rawD, vers, u.gamma, u.contrast);
-                float yDisparity = (normD - u.fcus) * 0.00022f * u.camMotionY * stereoAtten;
+                float yDisparity = (normD - u.fcus) * 0.00022f * totalMotionY * stereoAtten;
                 finalPanoUV.y = clamp(finalPanoUV.y - yDisparity, 0.0f, 1.0f);
             }
 
@@ -1505,9 +1594,9 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 return float4(disp * sphereAlpha, disp * sphereAlpha, disp * sphereAlpha, 1.0f);
             }
             if (u.visualizationMode == 1) {
-                return float4(turboColormap(1.0f - sampledNormD) * sphereAlpha, 1.0f);
+                return float4(turboColormap(1.0f - sampledNormD) * sphereAlpha, sphereAlpha);
             } else if (u.visualizationMode == 2) {
-                return float4(float3(sampledNormD) * sphereAlpha, 1.0f);
+                return float4(float3(sampledNormD) * sphereAlpha, sphereAlpha);
             }
 
             // 10. 2層LDI クリーンプレート背景パス (layerPass == 2)
@@ -1515,7 +1604,8 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 float4 origCol = colorTex.sample(panoSampler, finalPanoUV);
                 float4 cleanCol = bgCleanTex.sample(panoSampler, finalPanoUV);
                 float3 bgRGB = mix(origCol.rgb, cleanCol.rgb, cleanCol.a);
-                return float4(bgRGB * sphereAlpha, 1.0f);
+                bgRGB = bgRGB * (1.0f - glassAlpha * 0.22f) + glassGlow;
+                return float4(bgRGB * sphereAlpha, sphereAlpha);
             }
 
             // 11. 2層LDI 前景オーバーレイパス (layerPass == 1, Premultiplied Alpha)
@@ -1540,6 +1630,7 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                     fgCol *= edgeFade;
                 }
 
+                fgCol.rgb = fgCol.rgb * (1.0f - glassAlpha * 0.22f) + glassGlow * fgCol.a;
                 fgCol *= sphereAlpha;
                 return fgCol;
             }
@@ -1632,15 +1723,16 @@ public final class DepthMeshRenderer: @unchecked Sendable {
                 }
             }
 
+            outColor.rgb = outColor.rgb * (1.0f - glassAlpha * 0.22f) + glassGlow;
             outColor.rgb *= sphereAlpha;
-            return float4(outColor.rgb, 1.0f);
+            return float4(outColor.rgb, sphereAlpha);
         }
 
         float2 transformedUV = computeFlatImageUV(in.uv, u);
 
-        // 画像枠外（レターボックス／ピラーボックス余白）は完全な黒背景
+        // 画像枠外（レターボックス／ピラーボックス余白）は背景合成用に透明出力（深度パス時は黒）
         if (transformedUV.x < 0.0f || transformedUV.x > 1.0f || transformedUV.y < 0.0f || transformedUV.y > 1.0f) {
-            return float4(0.0f, 0.0f, 0.0f, 1.0f);
+            return (u.portraitDepthMode != 0) ? float4(0.0f, 0.0f, 0.0f, 1.0f) : float4(0.0f, 0.0f, 0.0f, 0.0f);
         }
 
         // 3. DIBR レイトレーシング + カメラ水平/垂直モーション合成:

@@ -1,6 +1,6 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.4.4-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.4.5-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)

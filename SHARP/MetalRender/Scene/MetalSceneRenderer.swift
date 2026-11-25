@@ -215,8 +215,12 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         depthParameters.toPanoramaProjection = state.toPanoramaProjection
         depthParameters.projectionBlend = state.projectionBlend
         depthParameters.panoramaMix = state.panoramaMix
+        depthParameters.droneDolly = state.droneDolly
+        depthParameters.crystalBallIntensity = state.crystalBallIntensity
         depthParameters.isPanoramaMode = state.panoramaMix > 0.0001
         activePanoramaViewMode = state.panoramaViewMode
+        overrideMotionX = state.customMotionX
+        overrideMotionY = state.customMotionY
 
         if isPanoramaMode {
             if let pYaw = state.panoramaYaw, let pPitch = state.panoramaPitch {
@@ -1032,6 +1036,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
 
     /// 現在アクティブなパノラマ表示モード (0: 自動, 1: パノラマON, 2: 平面展開図)
     public var activePanoramaViewMode: Int = AppSettings.shared.panoramaViewMode
+    private var overrideMotionX: Float? = nil
+    private var overrideMotionY: Float? = nil
 
     /// 現在のコンテンツが 360° 全天球パノラマモードとして動作しているかの判定
     public var isPanoramaMode: Bool {
@@ -1254,8 +1260,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         // 2層LDIおよび垂直オフセットが破綻しない安全上限内にクランプ（水平±40°、垂直±24°対応）
         let rawMotionX = sinf(radX) * 90.0
         let rawMotionY = sinf(radY) * 65.0
-        let motionX = max(-70.0, min(70.0, rawMotionX))
-        let motionY = max(-32.0, min(32.0, rawMotionY))
+        let motionX = overrideMotionX ?? max(-70.0, min(70.0, rawMotionX))
+        let motionY = overrideMotionY ?? max(-32.0, min(32.0, rawMotionY))
 
         // ズーム倍率およびパン対象位置
         let pos: SIMD3<Float>
@@ -1367,6 +1373,10 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         depthParameters.toPanoramaProjection = 0
         depthParameters.projectionBlend = 0.0
         depthParameters.panoramaMix = isPano ? 1.0 : 0.0
+        depthParameters.droneDolly = 0.0
+        depthParameters.crystalBallIntensity = 0.0
+        overrideMotionX = nil
+        overrideMotionY = nil
         focus = Float(params.focus)
         depth = Float(params.depth)
         popOutRatio = Float(params.stereoPopOutRatio)

@@ -1644,6 +1644,52 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
             }
+
+            Divider().opacity(0.15)
+
+            // 背景設定（単色 / グラデーション）
+            VStack(alignment: .leading, spacing: 6) {
+                Text("bg_section")
+                    .appSemanticFont(.headline, weight: .bold)
+                    .foregroundColor(.primary)
+
+                Picker("bg_mode", selection: Binding(
+                    get: { settings.bgMode },
+                    set: { updateSettingsWithUndo(\.bgMode, to: $0) }
+                )) {
+                    Text("bg_single_color").tag(0)
+                    Text("bg_gradient").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                HStack {
+                    Text(settings.bgMode == 0 ? "bg_color" : "bg_color_top")
+                        .appSemanticFont(.headline, weight: .bold)
+                        .foregroundColor(.primary)
+                    Spacer()
+                    ColorPicker("", selection: Binding(
+                        get: { Color(hex: settings.backgroundColor) ?? .black },
+                        set: { updateSettingsWithUndo(\.backgroundColor, to: $0.toHex() ?? "#000000FF") }
+                    ), supportsOpacity: true)
+                    .labelsHidden()
+                }
+
+                if settings.bgMode == 1 {
+                    HStack {
+                        Text("bg_color_bottom")
+                            .appSemanticFont(.headline, weight: .bold)
+                            .foregroundColor(.primary)
+                        Spacer()
+                        ColorPicker("", selection: Binding(
+                            get: { Color(hex: settings.backgroundColorBottom) ?? .black },
+                            set: { updateSettingsWithUndo(\.backgroundColorBottom, to: $0.toHex() ?? "#333333FF") }
+                        ), supportsOpacity: true)
+                        .labelsHidden()
+                    }
+                    .transition(.opacity)
+                }
+            }
         }
     }
 
@@ -6082,7 +6128,7 @@ extension ContentView {
         self.exportPreset = newValue
         
         // Initialize default values only when manually selecting from menu
-        if newValue == "swing" || newValue == "pan" || newValue == "pulse" || newValue == "infinity" || newValue == "dolly_swing" || newValue == "floating" || newValue == "breathing" {
+        if newValue == "swing" || newValue == "pan" || newValue == "pulse" || newValue == "infinity" || newValue == "dolly_swing" || newValue == "floating" || newValue == "breathing" || newValue == "pano_dive" || newValue == "pano_vertigo" || newValue == "pano_origami" || newValue == "pano_diff_orbit" || newValue == "pano_crystal" {
             newBookmarks[currentIdx].moveAmount = 1.5
             self.exportMoveAmount = 1.5
         } else if newValue == "circular_swing" {
@@ -6152,6 +6198,21 @@ extension ContentView {
                             }
                             InspectorGridButton(titleKey: "video_preset_pano_roll", iconName: "arrow.triangle.2.circlepath.circle", ratio: nil, isSelected: currentPreset == "pano_roll", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "pano_roll", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pano_dive", iconName: "globe.americas.fill", ratio: nil, isSelected: currentPreset == "pano_dive", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pano_dive", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pano_vertigo", iconName: "camera.aperture", ratio: nil, isSelected: currentPreset == "pano_vertigo", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pano_vertigo", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pano_origami", iconName: "cube.transparent", ratio: nil, isSelected: currentPreset == "pano_origami", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pano_origami", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pano_diff_orbit", iconName: "square.3.layers.3d.down.right", ratio: nil, isSelected: currentPreset == "pano_diff_orbit", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pano_diff_orbit", for: selectedId)
+                            }
+                            InspectorGridButton(titleKey: "video_preset_pano_crystal", iconName: "snowflake.circle", ratio: nil, isSelected: currentPreset == "pano_crystal", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
+                                updateVideoPreset(to: "pano_crystal", for: selectedId)
                             }
                             InspectorGridButton(titleKey: "video_preset_swing", iconName: "arrow.left.and.right", ratio: nil, isSelected: currentPreset == "swing", colorTheme: LinearGradient(colors: [Color.motionPink, Color.brightPink], startPoint: .topLeading, endPoint: .bottomTrailing), shadowColor: Color.brightPink, strokeColor: Color.brightPink) {
                                 updateVideoPreset(to: "swing", for: selectedId)
@@ -7457,9 +7518,9 @@ extension ContentView {
             isCinemaRigMode: settings.isCinemaRigMode,
             rigInteraxial: $settings.rigInteraxial,
             rigConvergenceDistance: $settings.rigConvergenceDistance,
-            backgroundColor: "#000000FF",
-            backgroundColorBottom: "#000000FF",
-            bgMode: 0,
+            backgroundColor: settings.backgroundColor,
+            backgroundColorBottom: settings.backgroundColorBottom,
+            bgMode: settings.bgMode,
             brightness: settings.brightness,
             contrast: settings.contrast,
             restoreBlackPoint: settings.restoreBlackPoint,

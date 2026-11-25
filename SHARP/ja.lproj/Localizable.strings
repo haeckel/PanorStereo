@@ -278,6 +278,11 @@
 "video_preset_pano_h" = "360°水平回転";
 "video_preset_pano_v" = "360°垂直回転";
 "video_preset_pano_roll" = "360°ロール";
+"video_preset_pano_dive" = "プラネットダイブ";
+"video_preset_pano_vertigo" = "360°ヴァーティゴ";
+"video_preset_pano_origami" = "オリガミ球体";
+"video_preset_pano_diff_orbit" = "差動ドローン";
+"video_preset_pano_crystal" = "水晶玉";
 
 "circular_swing_direction" = "回転方向";
 "circular_swing_clockwise" = "右回転";

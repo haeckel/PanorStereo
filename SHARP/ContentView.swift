@@ -706,6 +706,10 @@ struct ContentView: View {
     @StateObject fileprivate var videoExporter = VideoExporter()
     @StateObject fileprivate var perFrame3DExporter = PanorStereoPerFrame3DExporter()
     @State fileprivate var isShowingVideoExportSheet = false
+    @State fileprivate var isGeneratingPerFrame3DPreview = false
+    @State fileprivate var perFrame3DPreviewImage: NSImage? = nil
+    @State fileprivate var perFrame3DPreviewInfo: String = ""
+    @State fileprivate var isShowingPerFrame3DPreviewSheet = false
     @State fileprivate var exportFrameSignal: Int = 0
     @State fileprivate var exportProgress = 0.0
     @State fileprivate var exportPreset: String = "bookmark" // Default to bookmark sequence
@@ -2046,7 +2050,7 @@ struct ContentView: View {
 
             // 左右眼スワップ
             Toggle(isOn: Binding(
-                get: { settings.isSwapped },
+                get: { isDepthReady && settings.stereoMode != 6 && settings.stereoMode != 7 && settings.isSwapped },
                 set: { updateSettingsWithUndo(\.isSwapped, to: $0) }
             )) {
                 Label("swap_lr", systemImage: "arrow.left.and.right.square")
@@ -2058,7 +2062,7 @@ struct ContentView: View {
             .opacity((!isDepthReady || settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
             .help(String(localized: "swap_lr") + " (X)")
 
-            if settings.stereoMode == 1 {
+            if isDepthReady && settings.stereoMode == 1 {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("stereo_border_settings")
                         .appSemanticFont(.headline, weight: .bold)
@@ -2252,6 +2256,9 @@ struct ContentView: View {
                     .opacity(isPreviewing ? 0.6 : 1.0)
                 }
                 
+                let isDepthReady = depthRunner.hasDepthMap
+                let is3DExportDisabled = isPreviewing || !isDepthReady
+
                 Toggle(isOn: $exportSpatialVideo) {
                     HStack {
                         Text("video_spatial_toggle")
@@ -2263,10 +2270,17 @@ struct ContentView: View {
                 }
                 .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
                 .padding(.vertical, 2)
-                .disabled(isPreviewing)
-                .opacity(isPreviewing ? 0.6 : 1.0)
+                .disabled(is3DExportDisabled)
+                .opacity(is3DExportDisabled ? 0.6 : 1.0)
                 .onChange(of: exportSpatialVideo) { _, newValue in
                     if newValue {
+                        exportRGBDVideo = false
+                        exportDepthVideo = false
+                    }
+                }
+                .onChange(of: depthRunner.hasDepthMap) { _, hasDepth in
+                    if !hasDepth {
+                        exportSpatialVideo = false
                         exportRGBDVideo = false
                         exportDepthVideo = false
                     }
@@ -2283,8 +2297,8 @@ struct ContentView: View {
                 }
                 .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
                 .padding(.vertical, 2)
-                .disabled(isPreviewing)
-                .opacity(isPreviewing ? 0.6 : 1.0)
+                .disabled(is3DExportDisabled)
+                .opacity(is3DExportDisabled ? 0.6 : 1.0)
                 .onChange(of: exportRGBDVideo) { _, newValue in
                     if newValue {
                         exportSpatialVideo = false
@@ -2303,8 +2317,8 @@ struct ContentView: View {
                 }
                 .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
                 .padding(.vertical, 2)
-                .disabled(isPreviewing)
-                .opacity(isPreviewing ? 0.6 : 1.0)
+                .disabled(is3DExportDisabled)
+                .opacity(is3DExportDisabled ? 0.6 : 1.0)
                 .onChange(of: exportDepthVideo) { _, newValue in
                     if newValue {
                         exportSpatialVideo = false
@@ -2314,7 +2328,10 @@ struct ContentView: View {
 
                 // フレーム毎 AI 3D コンバージョン（書き出し時限定）
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle(isOn: $settings.exportPerFrame3DEnabled) {
+                    Toggle(isOn: Binding(
+                        get: { isDepthReady && settings.exportPerFrame3DEnabled },
+                        set: { settings.exportPerFrame3DEnabled = $0 }
+                    )) {
                         HStack(spacing: 6) {
                             Text("フレーム毎 AI 3D 変換 (書き出し限定)")
                                 .appSemanticFont(.subheadline, weight: .bold)
@@ -2324,12 +2341,19 @@ struct ContentView: View {
                         }
                     }
                     .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                    .disabled(isPreviewing)
-                    .opacity(isPreviewing ? 0.6 : 1.0)
+                    .disabled(is3DExportDisabled)
+                    .opacity(is3DExportDisabled ? 0.6 : 1.0)
 
-                    if settings.exportPerFrame3DEnabled {
+                    if !isDepthReady {
+                        Text("⚠️ 空間ビデオ・RGB+D・デプス・フレーム毎 3D 変換を使うには、先に「立体視」タブで 3D 立体視を有効化（AI深度マップ生成）してください。")
+                            .appSemanticFont(.caption)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if settings.exportPerFrame3DEnabled && isDepthReady {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("出力フレーム毎に AI 深度推定と DIBR 合成を行います。事前深度未生成の 2D パノラマや、上下チルト・ロール・ズーム構図に有効です。")
+                            Text("出力フレーム毎に AI 深度推定と DIBR 合成を行います。上下チルト・ロール・ズームなどの動的な構図での 3D 動画書き出しに有効です。")
                                 .appSemanticFont(.caption)
                                 .foregroundColor(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -2348,18 +2372,14 @@ struct ContentView: View {
                                 .labelsHidden()
                             }
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text("視差強度")
-                                        .appSemanticFont(.caption, weight: .bold)
-                                        .foregroundColor(.secondary)
-                                    Spacer()
-                                    Text(String(format: "%.1f%%", settings.exportPerFrame3DDisparityPercent))
-                                        .appSemanticFont(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                Slider(value: $settings.exportPerFrame3DDisparityPercent, in: 0.5...6.0, step: 0.1)
-                                    .tint(.brightTeal)
+                            HStack {
+                                Text("ステレオベース")
+                                    .appSemanticFont(.caption, weight: .bold)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                Text("\(Int(settings.depth.rounded()))（立体視タブと共通）")
+                                    .appSemanticFont(.caption)
+                                    .foregroundColor(.secondary)
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
@@ -2406,6 +2426,23 @@ struct ContentView: View {
                                     .foregroundColor(.orange)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+
+                            Button(action: { triggerPerFrame3DSinglePreview() }) {
+                                HStack(spacing: 6) {
+                                    if isGeneratingPerFrame3DPreview {
+                                        ProgressView()
+                                            .scaleEffect(0.65)
+                                            .frame(width: 14, height: 14)
+                                    } else {
+                                        Image(systemName: "eye")
+                                    }
+                                    Text(isGeneratingPerFrame3DPreview ? "試写生成中..." : "現在フレームで 3D 試写")
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.brightTeal)
+                            .disabled(isGeneratingPerFrame3DPreview || !settings.isModelLoaded || isPreviewing || perFrame3DExporter.isExporting)
                         }
                         .padding(8)
                         .background(Color.brightTeal.opacity(0.08))
@@ -2478,7 +2515,7 @@ struct ContentView: View {
                         }
                     }
                     
-                    if settings.stereoMode == 0 {
+                    if depthRunner.hasDepthMap && settings.stereoMode == 0 {
                         Toggle(isOn: Binding(
                             get: { settings.isHalfSBS },
                             set: { updateSettingsWithUndo(\.isHalfSBS, to: $0) }
@@ -2493,7 +2530,12 @@ struct ContentView: View {
                         .padding(.vertical, 4)
                     }
                     
-                    Toggle(isOn: $exportSpatialPhoto) {
+                    let isPhotoDepthReady = depthRunner.hasDepthMap
+
+                    Toggle(isOn: Binding(
+                        get: { isPhotoDepthReady && settings.stereoMode != 6 && settings.stereoMode != 7 && exportSpatialPhoto },
+                        set: { exportSpatialPhoto = $0 }
+                    )) {
                         HStack {
                             Text("photo_spatial_toggle")
                                 .appSemanticFont(.subheadline, weight: .bold)
@@ -2503,8 +2545,13 @@ struct ContentView: View {
                         }
                     }
                     .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
-                    .disabled(settings.stereoMode == 6 || settings.stereoMode == 7)
-                    .opacity((settings.stereoMode == 6 || settings.stereoMode == 7) ? 0.5 : 1.0)
+                    .disabled(settings.stereoMode == 6 || settings.stereoMode == 7 || !isPhotoDepthReady)
+                    .opacity((settings.stereoMode == 6 || settings.stereoMode == 7 || !isPhotoDepthReady) ? 0.5 : 1.0)
+                    .onChange(of: settings.stereoMode) { _, newMode in
+                        if newMode == 6 || newMode == 7 {
+                            exportSpatialPhoto = false
+                        }
+                    }
                     .onChange(of: exportSpatialPhoto) { _, newValue in
                         if newValue {
                             exportPortraitPhoto = false
@@ -2523,6 +2570,8 @@ struct ContentView: View {
                         }
                     }
                     .toggleStyle(SwitchToggleStyle(tint: .brightTeal))
+                    .disabled(!isPhotoDepthReady)
+                    .opacity(isPhotoDepthReady ? 1.0 : 0.5)
                     .onChange(of: exportPortraitPhoto) { _, newValue in
                         if newValue {
                             exportSpatialPhoto = false
@@ -2541,6 +2590,8 @@ struct ContentView: View {
                         }
                     }
                     .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                    .disabled(!isPhotoDepthReady)
+                    .opacity(isPhotoDepthReady ? 1.0 : 0.5)
                     .onChange(of: exportRGBDPhoto) { _, newValue in
                         if newValue {
                             exportSpatialPhoto = false
@@ -2559,11 +2610,21 @@ struct ContentView: View {
                         }
                     }
                     .toggleStyle(SwitchToggleStyle(tint: .brightPurple))
+                    .disabled(!isPhotoDepthReady)
+                    .opacity(isPhotoDepthReady ? 1.0 : 0.5)
                     .onChange(of: exportDepthPhoto) { _, newValue in
                         if newValue {
                             exportSpatialPhoto = false
                             exportPortraitPhoto = false
                             exportRGBDPhoto = false
+                        }
+                    }
+                    .onChange(of: depthRunner.hasDepthMap) { _, hasDepth in
+                        if !hasDepth {
+                            exportSpatialPhoto = false
+                            exportPortraitPhoto = false
+                            exportRGBDPhoto = false
+                            exportDepthPhoto = false
                         }
                     }
                     
@@ -2598,17 +2659,32 @@ struct ContentView: View {
                         .labelsHidden()
                     }
                     .padding(.top, 4)
+                    .disabled(!isPhotoDepthReady)
+                    .opacity(isPhotoDepthReady ? 1.0 : 0.5)
                     
                     Button(action: {
+                        guard isPhotoDepthReady else { return }
                         let isRGBD = depthExportFormat == "rgbd"
                         exportDepthMap(asRGBD: isRGBD)
                     }) {
                         Label(depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map",
                               systemImage: depthExportFormat == "rgbd" ? "square.split.2x1.fill" : "square.stack.3d.up.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.darkPurple, Color(red: 0.42, green: 0.24, blue: 0.72)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .cornerRadius(7)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brightPurple)
+                    .buttonStyle(.plain)
+                    .disabled(!isPhotoDepthReady)
+                    .opacity(isPhotoDepthReady ? 1.0 : 0.45)
                     .customTooltip(String(localized: depthExportFormat == "rgbd" ? "export_rgbd" : "export_depth_map"), offsetY: 36)
                 }
             }
@@ -2618,7 +2694,8 @@ struct ContentView: View {
 
     // MARK: - 360° 全天球 ERP 出力 (ODS) セクション
     private var equirectangularExportSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let isDepthReady = depthRunner.hasDepthMap
+        return VStack(alignment: .leading, spacing: 14) {
             Text(String(localized: "erp_export_mode_notice", defaultValue: "※ プレビューの構図（リトルプラネット等）ではなく、VR・360° プレーヤー向けの 360° 全天球展開図として書き出されます。プレビュー通りの構図を書き出す場合は「🎥 構図切り出し」を使用してください。"))
                 .appSemanticFont(.caption)
                 .foregroundColor(.secondary)
@@ -2627,6 +2704,13 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.brightPurple.opacity(0.1))
                 .cornerRadius(8)
+
+            if !isDepthReady {
+                Text("⚠️ 360° 全天球 3D 出力を使うには、先に「立体視」タブで 3D 立体視を有効化（AI深度マップ生成）してください。")
+                    .appSemanticFont(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             // 1. 共通解像度 (最大 8K)
             VStack(alignment: .leading, spacing: 6) {
@@ -2678,7 +2762,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.brightTeal)
-                .disabled(!settings.isModelLoaded)
+                .disabled(!settings.isModelLoaded || !isDepthReady)
             }
 
             Divider().padding(.vertical, 2)
@@ -2734,7 +2818,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.darkPurple)
-                .disabled(!settings.isModelLoaded || isPreviewing || videoExporter.isExporting)
+                .disabled(!settings.isModelLoaded || !isDepthReady || isPreviewing || videoExporter.isExporting)
             }
         }
     }
@@ -3937,6 +4021,52 @@ struct ContentView: View {
         saveImageSignal += 1
     }
     
+    private func triggerPerFrame3DSinglePreview() {
+        guard depthRunner.hasDepthMap,
+              !isGeneratingPerFrame3DPreview,
+              let renderer = MetalSceneRenderer.activeRenderer else { return }
+        isGeneratingPerFrame3DPreview = true
+        let eyeSize = computePerFrame3DEyeSize()
+        // 試写用は最大長辺 1280px に抑えて高速プレビュー
+        let scale = min(1.0, 1280.0 / max(1.0, max(eyeSize.width, eyeSize.height)))
+        let previewSize = CGSize(
+            width: max(16, (eyeSize.width * scale).rounded() - ((eyeSize.width * scale).rounded().truncatingRemainder(dividingBy: 2))),
+            height: max(16, (eyeSize.height * scale).rounded() - ((eyeSize.height * scale).rounded().truncatingRemainder(dividingBy: 2)))
+        )
+        let engine = StudioDepthEngine(rawValue: settings.exportPerFrame3DEngine) ?? .depthPro2Small
+        let disparity = settings.effectivePerFrame3DDisparityPercent
+        let fixedFocus: Double? = settings.exportPerFrame3DAutoFocus ? nil : settings.exportPerFrame3DFocusRatio
+
+        Task {
+            let res = await PanorStereoPerFrame3DExporter.generateSingleFramePreview(
+                renderer: renderer,
+                eyeSize: previewSize,
+                stereoMode: settings.stereoMode,
+                isHalfSBS: settings.isHalfSBS,
+                isSwapped: settings.isSwapped,
+                stereoBorderSize: settings.stereoBorderSize,
+                stereoBorderColor: settings.stereoBorderColor,
+                exportDepthVideo: exportDepthVideo,
+                exportRGBDVideo: exportRGBDVideo,
+                preferredEngine: engine,
+                disparityPercent: disparity,
+                depthGamma: settings.depthGamma,
+                depthContrast: settings.depthContrast,
+                temporalSmoothing: settings.exportPerFrame3DTemporalSmoothing,
+                fixedFocusRatio: fixedFocus,
+                releaseModelAfterPreview: settings.releaseAIModelsAfterGeneration
+            )
+            await MainActor.run {
+                self.isGeneratingPerFrame3DPreview = false
+                if let res {
+                    self.perFrame3DPreviewImage = res.image
+                    self.perFrame3DPreviewInfo = "\(res.engineName) · ステレオベース \(Int(settings.depth.rounded())) · \(Int(res.elapsedMs.rounded())) ms"
+                    self.isShowingPerFrame3DPreviewSheet = true
+                }
+            }
+        }
+    }
+
     private func computePerFrame3DEyeSize() -> CGSize {
         let baseAspect = CGFloat(settings.baseAspectRatio(for: settings.displayMode))
         let maxLongSide: CGFloat
@@ -4040,7 +4170,7 @@ struct ContentView: View {
         }
 
         if let url = resolvedURL {
-            if settings.exportPerFrame3DEnabled, let renderer = MetalSceneRenderer.activeRenderer {
+            if settings.exportPerFrame3DEnabled && depthRunner.hasDepthMap, let renderer = MetalSceneRenderer.activeRenderer {
                 let eyeSize = computePerFrame3DEyeSize()
                 let engine = StudioDepthEngine(rawValue: settings.exportPerFrame3DEngine) ?? .depthPro2Small
                 isExportingVideo = true
@@ -4065,7 +4195,7 @@ struct ContentView: View {
                     exportDepthVideo: exportDepthVideo,
                     exportRGBDVideo: exportRGBDVideo,
                     preferredEngine: engine,
-                    disparityPercent: settings.exportPerFrame3DDisparityPercent,
+                    disparityPercent: settings.effectivePerFrame3DDisparityPercent,
                     depthGamma: settings.depthGamma,
                     depthContrast: settings.depthContrast,
                     temporalSmoothing: settings.exportPerFrame3DTemporalSmoothing,
@@ -4267,7 +4397,7 @@ struct ContentView: View {
         }
 
         if let url = resolvedURL {
-            if settings.exportPerFrame3DEnabled, let renderer = MetalSceneRenderer.activeRenderer {
+            if settings.exportPerFrame3DEnabled && depthRunner.hasDepthMap, let renderer = MetalSceneRenderer.activeRenderer {
                 let eyeSize = computePerFrame3DEyeSize()
                 let engine = StudioDepthEngine(rawValue: settings.exportPerFrame3DEngine) ?? .depthPro2Small
                 let selectedList = bookmarks.filter { selectedBookmarkIds.contains($0.id) }
@@ -4294,7 +4424,7 @@ struct ContentView: View {
                     exportDepthVideo: exportDepthVideo,
                     exportRGBDVideo: exportRGBDVideo,
                     preferredEngine: engine,
-                    disparityPercent: settings.exportPerFrame3DDisparityPercent,
+                    disparityPercent: settings.effectivePerFrame3DDisparityPercent,
                     depthGamma: settings.depthGamma,
                     depthContrast: settings.depthContrast,
                     temporalSmoothing: settings.exportPerFrame3DTemporalSmoothing,
@@ -4951,6 +5081,16 @@ extension View {
                             exportFrameSignal: parent.$exportFrameSignal,
                             exportProgress: parent.$exportProgress,
                             exportPreset: parent.$exportPreset
+                        )
+                    }
+            )
+            .background(
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .sheet(isPresented: parent.$isShowingPerFrame3DPreviewSheet) {
+                        PerFrame3DPreviewSheet(
+                            image: parent.perFrame3DPreviewImage,
+                            infoText: parent.perFrame3DPreviewInfo
                         )
                     }
             )

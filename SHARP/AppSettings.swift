@@ -175,8 +175,6 @@ class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepth
     @AppStorage("exportPerFrame3DEnabled") var exportPerFrame3DEnabled: Bool = false
     /// フレーム毎 3D 変換で使用する優先深度エンジン（既定: Apple Depth Pro 2 Small）
     @AppStorage("exportPerFrame3DEngine") var exportPerFrame3DEngine: Int = StudioDepthEngine.depthPro2Small.rawValue
-    /// フレーム毎 3D 変換の最大視差強度（画面幅に対する %: 0.5 ~ 6.0, 既定 2.5%）
-    @AppStorage("exportPerFrame3DDisparityPercent") var exportPerFrame3DDisparityPercent: Double = 2.5
     /// 時間的平滑化（EMA による Depth Pumping 抑制: 0.0 ~ 1.0, 既定 0.65）
     @AppStorage("exportPerFrame3DTemporalSmoothing") var exportPerFrame3DTemporalSmoothing: Double = 0.65
     /// 深度正規化レンジを先頭フレーム基準で固定する（固定カメラワーク向け）
@@ -185,6 +183,11 @@ class AppSettings: ObservableObject, StereoErgonomicsSettings, StudioPresetDepth
     @AppStorage("exportPerFrame3DAutoFocus") var exportPerFrame3DAutoFocus: Bool = false
     /// 固定ステレオウィンドウ位置（0.0 = 奥基準 ~ 1.0 = 手前基準、デフォルト 0.65）
     @AppStorage("exportPerFrame3DFocusRatio") var exportPerFrame3DFocusRatio: Double = 0.65
+
+    /// フレーム毎 3D 変換で実際に使用する実効視差強度 (%) — 「立体視」タブのステレオベース (depth) から算出
+    var effectivePerFrame3DDisparityPercent: Double {
+        min(6.0, max(0.0, depth * 0.1))
+    }
     
     /// true: AI処理完了後にAIモデルを解放してメモリを返却（メモリ優先・デフォルト）
     /// false: AIモデルを常駐させ、連続処理を高速化（速度優先）

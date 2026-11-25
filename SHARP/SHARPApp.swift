@@ -79,6 +79,7 @@ class MenuModel: ObservableObject {
     @Published var isShowingInspector: Bool = true
     @Published var isPreviewing: Bool = false
     @Published var isExportingVideo: Bool = false
+    @Published var hasDepthMap: Bool = false
     @Published var canUndo: Bool = false
     @Published var canRedo: Bool = false
     
@@ -131,6 +132,10 @@ class MenuModel: ObservableObject {
         settings.$isSwapped
             .removeDuplicates()
             .assign(to: &$isSwapped)
+
+        DepthAnythingRunner.shared.$hasDepthMap
+            .removeDuplicates()
+            .assign(to: &$hasDepthMap)
             
         settings.$isShowingInspector
             .removeDuplicates()
@@ -325,24 +330,24 @@ struct PanorStereoApp: App {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveDepthMap"), object: nil)
                 }
                 .keyboardShortcut("d", modifiers: [.command, .option])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_export_rgbd") {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveRGBDImage"), object: nil)
                 }
                 .keyboardShortcut("d", modifiers: [.command, .option, .shift])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_export_viewpoint_depth") {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveViewpointDepth"), object: nil)
                 }
                 .keyboardShortcut("d", modifiers: [.command, .option, .control])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
                 
                 Button("menu_export_viewpoint_rgbd") {
                     NotificationCenter.default.post(name: NSNotification.Name("SaveViewpointRGBD"), object: nil)
                 }
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || menuModel.isModelFileMissing)
             }
             
             }
@@ -431,7 +436,7 @@ struct PanorStereoApp: App {
                     Text("stereo_2d").tag(6)
                     Text("stereo_depth").tag(7)
                 }
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                 
                 Picker(String(localized: "aspect_ratio"), selection: Binding(
                     get: { menuModel.displayMode },
@@ -460,11 +465,11 @@ struct PanorStereoApp: App {
                 Divider()
                 
                 Toggle("menu_swap_lr", isOn: Binding(
-                    get: { menuModel.isSwapped },
+                    get: { menuModel.hasDepthMap && menuModel.stereoMode != 6 && menuModel.stereoMode != 7 && menuModel.isSwapped },
                     set: { AppSettings.shared.isSwapped = $0 }
                 ))
                 .keyboardShortcut("x", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || (menuModel.stereoMode == 6 || menuModel.stereoMode == 7))
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading || (menuModel.stereoMode == 6 || menuModel.stereoMode == 7))
                 
                 Button("menu_cycle_stereo_mode") {
                     let current = AppSettings.shared.stereoMode
@@ -472,7 +477,7 @@ struct PanorStereoApp: App {
                     AppSettings.shared.stereoMode = next
                 }
                 .keyboardShortcut("s", modifiers: [])
-                .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
             }
                 
                 CommandMenu(String(localized: "menu_controls")) {
@@ -480,13 +485,13 @@ struct PanorStereoApp: App {
                         AppSettings.shared.stereoPopOutRatio = min(1.75, AppSettings.shared.stereoPopOutRatio + 0.01)
                     }
                     .keyboardShortcut("]", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_focus") {
                         AppSettings.shared.stereoPopOutRatio = max(-0.25, AppSettings.shared.stereoPopOutRatio - 0.01)
                     }
                     .keyboardShortcut("[", modifiers: .command)
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_increase_depth") {
                         let maxDepth = AppSettings.shared.stereoSafetyLimitEnabled
@@ -495,13 +500,13 @@ struct PanorStereoApp: App {
                         AppSettings.shared.depth = min(maxDepth, AppSettings.shared.depth + 2)
                     }
                     .keyboardShortcut("]", modifiers: [.command, .option])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
                     
                     Button("menu_decrease_depth") {
                         AppSettings.shared.depth = max(0, AppSettings.shared.depth - 2)
                     }
                     .keyboardShortcut("[", modifiers: [.command, .option])
-                    .disabled(!menuModel.isProjectActive || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
+                    .disabled(!menuModel.isProjectActive || !menuModel.hasDepthMap || menuModel.isPreviewing || menuModel.isExportingVideo || menuModel.isModelLoading)
 
                     Divider()
 

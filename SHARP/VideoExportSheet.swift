@@ -152,3 +152,59 @@ struct SectionView<Content: View>: View {
         }
     }
 }
+
+struct PerFrame3DPreviewSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let image: NSImage?
+    let infoText: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Label("フレーム毎 AI 3D 試写プレビュー", systemImage: "eye.fill")
+                    .font(.headline)
+                Spacer()
+                if !infoText.isEmpty {
+                    Text(infoText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding()
+            .background(Color.secondary.opacity(0.1))
+
+            Divider()
+
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .padding(12)
+            } else {
+                Spacer()
+                Text("プレビュー画像を生成できませんでした。")
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+
+            Divider()
+
+            HStack {
+                Text("※ 選択中の立体視方式・ステレオベース・ウィンドウ位置で 1 フレーム試写した結果です")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button("閉じる") {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+                .buttonStyle(.borderedProminent)
+                .tint(.brightTeal)
+            }
+            .padding()
+        }
+        .frame(minWidth: 720, minHeight: 520)
+    }
+}

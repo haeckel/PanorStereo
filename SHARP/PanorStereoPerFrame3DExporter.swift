@@ -268,48 +268,18 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
                                     _ = exporter.appendSpatialPixelBuffers(left: pbL, right: pbR, at: pts)
                                 }
                             } else {
-                                switch stereoMode {
-                                case 0: // SBS (Full / Half)
-                                    let sbs = StudioStereoFrameCompositor.combineSBS(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, halfWidth: isHalfSBS)
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: sbs.rgb, width: sbs.width, height: sbs.height) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                case 1: // LR/RL 4-Way
-                                    let grid = StudioStereoFrameCompositor.combineLRRL(
-                                        left: leftRGB,
-                                        right: rightRGB,
-                                        width: eyeW,
-                                        height: eyeH,
-                                        borderSize: stereoBorderSize,
-                                        borderColorHex: stereoBorderColor
-                                    )
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: grid, width: eyeW * 2, height: eyeH * 2) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                case 2: // Dubois Anaglyph
-                                    let ana = StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .dubois)
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: ana, width: eyeW, height: eyeH) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                case 3: // Color Anaglyph
-                                    let ana = StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .color)
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: ana, width: eyeW, height: eyeH) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                case 4: // Gray Anaglyph
-                                    let ana = StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .gray)
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: ana, width: eyeW, height: eyeH) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                case 5: // Polarized
-                                    let pol = StudioStereoFrameCompositor.makePolarized(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH)
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: pol, width: eyeW, height: eyeH) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
-                                default:
-                                    if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: leftRGB, width: eyeW, height: eyeH) {
-                                        _ = exporter.appendPixelBuffer(pb, at: pts)
-                                    }
+                                let out = Self.composeStereoFrame(
+                                    leftRGB: leftRGB,
+                                    rightRGB: rightRGB,
+                                    eyeW: eyeW,
+                                    eyeH: eyeH,
+                                    stereoMode: stereoMode,
+                                    isHalfSBS: isHalfSBS,
+                                    stereoBorderSize: stereoBorderSize,
+                                    stereoBorderColor: stereoBorderColor
+                                )
+                                if let pb = exporter.createPooledARGBPixelBuffer(fromRGB: out.rgb, width: out.width, height: out.height) {
+                                    _ = exporter.appendPixelBuffer(pb, at: pts)
                                 }
                             }
                         }
@@ -353,6 +323,161 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
             let comp = self.activeCompletion
             self.activeCompletion = nil
             comp?(resultURL)
+        }
+    }
+
+    // MARK: - Single-Frame 3D Preview & Shared Frame Composition
+
+    /// 現在のビューポート1フレームだけをフレーム毎3D変換パイプラインで試写し、確認用 NSImage を返す
+    static func generateSingleFramePreview(
+        renderer: MetalSceneRenderer,
+        eyeSize: CGSize,
+        stereoMode: Int,
+        isHalfSBS: Bool,
+        isSwapped: Bool,
+        stereoBorderSize: Double,
+        stereoBorderColor: String,
+        exportDepthVideo: Bool,
+        exportRGBDVideo: Bool,
+        preferredEngine: StudioDepthEngine,
+        disparityPercent: Double,
+        depthGamma: Double,
+        depthContrast: Double,
+        temporalSmoothing: Double,
+        fixedFocusRatio: Double?,
+        releaseModelAfterPreview: Bool
+    ) async -> (image: NSImage, engineName: String, elapsedMs: Double)? {
+        let eyeW = max(16, Int(eyeSize.width) - (Int(eyeSize.width) % 2))
+        let eyeH = max(16, Int(eyeSize.height) - (Int(eyeSize.height) % 2))
+        guard let frame = renderer.render2DViewportFrame(targetSize: CGSize(width: eyeW, height: eyeH)) else {
+            return nil
+        }
+
+        return await Task.detached(priority: .userInitiated) {
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let session = StudioVideoDepthSession(preferredAppFolder: "PanorStereo")
+            session.startSession(preferredEngine: preferredEngine)
+            if fixedFocusRatio == nil {
+                session.warmupMLState(cgImage: frame.cgImage, iterations: 3)
+            }
+            let depthOut = session.processFrame(
+                cgImage: frame.cgImage,
+                rgb24: frame.rgb24,
+                width: eyeW,
+                height: eyeH,
+                targetDisparityPercent: disparityPercent,
+                depthGamma: depthGamma,
+                temporalSmoothing: temporalSmoothing,
+                lockDepthRange: false,
+                autoCutDetection: false,
+                resetMLStateOnFastMotion: false,
+                fixedFocusRatio: fixedFocusRatio
+            )
+            session.endSession(releaseModel: releaseModelAfterPreview)
+
+            let outRGB: [UInt8]
+            let outW: Int
+            let outH: Int
+
+            if exportDepthVideo || stereoMode == 7 {
+                outRGB = StudioStereoFrameCompositor.makeDepthGrayscaleRGB(
+                    disparityMap: depthOut.disparityMap,
+                    depthW: depthOut.depthW,
+                    depthH: depthOut.depthH,
+                    targetW: eyeW,
+                    targetH: eyeH,
+                    depthGamma: depthGamma,
+                    depthContrast: depthContrast
+                )
+                outW = eyeW
+                outH = eyeH
+            } else if exportRGBDVideo {
+                let depthRGB = StudioStereoFrameCompositor.makeDepthGrayscaleRGB(
+                    disparityMap: depthOut.disparityMap,
+                    depthW: depthOut.depthW,
+                    depthH: depthOut.depthH,
+                    targetW: eyeW,
+                    targetH: eyeH,
+                    depthGamma: depthGamma,
+                    depthContrast: depthContrast
+                )
+                let rgbd = StudioStereoFrameCompositor.combineSBS(left: frame.rgb24, right: depthRGB, width: eyeW, height: eyeH, halfWidth: false)
+                outRGB = rgbd.rgb
+                outW = rgbd.width
+                outH = rgbd.height
+            } else {
+                let (rawL, rawR) = StudioVideoDepthSynthesizer.shared.synthesizeStereoPair(
+                    baseRGB: frame.rgb24,
+                    width: eyeW,
+                    height: eyeH,
+                    disparityMap: depthOut.disparityMap,
+                    depthW: depthOut.depthW,
+                    depthH: depthOut.depthH,
+                    targetDisparityPercent: disparityPercent,
+                    depthGamma: depthGamma,
+                    depthContrast: depthContrast,
+                    focusRatio: depthOut.focusRatio
+                )
+                let leftRGB = isSwapped ? rawR : rawL
+                let rightRGB = isSwapped ? rawL : rawR
+                let effectiveMode = (stereoMode == 6) ? 0 : stereoMode
+                let composed = composeStereoFrame(
+                    leftRGB: leftRGB,
+                    rightRGB: rightRGB,
+                    eyeW: eyeW,
+                    eyeH: eyeH,
+                    stereoMode: effectiveMode,
+                    isHalfSBS: isHalfSBS,
+                    stereoBorderSize: stereoBorderSize,
+                    stereoBorderColor: stereoBorderColor
+                )
+                outRGB = composed.rgb
+                outW = composed.width
+                outH = composed.height
+            }
+
+            guard let cgImg = StudioVideoDepthSynthesizer.createCGImage(from: outRGB, width: outW, height: outH) else {
+                return nil
+            }
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+            let nsImg = NSImage(cgImage: cgImg, size: NSSize(width: outW, height: outH))
+            return (nsImg, depthOut.engineName, elapsedMs)
+        }.value
+    }
+
+    nonisolated private static func composeStereoFrame(
+        leftRGB: [UInt8],
+        rightRGB: [UInt8],
+        eyeW: Int,
+        eyeH: Int,
+        stereoMode: Int,
+        isHalfSBS: Bool,
+        stereoBorderSize: Double,
+        stereoBorderColor: String
+    ) -> (rgb: [UInt8], width: Int, height: Int) {
+        switch stereoMode {
+        case 0: // SBS (Full / Half)
+            return StudioStereoFrameCompositor.combineSBS(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, halfWidth: isHalfSBS)
+        case 1: // LR/RL 4-Way
+            let grid = StudioStereoFrameCompositor.combineLRRL(
+                left: leftRGB,
+                right: rightRGB,
+                width: eyeW,
+                height: eyeH,
+                borderSize: stereoBorderSize,
+                borderColorHex: stereoBorderColor
+            )
+            return (grid, eyeW * 2, eyeH * 2)
+        case 2: // Dubois Anaglyph
+            return (StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .dubois), eyeW, eyeH)
+        case 3: // Color Anaglyph
+            return (StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .color), eyeW, eyeH)
+        case 4: // Gray Anaglyph
+            return (StudioStereoFrameCompositor.makeAnaglyph(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH, mode: .gray), eyeW, eyeH)
+        case 5: // Polarized
+            return (StudioStereoFrameCompositor.makePolarized(left: leftRGB, right: rightRGB, width: eyeW, height: eyeH), eyeW, eyeH)
+        default:
+            return (leftRGB, eyeW, eyeH)
         }
     }
 }

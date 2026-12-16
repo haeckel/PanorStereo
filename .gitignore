@@ -62,3 +62,6 @@ test/
 # External references & build artifacts
 Gururin/
 tools/dap_bench/dap_benchmark
+
+# Release DMG sample assets (excluded from Git)
+Sample/

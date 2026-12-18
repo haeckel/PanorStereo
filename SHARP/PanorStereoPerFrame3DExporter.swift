@@ -257,7 +257,9 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
                                 targetDisparityPercent: disparityPercent,
                                 depthGamma: depthGamma,
                                 depthContrast: depthContrast,
-                                focusRatio: depthOut.focusRatio
+                                focusRatio: depthOut.focusRatio,
+                                useLaMaCleanPlate: false,
+                                autoCropBorders: true
                             )
                             let leftRGB = isSwapped ? rawR : rawL
                             let rightRGB = isSwapped ? rawL : rawR
@@ -416,7 +418,9 @@ final class PanorStereoPerFrame3DExporter: ObservableObject {
                     targetDisparityPercent: disparityPercent,
                     depthGamma: depthGamma,
                     depthContrast: depthContrast,
-                    focusRatio: depthOut.focusRatio
+                    focusRatio: depthOut.focusRatio,
+                    useLaMaCleanPlate: false,
+                    autoCropBorders: true
                 )
                 let leftRGB = isSwapped ? rawR : rawL
                 let rightRGB = isSwapped ? rawL : rawR

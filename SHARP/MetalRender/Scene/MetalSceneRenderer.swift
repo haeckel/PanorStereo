@@ -426,7 +426,8 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
         // 新しいモデルの読み込み開始に伴い、初期化・ソートが完了するまで描画を完全に遮蔽
         isSceneReadyToDisplay = false
 
-        // 古いレンダラーのGPUバッファを完全に解放
+        // 古いレンダラーのGPUバッファおよび進行中の非同期 LDI タスクを完全に解放
+        depthMeshRenderer?.destroy()
         depthMeshRenderer = nil
         modelBoundingBox = nil
         guard let model else { return }
@@ -441,6 +442,11 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 colorFormat: metalKitView.colorPixelFormat,
                 depthFormat: metalKitView.depthStencilPixelFormat
             )
+            depthMesh.onCleanPlateUpdated = { [weak metalKitView] in
+                DispatchQueue.main.async {
+                    metalKitView?.needsDisplay = true
+                }
+            }
             if DepthAnythingRunner.shared.hasPendingRestoredDepth {
                 let inference = try await DepthAnythingRunner.shared.inferDepth(
                     from: model,
@@ -461,6 +467,7 @@ public class MetalSceneRenderer: NSObject, MTKViewDelegate {
                 let tTotal = CFAbsoluteTimeGetCurrent()
                 print("[PanorStereo-Load] ⚡️ Instant 2D load (without Depth) in \(String(format: "%.3f", tTotal - t0))s")
             }
+            depthMesh.setAILDIInpaintingEnabled(depthParameters.enableAILDIInpainting)
             self.depthMeshRenderer = depthMesh
             self.modelBoundingBox = depthMesh.boundingBox
             self.isSceneReadyToDisplay = true

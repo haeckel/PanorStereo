@@ -323,6 +323,21 @@ struct DepthToneCurveSectionView: View {
                                 .pickerStyle(.segmented)
                                 .labelsHidden()
 
+                                if settings.edgeProtectionMode == 1 {
+                                    // 2層LDI補完時のAI背景インペイント連携トグル（360°ラップアラウンド自動対応）
+                                    Toggle(isOn: $settings.enableAILDIInpainting) {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "sparkles")
+                                                .font(.system(size: 10))
+                                                .foregroundColor(accentColor)
+                                            Text("LaMa AI背景インペイント2層分離")
+                                                .appSemanticFont(.caption, weight: .semibold)
+                                        }
+                                    }
+                                    .toggleStyle(.switch)
+                                    .controlSize(.mini)
+                                    .tint(accentColor)
+                                }
 
                                 // 5. 境界フェザー・滑らかさ
                                 VStack(alignment: .leading, spacing: 4) {

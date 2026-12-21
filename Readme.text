@@ -4,6 +4,57 @@ PanorStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+PanorStereo v0.4.6 リリースノート / Release Notes (2026.12.18)
+
+==================================================
+【PanorStereo v0.4.6 新機能・改善点 / New Features & Improvements】
+==================================================
+- 「LaMa AI背景インペイント2層分離」オプションの追加（360°ラップアラウンド自動対応）:
+  - 深度インスペクターの 2層 LDI エッジ分離補完モード内に「LaMa AI背景インペイント2層分離」トグルを新設。
+  - ON 時は StereoStudioCore のクリーンプレート生成エンジン（StudioCleanPlateGenerator）を用いて、全天球の左右端継ぎ目を考慮しながら前景背後の遮蔽領域を LaMa Core ML モデルで背景補完します（OFF 時、または LaMa モデル未導入時は即時の Push-Pull ベースライン補完へ自動フォールバック）。
+- フレーム単位 3D パノラマエクスポーター（PanorStereoPerFrame3DExporter）および Metal レンダリングパイプライン連携の強化。
+
+--------------------------------------------------
+[v0.4.6 New Features & Highlights]
+- Added "LaMa AI Background Inpainting 2-Layer Separation" (360° Wrap-Around Support):
+  - Added a toggle under 2-Layer LDI edge separation mode in Depth Inspector, powered by StereoStudioCore's StudioCleanPlateGenerator with equirectangular seam wrap-around handling.
+  - Automatically falls back to immediate Push-Pull baseline inpainting when disabled or when the LaMa model is not installed.
+- Enhanced PanorStereoPerFrame3DExporter and Metal rendering pipeline integration.
+
+==================================================
+
+PanorStereo v0.4.5 リリースノート / Release Notes (2026.11.26)
+
+==================================================
+【PanorStereo v0.4.5 新機能・改善点 / New Features & Improvements】
+==================================================
+- 空間キーフレーム境界クロスフェード機能（BookmarkAnimationEngine）: 異なる動画スタイル間や特殊空間プリセット間を滑らかに繋ぐ境界遷移補間エンジンを搭載。
+- 2層 LDI 差動ドローン・オービット（Drone Dolly）視差制御の強化: 放射状ドリー移動視差強度（droneDolly）パラメータを新設。
+- 表裏デュアル水晶玉（スノードーム）モード（crystalBallIntensity）パラメータの Metal シェーダー連携に対応。
+
+--------------------------------------------------
+[v0.4.5 New Features & Highlights]
+- Spatial Keyframe Boundary Cross-Fading (BookmarkAnimationEngine) for smooth transitions across disparate styles and spatial presets.
+- Added radial drone dolly parallax intensity (droneDolly) for 2-Layer LDI differential drone orbit.
+- Connected dual crystal ball / snowglobe intensity (crystalBallIntensity) to the Metal shader pipeline.
+
+==================================================
+
+PanorStereo v0.4.2 – v0.4.4 主な改善点 / Highlights (2026.11.24 – 2026.11.25)
+
+==================================================
+- フレーム単位 3D パノラマエクスポーター（PanorStereoPerFrame3DExporter）、動画書き出しシート拡張、および単一フレーム AI 3D プレビューシートを搭載。
+- LR/RL 4方向 3D パノラマ書き出し時の枠サイズ・枠色カスタマイズに対応。
+- Studio Handoff URL スキーム連携に対応。
+
+--------------------------------------------------
+[v0.4.2 – v0.4.4 Highlights]
+- Added per-frame 3D panorama exporter, expanded VideoExportSheet, and single-frame AI 3D preview sheet.
+- Added border size and color customization for LR/RL 4-way 3D panorama export.
+- Added Studio Handoff URL scheme integration.
+
+==================================================
+
 PanorStereo v0.3.3 リリースノート / Release Notes (2026.11.21)
 
 ==================================================

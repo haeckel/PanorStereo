@@ -17,6 +17,10 @@ Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStere
 
 ## 🚀 Key Features
 
+### ✨ v0.4.6 New: 360° Wrap-Around LaMa AI Background Inpainting 2-Layer LDI
+- **LaMa AI背景インペイント2層分離**: Added a toggle under 2-Layer LDI edge separation mode in Depth Inspector with automatic 360° equirectangular wrap-around handling via `StereoStudioCore` (`StudioCleanPlateGenerator`). Automatically falls back to immediate Push-Pull baseline inpainting when disabled or when the LaMa model is not installed.
+- **Per-Frame 3D Export & Spatial Transitions (v0.4.2–v0.4.5)**: Added `PanorStereoPerFrame3DExporter`, spatial keyframe boundary cross-fading (`BookmarkAnimationEngine`), differential drone dolly (`droneDolly`), dual crystal ball mode (`crystalBallIntensity`), LR/RL border customization, and Studio Handoff URL scheme support.
+
 ### ✨ Next-Gen Apple Depth Pro 2 (Core ML) Suite (New in v0.3.3)
 - **Apple Depth Pro 2 Integration**: Bundled and on-demand support for Small (~51MB, ultra-fast / video stable), Base (~188MB, balanced / video stable), and Large (~891MB, ultra-sharp / video stable) Core ML models combining temporal video consistency with metric depth.
 - **Robust Percentile Disparity Normalization**: Clamps 2%-98% outliers to eliminate extreme depth artifacts for high-fidelity spatial panorama reconstruction.

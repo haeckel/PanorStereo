@@ -4,6 +4,26 @@ PanorStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+PanorStereo v0.5.1 リリースノート / Release Notes (2026.12.26)
+Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
+
+==================================================
+【PanorStereo v0.5.1 新機能・改善点 / New Features & Improvements】
+==================================================
+- アプリ内ヘルプの日英言語切替 ＆ 言語連動オンラインマニュアル対応（StudioDocumentationSupport）:
+  - `StereoStudioCore` の `HelpView` に日英言語ピッカーおよびオンラインマニュアルボタンを追加し、表示言語に連動したオンラインマニュアル導線とヘルプメニューを整備。
+- ドキュメント・ヘルプ最新化:
+  - `README.md`・アプリ内ヘルプ（日英）・オンラインマニュアルを全 5 アプリ体制（`StereoStudio Labs`）および共通モデルハブ仕様へ同期。
+
+--------------------------------------------------
+[v0.5.1 New Features & Highlights]
+- Bilingual In-App Help Switcher & Language-Aware Online Manual (StudioDocumentationSupport):
+  - Added a Japanese/English language picker and language-aware online manual button to `StereoStudioCore`'s `HelpView`, and unified Help menu links.
+- Documentation & Help Sync:
+  - Synced `README.md`, built-in help (ja/en), and online documentation with the 5-app StereoStudio Labs family and shared model hub architecture.
+
+==================================================
+
 PanorStereo v0.5.0 リリースノート / Release Notes (2026.12.25)
 Edition: 2026.12 · Shared Model Hub（共通モデル基盤エディション）
 

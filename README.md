@@ -1,6 +1,6 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.5.0-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.5.1-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
@@ -11,11 +11,15 @@
 > **Early Development Status & User Participation / 開発初期段階のお知らせ**
 > **PanorStereo** is currently under **active development** and in an **early stage of development** (現在開発中・特に開発初期段階). Users who download and use this application are participating in **improving the app's specifications and debugging** (アプリの仕様向上およびデバッグ作業へのご協力). Please expect potential instability, unexpected bugs, and breaking changes to features or UI as development evolves.
 
-Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStereo preserves 100% of your ultra-high-resolution 360° panorama image quality** without degradation or resampling blur, driving interactive spherical projection, dynamic Little Planet / Tunnel View cinematography, and Omni-directional Stereo (ODS) synthesis with pixel-accurate metric depth maps.
+Designed as the panoramic companion in the **StereoStudio Labs** family (alongside **ViewStereo**, **2DtoStereo**, **SplatStereo**, and **DepthStereo**), **PanorStereo preserves 100% of your ultra-high-resolution 360° panorama image quality** without degradation or resampling blur, driving interactive spherical projection, dynamic Little Planet / Tunnel View cinematography, and Omni-directional Stereo (ODS) synthesis with pixel-accurate metric depth maps.
 
 ---
 
 ## 🚀 Key Features
+
+### 📖 v0.5.1 New: Bilingual In-App Help Switcher & Documentation Sync (`StudioDocumentationSupport`)
+- **Bilingual In-App Help & Language-Aware Online Manual**: Added a Japanese/English language picker and language-aware online manual button to `StereoStudioCore`'s `HelpView`, and unified Help menu links.
+- **5-App Family Documentation Sync**: Updated `README.md`, built-in help (ja/en), and online docs to reflect the 5-app StereoStudio Labs family and shared model hub.
 
 ### ✨ v0.5.0 New: 2026.12 Shared Model Hub Milestone (`StereoStudioCore v1.0.0`)
 - **Unified 5-App Shared AI Model Hub**: Updated to `StereoStudioCore v1.0.0` with automatic discovery of the cross-app shared AI model folder (`~/Library/Application Support/StereoStudio/Models/`), `2DtoStereo` cross-app compatibility, and the `2026.12 · Shared Model Hub` edition label in the About window.

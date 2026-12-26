@@ -17,6 +17,9 @@ Designed as the panoramic companion to DepthStereo and SplatStereo, **PanorStere
 
 ## 🚀 Key Features
 
+### ✨ v0.5.0 New: 2026.12 Shared Model Hub Milestone (`StereoStudioCore v1.0.0`)
+- **Unified 5-App Shared AI Model Hub**: Updated to `StereoStudioCore v1.0.0` with automatic discovery of the cross-app shared AI model folder (`~/Library/Application Support/StereoStudio/Models/`), `2DtoStereo` cross-app compatibility, and the `2026.12 · Shared Model Hub` edition label in the About window.
+
 ### ✨ v0.4.6 New: 360° Wrap-Around LaMa AI Background Inpainting 2-Layer LDI
 - **LaMa AI背景インペイント2層分離**: Added a toggle under 2-Layer LDI edge separation mode in Depth Inspector with automatic 360° equirectangular wrap-around handling via `StereoStudioCore` (`StudioCleanPlateGenerator`). Automatically falls back to immediate Push-Pull baseline inpainting when disabled or when the LaMa model is not installed.
 - **Per-Frame 3D Export & Spatial Transitions (v0.4.2–v0.4.5)**: Added `PanorStereoPerFrame3DExporter`, spatial keyframe boundary cross-fading (`BookmarkAnimationEngine`), differential drone dolly (`droneDolly`), dual crystal ball mode (`crystalBallIntensity`), LR/RL border customization, and Studio Handoff URL scheme support.
@@ -116,12 +119,14 @@ flowchart LR
 
 ---
 
-## 🎨 Spatial Creative Studio Trilogy
+## 🎨 StereoStudio Labs 5-App Family
 
-PanorStereo is part of the three-pillar Apple Silicon native stereoscopic creative studio series:
+PanorStereo is part of the 5-app Apple Silicon native stereoscopic studio suite built on `StereoStudioCore`:
 
 | Studio | Theme Color | Focus & Pipeline | Official Website |
 | :--- | :--- | :--- | :--- |
+| **ViewStereo** | 🟠 Amber Gold | Core Hub · 19th-Century Stereoview Restoration & Alignment | [https://viewstereo.p-media.jp/](https://viewstereo.p-media.jp/) |
+| **2DtoStereo** | 🔵 Sky Blue | Dedicated AI 2D-to-3D Photo & Video Spatial Conversion | [https://2dtostereo.p-media.jp/](https://2dtostereo.p-media.jp/) |
 | **SplatStereo** | 🔴 Red | 3D Gaussian Splatting & Free-viewpoint Synthesis | [https://splatstereo.p-media.jp/](https://splatstereo.p-media.jp/) |
 | **DepthStereo** | 🟢 Green | 2.5D Monocular AI Metric Depth & Spatial Video | [https://depthstereo.p-media.jp/](https://depthstereo.p-media.jp/) |
 | **PanorStereo** | ⚪️ White | 360° Equirectangular Panoramic AI Depth & ODS Stereo | [https://panorstereo.p-media.jp/](https://panorstereo.p-media.jp/) |

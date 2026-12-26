@@ -625,7 +625,7 @@ code {
                 <h3>Model Policy (BYOM & 100% Automatic Memory Release)</h3>
                 <p>PanorStereo respects your Mac's storage and hardware resources:</p>
                 <ul class="feature-list">
-                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (DAP 360°, Apple Depth Pro, Depth Anything V2, etc.) reside in <code>~/Library/Application Support/PanorStereo/Models/</code>, and compatible models already downloaded via <code>DepthStereo</code> or <code>SplatStereo</code> are automatically reused without redundant downloads.</li>
+                    <li><strong>Unified Storage & Cross-Series Sharing</strong>: All AI models (DAP 360°, Apple Depth Pro, Depth Anything V2, etc.) reside in <code>~/Library/Application Support/PanorStereo/Models/</code>, and since v0.5.0 the cross-app shared model folder <code>~/Library/Application Support/StereoStudio/Models/</code> is searched first, followed by models already downloaded via <code>DepthStereo</code> / <code>SplatStereo</code> / <code>ViewStereo</code> / <code>2DtoStereo</code>, so nothing needs to be downloaded twice.</li>
                     <li><strong>Transparent On-Demand Download</strong>: The app never initiates unexpected background downloads. You are prompted with exact file sizes before initiating downloads.</li>
                     <li><strong>100% Automatic Memory Release</strong>: The inference pipeline immediately returns all VRAM and system memory back to macOS once depth estimation is complete, keeping your Mac lean and responsive.</li>
                 </ul>
@@ -755,6 +755,7 @@ code {
                     <li><strong>Vertical 360° Loop:</strong> Dynamic pitch sweep from zenith through nadir.</li>
                     <li><strong>Barrel Roll:</strong> Exhilarating roll-axis rotation around the current line of sight.</li>
                     <li><strong>Little Planet Zoom-In/Out:</strong> Cinematic plunge from a miniature globe into a specific eye-level focal point.</li>
+                    <li><strong>Spatial Boundary Cross-Fading, Drone Dolly &amp; Dual Crystal Ball:</strong> Smoothly interpolates across disparate video styles and spatial presets, with radial 2-Layer LDI drone dolly parallax (<code>droneDolly</code>) and dual crystal ball / snowglobe intensity (<code>crystalBallIntensity</code>).</li>
                 </ul>
             </section>
 

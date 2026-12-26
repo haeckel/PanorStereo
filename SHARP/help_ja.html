@@ -625,7 +625,7 @@ code {
                 <h3>AIモデルの運用方針（BYOM & 100%自動メモリ解放）</h3>
                 <p>PanorStereo では、ユーザーのストレージとメモリを尊重した安全な設計を採用しています：</p>
                 <ul class="feature-list">
-                    <li><strong>保存場所の一元化 & シリーズ共有</strong>: すべてのAIモデル（DAP 360°、Apple Depth Pro、Depth Anything V2 等）は <code>~/Library/Application Support/PanorStereo/Models/</code> に保存されます。さらに <code>DepthStereo</code> や <code>SplatStereo</code> でダウンロード済みの共有モデルも自動検出し、重複ダウンロードなしでそのまま再利用できます。</li>
+                    <li><strong>保存場所の一元化 & シリーズ共有</strong>: すべてのAIモデル（DAP 360°、Apple Depth Pro、Depth Anything V2 等）は <code>~/Library/Application Support/PanorStereo/Models/</code> に保存されます。v0.5.0 以降は全 5 アプリ共通のモデルフォルダ <code>~/Library/Application Support/StereoStudio/Models/</code> を最優先で自動探索し、続いて <code>DepthStereo</code> / <code>SplatStereo</code> / <code>ViewStereo</code> / <code>2DtoStereo</code> でダウンロード済みのモデルも検出するため、重複ダウンロードなしでそのまま再利用できます。</li>
                     <li><strong>完全ユーザー主導ダウンロード</strong>: アプリが勝手にバックグラウンドで大容量通信を行うことはありません。モデルが必要になった際、画面上に実サイズと保存先を明示した上でワンクリックでダウンロードが行われます。</li>
                     <li><strong>100% メモリ自動解放</strong>: AI推論（全方位深度推定）は独立した最適化パイプラインで実行され、推定が完了した瞬間に使用したVRAM/RAMはOSへ即座に完全返却されます。大解像度のパノラマ写真を扱っている最中も、Macの動作を常に軽快に保ちます。</li>
                 </ul>
@@ -755,6 +755,7 @@ code {
                     <li><strong>垂直 360° ループ (Vertical Loop):</strong> 天頂から足元を通り抜けるダイナミックな縦回転。</li>
                     <li><strong>バレルロール (Barrel Roll):</strong> 視軸を中心に視界が回転するスリリングな航空機視点演出。</li>
                     <li><strong>リトルプラネット・ズームイン/アウト:</strong> 惑星俯瞰から地上の特定被写体へ一気に飛び込むオープニングモーション。</li>
+                    <li><strong>空間キーフレーム境界クロスフェード &amp; 差動ドローンドリー / デュアル水晶玉:</strong> 異なる動画スタイルや空間プリセット間を滑らかに繋ぐ境界補間、2層 LDI 差動ドローン・オービット（<code>droneDolly</code>）、表裏デュアル水晶玉（<code>crystalBallIntensity</code>）演出に対応しています。</li>
                 </ul>
             </section>
 

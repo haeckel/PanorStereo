@@ -1,8 +1,8 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.5.2-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.6.0-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
-[![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey.svg)](https://apple.co/macos)
+[![Platform](https://img.shields.io/badge/platform-macOS%2027.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
 
 **PanorStereo** is a specialized macOS creative studio application designed to transform monocular 360° Equirectangular (ERP) panorama photos into pristine, high-fidelity stereoscopic 3D and immersive VR media using state-of-the-art panoramic AI depth estimation and Apple Silicon native Metal rendering.
@@ -16,6 +16,11 @@ Designed as the panoramic companion in the **StereoStudio Labs** family (alongsi
 ---
 
 ## 🚀 Key Features
+
+### 🌟 v0.6.0 New: 1600px `highResTileMode` ROI LaMa, 2-Layer LDI Color Unmixing & macOS 27.0+ Native Foundation
+- **1600px `highResTileMode` ROI LaMa ＆ 2 層 LDI 前景 Color Unmixing**: 360° 全天球ラップアラウンド対応の 2 層 LDI パイプラインに `StereoStudioCore v1.1.0` の高解像度 ROI LaMa インペインティングと前景ソフト境界 Color Unmixing を導入し、視点移動時のエッジハローと背景破綻を低減しました。
+- **`macOS 27.0+` ネイティブ基盤統一（`Edition: 2026.12 · macOS 27 Native`）**: 全ターゲット（本体＋QuickLook 拡張）を `macOS 27.0+`（Apple Silicon）へ統一し、OS ガード付き自動アップデートチャネル（`update-macos27.json`）へ移行しました（`macOS 14〜26` 最終互換版 `v0.5.2` はアーカイブ維持）。
+- **XCTest スモークテスト基盤整備**: `PanorStereoTests` スモークテストおよびユニットテスト起動ガードを追加しました。
 
 ### 🎯 v0.5.2 New: Unified ColorSync-Bypass 16-bit RGB+D / External Depth Decoding & StereoStudioCore Sync
 - **ColorSync-Bypass 16-bit Depth Decoding**: Unified 16-bit RGB+D reception and external depth map loading via `RGBDImageCodec.extractNormalizedDisparity` for distortion-free 16-bit handoff.
@@ -110,7 +115,8 @@ flowchart LR
 
 ## 📦 System Requirements
 
-- **Operating System**: macOS 14.0 (Sonoma) or macOS 15.0+ (Sequoia)
+- **Operating System**: **macOS 27.0 or later** (Apple Silicon Required)
+  - *For macOS 14 (Sonoma) – macOS 26 (Tahoe) users, the frozen final compatible release **`v0.5.2`** remains available on the [Official Website](https://panorstereo.p-media.jp/#download) and GitHub Releases.*
 - **Hardware**: Apple Silicon Mac (M1 / M2 / M3 / M4, Pro / Max / Ultra)
 - **Memory**: 8 GB RAM minimum (16 GB+ recommended for large panoramas)
 - **Display**: Compatible with standard Mac displays, Apple Studio Display, and Pro Display XDR

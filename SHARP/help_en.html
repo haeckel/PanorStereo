@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo Help - Official Manual (v0.5.2)</title>
+    <title>PanorStereo Help - Official Manual (v0.6.0)</title>
 
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap');
@@ -555,7 +555,7 @@ code {
                 </div>
             </div>
         <div>
-            <span class="version-pill">Version 0.5.2 (Early Development)</span>
+            <span class="version-pill">Version 0.6.0 (Early Development)</span>
         </div>
         <p class="header-subtitle">
             Transform monocular 360° equirectangular panoramas into immersive stereoscopic 3D scenes using advanced AI omnidirectional depth estimation.<br>
@@ -697,7 +697,7 @@ code {
                     <li><strong>Depth Gamma:</strong> Adjust non-linear depth curve to accentuate foreground subjects or smooth distant horizon falloff.</li>
                     <li><strong>Depth Contrast:</strong> Enhance edge separation between foreground elements and deep background.</li>
                     <li><strong>Invert Depth:</strong> Invert near and far planes for special visual effects.</li>
-                    <li><strong>LaMa AI Background Inpainting 2-Layer Separation (LaMa AI背景インペイント2層分離):</strong> Available under 2-Layer LDI edge separation mode (with automatic 360° equirectangular wrap-around handling). When enabled, occluded background regions behind foreground edges are inpainted with the LaMa Core ML model; when disabled or if the LaMa model is not installed, rendering automatically falls back to immediate Push-Pull baseline inpainting.</li>
+                    <li><strong>LaMa AI Background Inpainting 2-Layer Separation (1600px <code>highResTileMode</code> ROI LaMa &amp; Foreground Color Unmixing):</strong> Available under 2-Layer LDI edge separation mode (with automatic 360° equirectangular wrap-around handling). When enabled, foreground soft-edge Color Unmixing is combined with high-resolution (1600px) ROI LaMa Core ML inpainting for occluded background regions; when disabled or if LaMa is not installed, rendering automatically falls back to immediate Push-Pull baseline inpainting.</li>
                 </ul>
             </section>
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PanorStereo ヘルプ - 公式マニュアル (v0.5.2)</title>
+    <title>PanorStereo ヘルプ - 公式マニュアル (v0.6.0)</title>
 
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
@@ -555,7 +555,7 @@ code {
                 </div>
             </div>
         <div>
-            <span class="version-pill">Version 0.5.2 (開発初期・開発中)</span>
+            <span class="version-pill">Version 0.6.0 (開発初期・開発中)</span>
         </div>
         <p class="header-subtitle">
             単眼360°全天球パノラマ写真から、先端AI深度モデルが高精度な全方位奥行きを瞬時に解析。<br>
@@ -697,7 +697,7 @@ code {
                     <li><strong>深度ガンマ (Depth Gamma):</strong> 奥行きの配分カーブを調整します。値を上げると手前被写体の立体感が強調され、下げると遠景への奥行きがなだらかになります。</li>
                     <li><strong>深度コントラスト (Depth Contrast):</strong> 近景と遠景の境界落差を強調し、空間のメリハリを際立たせます。</li>
                     <li><strong>深度反転 (Invert Depth):</strong> 奥行きを反転させます（特殊演出用）。</li>
-                    <li><strong>LaMa AI背景インペイント2層分離:</strong> 2層 LDI エッジ分離補完モード時に選択可能なオプションです（360°ラップアラウンド自動対応）。ON にすると、前景背後の遮蔽領域を LaMa Core ML モデルで背景補完した 2層 LDI を構築します。OFF 時、または LaMa モデル未導入時は即時の Push-Pull ベースライン補完へ自動フォールバックします。</li>
+                    <li><strong>LaMa AI背景インペイント2層分離（1600px <code>highResTileMode</code> ROI LaMa ＆ 前景 Color Unmixing）:</strong> 2層 LDI エッジ分離補完モード時に選択可能なオプションです（360°ラップアラウンド自動対応）。ON にすると、前景エッジのソフト境界 Color Unmixing とともに、前景背後の遮蔽領域を最大 1600px 相当の ROI 単位で LaMa Core ML 補完した高品位 2層 LDI を構築します。OFF 時、または LaMa モデル未導入時は即時の Push-Pull ベースライン補完へ自動フォールバックします。</li>
                 </ul>
             </section>
 
@@ -798,7 +798,7 @@ code {
                 <ul class="feature-list">
                     <li><strong>大文字モード (表示文字サイズ拡大):</strong> 高解像度ディスプレイや視認性を重視する方のために、UI全体の文字サイズを約1.2倍に拡大するトグルを設定（<kbd>⌘,</kbd>）に搭載。</li>
                     <li><strong>ダーク／ライトテーマ完全適応:</strong> macOSのシステム外観モードに美しく連動。</li>
-                    <li><strong>自動アップデート確認:</strong> <code>https://panorstereo.p-media.jp/</code> と連携し、最新バージョンが公開された際に安全に通知・アップデートが可能です。メニューの「アップデートを確認…」から手動確認も行えます。</li>
+                    <li><strong>自動アップデート確認（macOS 27.0+ 専用チャネル）:</strong> <code>https://panorstereo.p-media.jp/update-macos27.json</code> と連携し、macOS 27.0+ Apple Silicon 向けの最新バージョンが公開された際に安全に通知・アップデートが可能です。メニューの「アップデートを確認…」から手動確認も行えます。</li>
                 </ul>
             </section>
 

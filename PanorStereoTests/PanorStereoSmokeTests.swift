@@ -587,4 +587,39 @@ final class PanorStereoSmokeTests: XCTestCase {
             )
         )
     }
+
+    func testResolveEngineStatusReflectsActualLastSourceTypeAndFallback() {
+        let matched = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .dapPanorama,
+            isSelectedInstalled: true,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .dapPanorama
+        )
+        XCTAssertEqual(matched.tone, .active)
+        XCTAssertTrue(matched.text.contains(DepthAnythingRunner.DepthEngine.dapPanorama.shortLabel))
+
+        let fallback = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .dapPanorama,
+            isSelectedInstalled: true,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .depthPro2Huge
+        )
+        XCTAssertEqual(fallback.tone, .fallback)
+        XCTAssertTrue(fallback.text.contains(DepthAnythingRunner.DepthSourceType.depthPro2Huge.rawValue))
+
+        let notInstalledFallback = DepthAnythingRunner.resolveEngineStatus(
+            selectedEngine: .depthPro2Huge,
+            isSelectedInstalled: false,
+            isAnyInstalled: true,
+            hasActiveDepth: true,
+            isRestoredFromProject: false,
+            lastSourceType: .dapPanorama
+        )
+        XCTAssertEqual(notInstalledFallback.tone, .fallback)
+        XCTAssertTrue(notInstalledFallback.text.contains(DepthAnythingRunner.DepthSourceType.dapPanorama.rawValue))
+    }
 }

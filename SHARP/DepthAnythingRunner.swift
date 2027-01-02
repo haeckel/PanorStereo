@@ -22,6 +22,7 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthPro2Small = "Apple Depth Pro 2 Small (Core ML)"
         case depthPro2Base = "Apple Depth Pro 2 Base (Core ML)"
         case depthPro2Large = "Apple Depth Pro 2 Large (Core ML)"
+        case depthPro2Huge = "Apple Depth Pro 2 H+ (Core ML)"
         case depthAnythingV2 = "Depth Anything V2 (Core ML)"
         case depthAnythingV3 = "Depth Anything 3 Mono-Large (504px)"
         case depthAnythingV2Large = "Depth Anything V2 Large (518px)"
@@ -44,6 +45,7 @@ public final class DepthAnythingRunner: ObservableObject {
         case depthPro2Small = 7
         case depthPro2Base = 8
         case depthPro2Large = 9
+        case depthPro2Huge = 10
 
         public var id: Int { rawValue }
 
@@ -55,6 +57,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "✨ Depth Pro 2 S (高速)"
             case .depthPro2Base:         return "✨ Depth Pro 2 B (標準)"
             case .depthPro2Large:        return "💎 Depth Pro 2 L (高精細)"
+            case .depthPro2Huge:         return "👑 Depth Pro 2 H+ (最高峰)"
             case .depthAnythingV3Mono:  return "🌊 DA3 Mono-Large (504px)"
             case .depthAnythingV2Large: return "🌊 DAv2 Large (518px)"
             case .moge2ViTB:            return "🧭 MoGe-2 ViT-B Normal (504px)"
@@ -70,6 +73,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "Apple Depth Pro 2 Small (854x480・超高速/動画安定)"
             case .depthPro2Base:         return "Apple Depth Pro 2 Base (854x480・バランス/動画安定)"
             case .depthPro2Large:        return "Apple Depth Pro 2 Large (854x480・超高精細/動画安定)"
+            case .depthPro2Huge:         return "Apple Depth Pro 2 H+ (854x480・フラッグシップ最高精度)"
             case .depthAnythingV3Mono:  return "Depth Anything 3 Mono-Large (504px・次世代高安定)"
             case .depthAnythingV2Large: return "Depth Anything V2 Large (518px・高精細相対)"
             case .moge2ViTB:            return "MoGe-2 ViT-B Normal (504px・メトリック幾何+法線)"
@@ -85,6 +89,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "約51MB · ピーク1.5GB · Apple AMLR · 動画一貫性+実寸深度"
             case .depthPro2Base:         return "約188MB · ピーク2.5GB · Apple AMLR · 動画一貫性+実寸深度"
             case .depthPro2Large:        return "約891MB · ピーク4.0GB · Apple AMLR · 最高峰境界+動画一貫性"
+            case .depthPro2Huge:         return "約1.6GB · ピーク6.0GB · Apple AMLR · 最上位H+境界+動画一貫性"
             case .depthAnythingV3Mono:  return "約670MB · ピーク1.1GB · Apache 2.0 · 直接深度+滑らか面"
             case .depthAnythingV2Large: return "約670MB · ピーク1.1GB · CC-BY-NC 4.0 · DINOv2-L視差"
             case .moge2ViTB:            return "約190MB · ピーク500MB · MIT (商用可) · 深度+法線+空マスク"
@@ -100,6 +105,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return .depthPro2Small
             case .depthPro2Base:         return .depthPro2Base
             case .depthPro2Large:        return .depthPro2Large
+            case .depthPro2Huge:         return .depthPro2Huge
             case .depthAnythingV3Mono:  return .depthAnythingV3
             case .depthAnythingV2Large: return .depthAnythingV2Large
             case .moge2ViTB:            return .moge2ViTB
@@ -112,7 +118,7 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         public var isDepthPro2Engine: Bool {
-            self == .depthPro2Small || self == .depthPro2Base || self == .depthPro2Large
+            self == .depthPro2Small || self == .depthPro2Base || self == .depthPro2Large || self == .depthPro2Huge
         }
 
         /// Hugging Face プライマリリポジトリ ID
@@ -137,7 +143,7 @@ public final class DepthAnythingRunner: ObservableObject {
                     "coreml-projects/DepthPro-coreml",
                     "KeighBee/coreml-DepthPro"
                 ]
-            case .depthPro2Small, .depthPro2Base, .depthPro2Large:
+            case .depthPro2Small, .depthPro2Base, .depthPro2Large, .depthPro2Huge:
                 return [
                     "apple/DepthPro2-coreml"
                 ]
@@ -175,6 +181,7 @@ public final class DepthAnythingRunner: ObservableObject {
             case .depthPro2Small:        return "depthpro2-s_w4.mlpackage"
             case .depthPro2Base:         return "depthpro2-b_w4.mlpackage"
             case .depthPro2Large:        return "depthpro2-l_w4.mlpackage"
+            case .depthPro2Huge:         return "depthpro2-h_w4.mlpackage"
             case .depthAnythingV3Mono:  return "DepthAnythingV3Mono.mlpackage"
             case .depthAnythingV2Large: return "DepthAnything_v2_large.mlpackage"
             case .moge2ViTB:            return "MoGe2_ViTB_Normal_504.mlpackage"
@@ -224,6 +231,11 @@ public final class DepthAnythingRunner: ObservableObject {
                 return [
                     "depthpro2-l_w4.mlmodelc",
                     "depthpro2-l_w4.mlpackage"
+                ]
+            case .depthPro2Huge:
+                return [
+                    "depthpro2-h_w4.mlmodelc",
+                    "depthpro2-h_w4.mlpackage"
                 ]
             case .depthAnythingV3Mono:
                 return [
@@ -577,18 +589,21 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         let loaded: MLModel
+        var resolvedFunctionName = functionName
         do {
             loaded = try MLModel(contentsOf: compiledURL, configuration: config)
         } catch {
             let fallbackConfig = MLModelConfiguration()
-            fallbackConfig.computeUnits = .all
+            fallbackConfig.computeUnits = engine.isDepthPro2Engine ? .cpuAndGPU : .all
             loaded = try MLModel(contentsOf: compiledURL, configuration: fallbackConfig)
+            resolvedFunctionName = nil
         }
 
         self.mlModel = loaded
         self.vnModel = nil
         self.loadedModelURL = modelURL
-        self.loadedFunctionName = functionName
+        self.loadedFunctionName = resolvedFunctionName
+        self.depthPro2State = nil
         return loaded
     }
 
@@ -750,6 +765,7 @@ public final class DepthAnythingRunner: ObservableObject {
         }
 
         let fallbackOrder: [DepthEngine] = [
+            .depthPro2Huge,
             .depthPro2Large,
             .depthPro2Base,
             .depthPro2Small,
@@ -772,11 +788,15 @@ public final class DepthAnythingRunner: ObservableObject {
         let installedCandidates = candidateEngines.filter { Self.isModelInstalled(for: $0) }
 
         // Mode B: 非 2:1 パノラマ（180°半天球 / 円筒・広角）またはユーザー指定時の大域＋オーバーラップパッチ融合推論
-        let inputType = AppSettings.shared.panoramaInputType
-        let isNon2to1Aspect = (aspect > 2.2) || (aspect >= 0.9 && aspect <= 1.1)
-        let shouldUsePatchHybrid = allowPatchHybrid
-            && !installedCandidates.isEmpty
-            && (AppSettings.shared.enablePatchHybridInference || inputType == 2 || inputType == 3 || (inputType == 0 && isNon2to1Aspect))
+        // ただしユーザーが DAP 360° を明示選択している 360° ERP 画像では、他エンジン（H+ 等）を勝手にパッチ起動せず DAP 単体推論を尊重する
+        let shouldUsePatchHybrid = Self.shouldUsePanoramicPatchHybrid(
+            selectedEngine: selectedEngine,
+            allowPatchHybrid: allowPatchHybrid,
+            enablePatchHybridInference: AppSettings.shared.enablePatchHybridInference,
+            panoramaInputType: AppSettings.shared.panoramaInputType,
+            aspect: aspect,
+            hasInstalledCandidates: !installedCandidates.isEmpty
+        )
 
         if shouldUsePatchHybrid,
            let hybridResult = try? await runPanoramicPatchHybridInference(
@@ -891,12 +911,15 @@ public final class DepthAnythingRunner: ObservableObject {
     /// 選択された単一エンジンの Core ML 推論を実行する
     private func runSingleEngineInference(
         engine: DepthEngine,
-        cgImage: CGImage
+        cgImage: CGImage,
+        forceDepthPro2StandardRes: Bool = false
     ) async throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int)? {
         switch engine {
-        case .depthPro2Small, .depthPro2Base, .depthPro2Large:
-            guard let model = try await ensureModelLoaded(for: engine) else { return nil }
-            return try runDepthPro2Inference(model: model, cgImage: cgImage)
+        case .depthPro2Small, .depthPro2Base, .depthPro2Large, .depthPro2Huge:
+            let use720p = !forceDepthPro2StandardRes && AppSettings.shared.depthPro2HighRes720p
+            let fnName: String? = use720p ? "res_1280x720" : nil
+            guard let model = try await ensureModelLoaded(for: engine, functionName: fnName) else { return nil }
+            return try runDepthPro2Inference(model: model, cgImage: cgImage, reuseTemporalState: false)
 
         case .dapPanorama:
             guard let vnModel = try await ensureCoreMLModelLoaded(for: .dapPanorama) else { return nil }
@@ -943,7 +966,8 @@ public final class DepthAnythingRunner: ObservableObject {
     /// Apple Depth Pro 2 (時間的一貫性+高精細メトリック視差) による推論
     private func runDepthPro2Inference(
         model: MLModel,
-        cgImage: CGImage
+        cgImage: CGImage,
+        reuseTemporalState: Bool = false
     ) throws -> (values: [Float], width: Int, height: Int, nativeValues: [Float], nativeWidth: Int, nativeHeight: Int) {
         let inputDescs = model.modelDescription.inputDescriptionsByName
         let frameDesc = inputDescs["frame"]?.multiArrayConstraint
@@ -966,15 +990,17 @@ public final class DepthAnythingRunner: ObservableObject {
             "frame": MLFeatureValue(multiArray: frameArray)
         ])
 
-        // 2. Stateful 推論 (macOS 15+) または 通常推論
+        // 2. Stateful 推論 (macOS 15+) — 静止画・パッチ推論では都度新規 MLState を生成し残像・パッチ間キャッシュ混入を防止
         let prediction: MLFeatureProvider
         if #available(macOS 15.0, *) {
             let state: MLState
-            if let existing = depthPro2State as? MLState {
+            if reuseTemporalState, let existing = depthPro2State as? MLState {
                 state = existing
             } else {
                 let newState = model.makeState()
-                depthPro2State = newState
+                if reuseTemporalState {
+                    depthPro2State = newState
+                }
                 state = newState
             }
             prediction = try model.prediction(from: inputProvider, using: state)
@@ -1050,9 +1076,305 @@ public final class DepthAnythingRunner: ObservableObject {
 
     // MARK: - Mode B: Panoramic Patch Hybrid Inference
 
+    /// パノラマパッチ融合用の 1 パッチ記述子（360° 水平ラップアラウンド対応）
+    public struct PanoramicPatchSpec: Sendable {
+        public let x0Norm: Float
+        public let x1Norm: Float
+        public let y0Norm: Float
+        public let y1Norm: Float
+        public let featherLeft: Bool
+        public let featherRight: Bool
+        public let featherTop: Bool
+        public let featherBottom: Bool
+        public let overlapU: Float
+        public let overlapV: Float
+    }
+
+    /// Mode B（大域＋オーバーラップパッチ融合推論）を有効にすべきか判定する。
+    /// - ユーザーが `DAP 360°` を明示選択している 360° ERP 入力では、他単眼エンジンを裏でパッチ起動せず
+    ///   `DAP 360°` 自身の全方位単体推論（高速・ネイティブ 360°）を尊重する。
+    public static func shouldUsePanoramicPatchHybrid(
+        selectedEngine: DepthEngine,
+        allowPatchHybrid: Bool,
+        enablePatchHybridInference: Bool,
+        panoramaInputType: Int,
+        aspect: Float,
+        hasInstalledCandidates: Bool
+    ) -> Bool {
+        guard allowPatchHybrid, hasInstalledCandidates else { return false }
+        let isNon2to1Aspect = (aspect > 2.2) || (aspect >= 0.9 && aspect <= 1.1)
+        let requiresNon360PatchHybrid = (panoramaInputType == 2) || (panoramaInputType == 3) || (panoramaInputType == 0 && isNon2to1Aspect)
+        if selectedEngine == .dapPanorama && !requiresNon360PatchHybrid {
+            return false
+        }
+        return enablePatchHybridInference || requiresNon360PatchHybrid
+    }
+
+    /// 推論済みパッチの融合入力
+    public struct PanoramicPatchResult: Sendable {
+        public let spec: PanoramicPatchSpec
+        public let values: [Float]
+        public let width: Int
+        public let height: Int
+    }
+
+    /// アスペクト比および 360° ERP モードに応じたパッチ分割プランを生成する。
+    /// 360° ERP (`wrapHorizontal == true`) では `Depth Pro 2 H+` 等が縦長クロップの過度な横引き伸ばしで
+    /// 天頂の空を近距離と誤認する現象を防ぐため、横長アスペクト (`patchNormW = 0.65`, 2:1 画像で `1.30:1`) を保った
+    /// 4 枚の水平循環パッチ（中心 `u = 0.0, 0.25, 0.50, 0.75`）を配置する。
+    public static func makePanoramicPatchSpecs(aspect: Float, wrapHorizontal: Bool) -> [PanoramicPatchSpec] {
+        if wrapHorizontal {
+            let cols = 4
+            let step: Float = 1.0 / Float(cols) // 0.25
+            let patchNormW: Float = 0.65         // 234° 幅（2:1 ERP で 1.30:1 の自然な横長アスペクトを維持）
+            let overlapU: Float = 0.42           // 左右 42% ずつの広域コサインフェザー（全周 wSum >= 1.0）
+            return (0..<cols).map { c in
+                let centerU = Float(c) * step // 0.0, 0.25, 0.50, 0.75
+                return PanoramicPatchSpec(
+                    x0Norm: centerU - patchNormW * 0.5,
+                    x1Norm: centerU + patchNormW * 0.5,
+                    y0Norm: 0.0,
+                    y1Norm: 1.0,
+                    featherLeft: true,
+                    featherRight: true,
+                    featherTop: false,
+                    featherBottom: false,
+                    overlapU: overlapU,
+                    overlapV: 0.0
+                )
+            }
+        }
+
+        let overlap: Float = 0.30
+        let cols = min(6, max(2, Int(ceil(aspect * 1.35))))
+        let rows = (aspect < 1.55) ? 2 : 1
+        let patchNormW = 1.0 / (1.0 + Float(max(0, cols - 1)) * (1.0 - overlap))
+        let patchNormH = (rows == 1) ? 1.0 : (1.0 / (1.0 + Float(max(0, rows - 1)) * (1.0 - overlap)))
+
+        var specs = [PanoramicPatchSpec]()
+        specs.reserveCapacity(rows * cols)
+        for r in 0..<rows {
+            let y0Norm: Float = (rows == 1) ? 0.0 : ((r == rows - 1) ? max(0.0, 1.0 - patchNormH) : Float(r) * patchNormH * (1.0 - overlap))
+            let y1Norm = min(1.0, y0Norm + patchNormH)
+            for c in 0..<cols {
+                let x0Norm: Float = (c == cols - 1) ? max(0.0, 1.0 - patchNormW) : Float(c) * patchNormW * (1.0 - overlap)
+                let x1Norm = min(1.0, x0Norm + patchNormW)
+                specs.append(PanoramicPatchSpec(
+                    x0Norm: x0Norm,
+                    x1Norm: x1Norm,
+                    y0Norm: y0Norm,
+                    y1Norm: y1Norm,
+                    featherLeft: c > 0,
+                    featherRight: c < cols - 1,
+                    featherTop: r > 0,
+                    featherBottom: r < rows - 1,
+                    overlapU: overlap,
+                    overlapV: overlap
+                ))
+            }
+        }
+        return specs
+    }
+
+    /// 360° 水平ラップアラウンド（`x0Norm < 0` または `x1Norm > 1`）に対応したパッチ切り出し
+    public static func cropPanoramicPatch(from cgImage: CGImage, spec: PanoramicPatchSpec, wrapHorizontal: Bool) -> CGImage? {
+        let imgW = cgImage.width
+        let imgH = cgImage.height
+        let py = max(0, min(imgH - 16, Int(floor(spec.y0Norm * Float(imgH)))))
+        let ph = max(16, min(imgH - py, Int(ceil((spec.y1Norm - spec.y0Norm) * Float(imgH)))))
+
+        if !wrapHorizontal || (spec.x0Norm >= 0.0 && spec.x1Norm <= 1.0) {
+            let px = max(0, min(imgW - 16, Int(floor(spec.x0Norm * Float(imgW)))))
+            let pw = max(16, min(imgW - px, Int(ceil((spec.x1Norm - spec.x0Norm) * Float(imgW)))))
+            return cgImage.cropping(to: CGRect(x: px, y: py, width: pw, height: ph))
+        }
+
+        // 水平シーム (x = 0/W) をまたぐ 360° ラップアラウンドパッチを 2 スライスからシームレス合成
+        let rawX0 = Int(floor(spec.x0Norm * Float(imgW)))
+        let pw = max(16, min(imgW, Int(ceil((spec.x1Norm - spec.x0Norm) * Float(imgW)))))
+        let startX = ((rawX0 % imgW) + imgW) % imgW
+        let firstW = min(pw, imgW - startX)
+        let secondW = pw - firstW
+
+        guard let cs = cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: nil,
+                width: pw,
+                height: ph,
+                bitsPerComponent: 8,
+                bytesPerRow: pw * 4,
+                space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            return nil
+        }
+
+        if firstW > 0, let slice1 = cgImage.cropping(to: CGRect(x: startX, y: py, width: firstW, height: ph)) {
+            ctx.draw(slice1, in: CGRect(x: 0, y: 0, width: firstW, height: ph))
+        }
+        if secondW > 0, let slice2 = cgImage.cropping(to: CGRect(x: 0, y: py, width: secondW, height: ph)) {
+            ctx.draw(slice2, in: CGRect(x: firstW, y: 0, width: secondW, height: ph))
+        }
+        return ctx.makeImage()
+    }
+
+    /// 推論済みパッチ群を大域深度 `D_global` へロバスト線形フィットし、2D コサイン窓（360° 水平循環対応）で融合する。
+    /// - パッチが一部欠損しても `patchCoverage = min(1.0, accumWeight)` で `D_global` とフェザー合成するため、
+    ///   重み約分による 0px 段差が発生しない。
+    public static func fusePanoramicPatches(
+        patches: [PanoramicPatchResult],
+        globalValues: [Float],
+        globalW: Int,
+        globalH: Int,
+        outW: Int,
+        outH: Int,
+        wrapHorizontal: Bool
+    ) -> [Float] {
+        var accumDepth = [Float](repeating: 0, count: outW * outH)
+        var accumWeight = [Float](repeating: 0, count: outW * outH)
+
+        for patch in patches where patch.width > 0 && patch.height > 0 && !patch.values.isEmpty {
+            let spec = patch.spec
+            let fit = fitPatchToGlobalLeastSquares(
+                patchValues: patch.values,
+                patchW: patch.width,
+                patchH: patch.height,
+                globalValues: globalValues,
+                globalW: globalW,
+                globalH: globalH,
+                x0Norm: spec.x0Norm,
+                x1Norm: spec.x1Norm,
+                y0Norm: spec.y0Norm,
+                y1Norm: spec.y1Norm,
+                wrapHorizontal: wrapHorizontal
+            )
+            // 相関が破綻（極性反転・空誤認）した異常パッチは融合から棄却し、正常パッチ＋D_global で滑らか補完
+            guard fit.isReliable else { continue }
+            let scaleA = fit.a
+            let offsetB = fit.b
+
+            let spanX = max(1e-5, spec.x1Norm - spec.x0Norm)
+            let spanY = max(1e-5, spec.y1Norm - spec.y0Norm)
+            let outY0 = max(0, Int(floor(spec.y0Norm * Float(outH))))
+            let outY1 = min(outH, Int(ceil(spec.y1Norm * Float(outH))))
+
+            let rawX0 = Int(floor(spec.x0Norm * Float(outW)))
+            let rawX1 = Int(ceil(spec.x1Norm * Float(outW)))
+            let loopX0 = wrapHorizontal ? rawX0 : max(0, rawX0)
+            let loopX1 = wrapHorizontal ? rawX1 : min(outW, rawX1)
+
+            for oy in outY0..<outY1 {
+                let vGlobal = (Float(oy) + 0.5) / Float(outH)
+                let vLocal = max(0.0, min(1.0, (vGlobal - spec.y0Norm) / spanY))
+
+                var wy: Float = 1.0
+                if spec.featherTop && spec.overlapV > 1e-5 && vLocal < spec.overlapV {
+                    let t = max(0.0, min(1.0, vLocal / spec.overlapV))
+                    wy *= 0.5 - 0.5 * cos(Float.pi * t)
+                }
+                if spec.featherBottom && spec.overlapV > 1e-5 && (1.0 - vLocal) < spec.overlapV {
+                    let t = max(0.0, min(1.0, (1.0 - vLocal) / spec.overlapV))
+                    wy *= 0.5 - 0.5 * cos(Float.pi * t)
+                }
+
+                let rowOffset = oy * outW
+                for rawOX in loopX0..<loopX1 {
+                    let uRaw = (Float(rawOX) + 0.5) / Float(outW)
+                    let uLocal = (uRaw - spec.x0Norm) / spanX
+                    if uLocal < 0.0 || uLocal > 1.0 { continue }
+
+                    let ox = wrapHorizontal ? (((rawOX % outW) + outW) % outW) : rawOX
+                    if ox < 0 || ox >= outW { continue }
+
+                    var wx: Float = 1.0
+                    if spec.featherLeft && spec.overlapU > 1e-5 && uLocal < spec.overlapU {
+                        let t = max(0.0, min(1.0, uLocal / spec.overlapU))
+                        wx *= 0.5 - 0.5 * cos(Float.pi * t)
+                    }
+                    if spec.featherRight && spec.overlapU > 1e-5 && (1.0 - uLocal) < spec.overlapU {
+                        let t = max(0.0, min(1.0, (1.0 - uLocal) / spec.overlapU))
+                        wx *= 0.5 - 0.5 * cos(Float.pi * t)
+                    }
+
+                    let w = wx * wy
+                    if w <= 1e-6 { continue }
+                    let dPatch = sampleBilinear(
+                        values: patch.values,
+                        width: patch.width,
+                        height: patch.height,
+                        u: uLocal,
+                        v: vLocal,
+                        wrapHorizontal: false
+                    )
+                    let idx = rowOffset + ox
+                    accumDepth[idx] += w * (scaleA * dPatch + offsetB)
+                    accumWeight[idx] += w
+                }
+            }
+        }
+
+        // 未カバー・部分カバー領域では patchCoverage = min(1.0, accumWeight) で D_global へ滑らかにフェザー補完
+        var fused = [Float](repeating: 0, count: outW * outH)
+        for oy in 0..<outH {
+            let vGlobal = (Float(oy) + 0.5) / Float(outH)
+            let rowOffset = oy * outW
+            for ox in 0..<outW {
+                let idx = rowOffset + ox
+                let wSum = accumWeight[idx]
+                let rawFused: Float
+                if wSum >= 0.9999 {
+                    rawFused = accumDepth[idx] / wSum
+                } else {
+                    let uGlobal = (Float(ox) + 0.5) / Float(outW)
+                    let gVal = sampleBilinear(
+                        values: globalValues,
+                        width: globalW,
+                        height: globalH,
+                        u: uGlobal,
+                        v: vGlobal,
+                        wrapHorizontal: wrapHorizontal
+                    )
+                    if wSum > 1e-5 {
+                        let patchVal = accumDepth[idx] / wSum
+                        let coverage = max(0.0, min(1.0, wSum))
+                        rawFused = patchVal * coverage + gVal * (1.0 - coverage)
+                    } else {
+                        rawFused = gVal
+                    }
+                }
+                fused[idx] = max(0.0, min(1.0, rawFused))
+            }
+        }
+
+        // 360° ERP 北極点（天頂 v -> 0）は幾何学的に 1 点へ収束するため、
+        // ごく狭い極近傍 (v < 0.03) のみ融合結果自身の水平円周平均へ滑らかに収束させ、極特異点ピンチを防止する
+        // （D_global への強制置換は DAP 固有の天頂アーティファクトを他エンジンへ転写するため行わない）
+        if wrapHorizontal && outH >= 32 {
+            let poleRows = max(2, Int(ceil(Float(outH) * 0.03)))
+            let refRow = min(outH - 1, poleRows)
+            let refOffset = refRow * outW
+            var ringSum: Double = 0
+            for ox in 0..<outW {
+                ringSum += Double(fused[refOffset + ox])
+            }
+            let poleMean = Float(ringSum / Double(max(1, outW)))
+            for oy in 0..<poleRows {
+                let t = Float(oy) / Float(poleRows)
+                let keepWeight = t * t * (3.0 - 2.0 * t) // v=0 で 0.0 (円周平均へ収束), poleRows で 1.0
+                let rowOffset = oy * outW
+                for ox in 0..<outW {
+                    let idx = rowOffset + ox
+                    fused[idx] = poleMean * (1.0 - keepWeight) + fused[idx] * keepWeight
+                }
+            }
+        }
+
+        return fused
+    }
+
     /// 非2:1パノラマ（180°半天球 / 円筒・広角）または高精細パッチ融合推論 (Mode B)
-    /// 1) 大域深度 D_global を取得 2) 30%オーバーラップするパッチを切り出し高精細推論
-    /// 3) 最小二乗線形フィット (D'_i = a_i D_i + b_i) + 2D コサイン窓ブレンドで統合
+    /// 1) 大域深度 D_global を取得 2) オーバーラップするパッチ（360° ERP 時は水平循環 4 パッチ）を高精細推論
+    /// 3) ロバスト最小二乗線形フィット (D'_i = a_i D_i + b_i) + 2D コサイン窓ブレンドで統合
     private func runPanoramicPatchHybridInference(
         cgImage: CGImage,
         candidateEngines: [DepthEngine]
@@ -1062,6 +1384,8 @@ public final class DepthAnythingRunner: ObservableObject {
         let imgW = cgImage.width
         let imgH = cgImage.height
         let aspect = Float(imgW) / Float(max(1, imgH))
+        let inputType = AppSettings.shared.panoramaInputType
+        let is360ERP = (inputType == 1) || (inputType == 0 && aspect >= 1.7 && aspect <= 2.3)
 
         await MainActor.run {
             self.statusMessage = "Mode B: 大域深度マップを解析中..."
@@ -1094,135 +1418,59 @@ public final class DepthAnythingRunner: ObservableObject {
         // 2. パッチ推論用エンジン選定（DAP以外の単眼高精細エンジンを優先）
         let patchEngine = candidateEngines.first(where: { $0 != .dapPanorama }) ?? globalEngine
 
-        // 30% オーバーラップのグリッド分割
-        let overlap: Float = 0.30
-        let cols = min(6, max(2, Int(ceil(aspect * 1.35))))
-        let rows = (aspect < 1.55) ? 2 : 1
-        let patchNormW = 1.0 / (1.0 + Float(max(0, cols - 1)) * (1.0 - overlap))
-        let patchNormH = (rows == 1) ? 1.0 : (1.0 / (1.0 + Float(max(0, rows - 1)) * (1.0 - overlap)))
+        // 異種モデルへ切り替える前に Global モデルを解放し、720p H+ 等の大容量メモリ圧迫によるパッチ失敗を防止
+        if globalEngine != patchEngine {
+            releaseModel()
+        }
 
+        let specs = Self.makePanoramicPatchSpecs(aspect: aspect, wrapHorizontal: is360ERP)
         let outW = min(max(globalW * 2, 1024), 2048)
         let outH = max(128, Int(round(Float(outW) / max(0.25, aspect))))
-        var accumDepth = [Float](repeating: 0, count: outW * outH)
-        var accumWeight = [Float](repeating: 0, count: outW * outH)
 
-        let totalPatches = rows * cols
-        var completedPatches = 0
+        var patchResults = [PanoramicPatchResult]()
+        patchResults.reserveCapacity(specs.count)
 
-        for r in 0..<rows {
-            let y0Norm: Float = (rows == 1) ? 0.0 : ((r == rows - 1) ? max(0.0, 1.0 - patchNormH) : Float(r) * patchNormH * (1.0 - overlap))
-            let y1Norm = min(1.0, y0Norm + patchNormH)
+        for (index, spec) in specs.enumerated() {
+            await MainActor.run {
+                self.statusMessage = "Mode B: 高精細パッチ推論中 (\(index + 1)/\(specs.count))..."
+            }
 
-            for c in 0..<cols {
-                let x0Norm: Float = (c == cols - 1) ? max(0.0, 1.0 - patchNormW) : Float(c) * patchNormW * (1.0 - overlap)
-                let x1Norm = min(1.0, x0Norm + patchNormW)
+            guard let patchCG = Self.cropPanoramicPatch(from: cgImage, spec: spec, wrapHorizontal: is360ERP) else {
+                continue
+            }
 
-                completedPatches += 1
-                await MainActor.run {
-                    self.statusMessage = "Mode B: 高精細パッチ推論中 (\(completedPatches)/\(totalPatches))..."
-                }
-
-                let px = max(0, min(imgW - 16, Int(floor(x0Norm * Float(imgW)))))
-                let py = max(0, min(imgH - 16, Int(floor(y0Norm * Float(imgH)))))
-                let pw = max(16, min(imgW - px, Int(ceil((x1Norm - x0Norm) * Float(imgW)))))
-                let ph = max(16, min(imgH - py, Int(ceil((y1Norm - y0Norm) * Float(imgH)))))
-
-                let cropRect = CGRect(x: px, y: py, width: pw, height: ph)
-                guard let patchCG = cgImage.cropping(to: cropRect),
-                      let patchRes = try? await runSingleEngineInference(engine: patchEngine, cgImage: patchCG),
-                      patchRes.width > 0, patchRes.height > 0 else {
-                    continue
-                }
-
-                // 3. 大域深度 D_global に対する最小二乗線形フィット (D'_i = a_i * D_i + b_i)
-                let (scaleA, offsetB) = Self.fitPatchToGlobalLeastSquares(
-                    patchValues: patchRes.values,
-                    patchW: patchRes.width,
-                    patchH: patchRes.height,
-                    globalValues: globalValues,
-                    globalW: globalW,
-                    globalH: globalH,
-                    x0Norm: x0Norm,
-                    x1Norm: x1Norm,
-                    y0Norm: y0Norm,
-                    y1Norm: y1Norm
+            // Depth Pro 2 720p パッチ推論がメモリ不足等で失敗した場合は 480p で自動リトライ
+            var patchRes = try? await runSingleEngineInference(engine: patchEngine, cgImage: patchCG)
+            if patchRes == nil && patchEngine.isDepthPro2Engine && AppSettings.shared.depthPro2HighRes720p {
+                releaseModel()
+                patchRes = try? await runSingleEngineInference(
+                    engine: patchEngine,
+                    cgImage: patchCG,
+                    forceDepthPro2StandardRes: true
                 )
-
-                // 4. 2D コサイン窓 (cos^2 フェザー) で出力キャンバスへブレンド
-                let outX0 = max(0, Int(floor(x0Norm * Float(outW))))
-                let outX1 = min(outW, Int(ceil(x1Norm * Float(outW))))
-                let outY0 = max(0, Int(floor(y0Norm * Float(outH))))
-                let outY1 = min(outH, Int(ceil(y1Norm * Float(outH))))
-
-                let spanX = max(1e-5, x1Norm - x0Norm)
-                let spanY = max(1e-5, y1Norm - y0Norm)
-
-                for oy in outY0..<outY1 {
-                    let vGlobal = (Float(oy) + 0.5) / Float(outH)
-                    let vLocal = max(0.0, min(1.0, (vGlobal - y0Norm) / spanY))
-
-                    var wy: Float = 1.0
-                    if r > 0 && vLocal < overlap {
-                        let t = max(0.0, min(1.0, vLocal / overlap))
-                        wy *= 0.5 - 0.5 * cos(Float.pi * t)
-                    }
-                    if r < rows - 1 && (1.0 - vLocal) < overlap {
-                        let t = max(0.0, min(1.0, (1.0 - vLocal) / overlap))
-                        wy *= 0.5 - 0.5 * cos(Float.pi * t)
-                    }
-
-                    let rowOffset = oy * outW
-                    for ox in outX0..<outX1 {
-                        let uGlobal = (Float(ox) + 0.5) / Float(outW)
-                        let uLocal = max(0.0, min(1.0, (uGlobal - x0Norm) / spanX))
-
-                        var wx: Float = 1.0
-                        if c > 0 && uLocal < overlap {
-                            let t = max(0.0, min(1.0, uLocal / overlap))
-                            wx *= 0.5 - 0.5 * cos(Float.pi * t)
-                        }
-                        if c < cols - 1 && (1.0 - uLocal) < overlap {
-                            let t = max(0.0, min(1.0, (1.0 - uLocal) / overlap))
-                            wx *= 0.5 - 0.5 * cos(Float.pi * t)
-                        }
-
-                        let w = max(1e-5, wx * wy)
-                        let dPatch = Self.sampleBilinear(
-                            values: patchRes.values,
-                            width: patchRes.width,
-                            height: patchRes.height,
-                            u: uLocal,
-                            v: vLocal
-                        )
-                        let idx = rowOffset + ox
-                        accumDepth[idx] += w * (scaleA * dPatch + offsetB)
-                        accumWeight[idx] += w
-                    }
-                }
             }
+
+            guard let validPatch = patchRes, validPatch.width > 0, validPatch.height > 0 else {
+                continue
+            }
+
+            patchResults.append(PanoramicPatchResult(
+                spec: spec,
+                values: validPatch.values,
+                width: validPatch.width,
+                height: validPatch.height
+            ))
         }
 
-        // 未カバー領域があれば D_global で補完しつつ最終正規化
-        var fused = [Float](repeating: 0, count: outW * outH)
-        for oy in 0..<outH {
-            let vGlobal = (Float(oy) + 0.5) / Float(outH)
-            let rowOffset = oy * outW
-            for ox in 0..<outW {
-                let idx = rowOffset + ox
-                if accumWeight[idx] > 1e-4 {
-                    fused[idx] = accumDepth[idx] / accumWeight[idx]
-                } else {
-                    let uGlobal = (Float(ox) + 0.5) / Float(outW)
-                    fused[idx] = Self.sampleBilinear(
-                        values: globalValues,
-                        width: globalW,
-                        height: globalH,
-                        u: uGlobal,
-                        v: vGlobal
-                    )
-                }
-            }
-        }
+        let fused = Self.fusePanoramicPatches(
+            patches: patchResults,
+            globalValues: globalValues,
+            globalW: globalW,
+            globalH: globalH,
+            outW: outW,
+            outH: outH,
+            wrapHorizontal: is360ERP
+        )
 
         return (fused, outW, outH, patchEngine.sourceType)
     }
@@ -1258,7 +1506,7 @@ public final class DepthAnythingRunner: ObservableObject {
         return (outImage, topNorm, bottomNorm)
     }
 
-    private static func fitPatchToGlobalLeastSquares(
+    public static func fitPatchToGlobalLeastSquares(
         patchValues: [Float],
         patchW: Int,
         patchH: Int,
@@ -1268,55 +1516,70 @@ public final class DepthAnythingRunner: ObservableObject {
         x0Norm: Float,
         x1Norm: Float,
         y0Norm: Float,
-        y1Norm: Float
-    ) -> (a: Float, b: Float) {
+        y1Norm: Float,
+        wrapHorizontal: Bool = false
+    ) -> (a: Float, b: Float, isReliable: Bool) {
         let sampleGrid = 40
         var xs = [Float]()
         var ys = [Float]()
+        var ws = [Double]()
         xs.reserveCapacity(sampleGrid * sampleGrid)
         ys.reserveCapacity(sampleGrid * sampleGrid)
+        ws.reserveCapacity(sampleGrid * sampleGrid)
 
-        var sumX: Double = 0
-        var sumY: Double = 0
+        var sumW: Double = 0
+        var sumWX: Double = 0
+        var sumWY: Double = 0
 
         for sy in 0..<sampleGrid {
             let vLocal = (Float(sy) + 0.5) / Float(sampleGrid)
             let vGlobal = y0Norm + vLocal * (y1Norm - y0Norm)
+            // 360° ERP では天頂・天底の空や極歪みに引きずられないよう赤道帯重視 (sin(pi * v)) で重み付け
+            let latWeight: Double = wrapHorizontal ? max(0.15, Double(sin(Float.pi * max(0.0, min(1.0, vGlobal))))) : 1.0
             for sx in 0..<sampleGrid {
                 let uLocal = (Float(sx) + 0.5) / Float(sampleGrid)
                 let uGlobal = x0Norm + uLocal * (x1Norm - x0Norm)
-                let x = sampleBilinear(values: patchValues, width: patchW, height: patchH, u: uLocal, v: vLocal)
-                let y = sampleBilinear(values: globalValues, width: globalW, height: globalH, u: uGlobal, v: vGlobal)
+                let x = sampleBilinear(values: patchValues, width: patchW, height: patchH, u: uLocal, v: vLocal, wrapHorizontal: false)
+                let y = sampleBilinear(values: globalValues, width: globalW, height: globalH, u: uGlobal, v: vGlobal, wrapHorizontal: wrapHorizontal)
                 if x.isFinite && y.isFinite {
                     xs.append(x)
                     ys.append(y)
-                    sumX += Double(x)
-                    sumY += Double(y)
+                    ws.append(latWeight)
+                    sumW += latWeight
+                    sumWX += latWeight * Double(x)
+                    sumWY += latWeight * Double(y)
                 }
             }
         }
 
-        let n = Double(xs.count)
-        guard n > 8 else { return (1.0, 0.0) }
-        let meanX = sumX / n
-        let meanY = sumY / n
+        guard xs.count > 8, sumW > 1e-6 else { return (1.0, 0.0, true) }
+        let meanX = sumWX / sumW
+        let meanY = sumWY / sumW
 
         var cov: Double = 0
         var varX: Double = 0
+        var varY: Double = 0
         for i in 0..<xs.count {
+            let w = ws[i]
             let dx = Double(xs[i]) - meanX
             let dy = Double(ys[i]) - meanY
-            cov += dx * dy
-            varX += dx * dx
+            cov += w * dx * dy
+            varX += w * dx * dx
+            varY += w * dy * dy
         }
 
         if varX < 1e-8 {
-            return (1.0, Float(meanY - meanX))
+            return (1.0, Float(meanY - meanX), true)
         }
         let rawA = Float(cov / varX)
-        let clampedA = max(0.15, min(6.0, rawA))
-        let b = Float(meanY - Double(clampedA) * meanX)
-        return (clampedA, b)
+        let denom = sqrt(max(1e-12, varX * varY))
+        let corr = (varY > 1e-8) ? (cov / denom) : 1.0
+
+        // 負相関や極端な低相関（空を手前と誤認する等の破綻パッチ）は信頼性ゲートで棄却対象とする
+        let isReliable = (varY <= 1e-8) || (rawA >= 0.15 && corr >= 0.15)
+        let finalA = max(0.20, min(4.0, rawA))
+        let b = Float(meanY - Double(finalA) * meanX)
+        return (finalA, b, isReliable)
     }
 
     private static func sampleBilinear(
@@ -1324,16 +1587,27 @@ public final class DepthAnythingRunner: ObservableObject {
         width: Int,
         height: Int,
         u: Float,
-        v: Float
+        v: Float,
+        wrapHorizontal: Bool = false
     ) -> Float {
         guard width > 0, height > 0, !values.isEmpty else { return 0 }
-        let fx = max(0, min(Float(width - 1), u * Float(width - 1)))
+        let uWrapped: Float
+        if wrapHorizontal {
+            let f = u - floor(u)
+            uWrapped = (f < 0) ? (f + 1.0) : f
+        } else {
+            uWrapped = max(0, min(1, u))
+        }
+        let fx = wrapHorizontal
+            ? (uWrapped * Float(width) - 0.5)
+            : max(0, min(Float(width - 1), uWrapped * Float(width - 1)))
         let fy = max(0, min(Float(height - 1), v * Float(height - 1)))
-        let x0 = Int(floor(fx))
+        let x0Raw = Int(floor(fx))
+        let x0 = wrapHorizontal ? (((x0Raw % width) + width) % width) : max(0, min(width - 1, x0Raw))
+        let x1 = wrapHorizontal ? ((x0 + 1) % width) : min(width - 1, x0 + 1)
         let y0 = Int(floor(fy))
-        let x1 = min(width - 1, x0 + 1)
         let y1 = min(height - 1, y0 + 1)
-        let tx = fx - Float(x0)
+        let tx = fx - Float(x0Raw)
         let ty = fy - Float(y0)
 
         let v00 = values[y0 * width + x0]
@@ -1406,7 +1680,9 @@ public final class DepthAnythingRunner: ObservableObject {
                 resultMultiArray = ma
             }
         }
-        request.imageCropAndScaleOption = .scaleFit
+        // 1.79:1 等の非厳密 2:1 360° ERP 画像で左右に黒帯ピラーボックスが入ると、
+        // DAP が左右端を最手前 (0.0) と誤認し 12 時方向の黒い V 字／ハート型欠けを引き起こすため .scaleFill を使用する
+        request.imageCropAndScaleOption = .scaleFill
 
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         try handler.perform([request])

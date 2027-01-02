@@ -696,3 +696,6 @@
 "toast_studio_preset_pasted" = "Applied Stereo & Look preset from clipboard";
 "toast_studio_preset_empty" = "No valid Stereo Studio preset found on clipboard";
 "toast_rgbd_imported" = "Auto-imported Color & Depth map from RGB+D image";
+
+/* MARK: - Depth Pro 2 Multi-Function Resolution */
+"depth_pro2_highres_720p_toggle" = "High-Res 720p Inference (res_1280x720 · High Memory)";

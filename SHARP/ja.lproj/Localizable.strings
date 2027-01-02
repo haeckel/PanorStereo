@@ -696,3 +696,6 @@
 "toast_studio_preset_pasted" = "ステレオ・表示設定を貼り付けました";
 "toast_studio_preset_empty" = "クリップボードに有効な Stereo Studio 設定がありません";
 "toast_rgbd_imported" = "RGB+D 画像からカラーと深度マップを自動読み込みしました";
+
+/* MARK: - Depth Pro 2 Multi-Function Resolution */
+"depth_pro2_highres_720p_toggle" = "高精細 720p 推論 (res_1280x720・大容量メモリ推奨)";

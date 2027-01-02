@@ -4,6 +4,34 @@ PanorStereo は現在開発中であり、特に開発初期段階のアプリ�
 
 ==================================================
 
+PanorStereo v0.6.1 リリースノート / Release Notes (2027.01.02)
+Edition: 2027.01 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
+動作要件 / Requirement: macOS 27.0+ (Apple Silicon)
+※ macOS 14〜26 環境では最終互換版 v0.5.2 をご利用ください。
+
+==================================================
+【PanorStereo v0.6.1 新機能・改善点 / New Features & Improvements】
+==================================================
+- Apple Depth Pro 2 H+（最高峰）＆ 高精細 720p Multi-function 推論対応:
+  - 最上位モデル `Depth Pro 2 H+`（`depthpro2-h_w4.mlpackage` / 非商用・研究目的 Apple AMLR）および「高精細 720p 推論 (`res_1280x720`)」トグルを追加しました。
+- 360° ERP パッチ融合＆ `DAP 360°` 大幅安定化:
+  - 360° ERP 向け水平循環 4 パッチ融合（広幅横長クロップ・フェザー非約分ブレンド・破綻パッチ棄却ゲート・北極近傍水平収束）を実装し、6 時・12 時シームと天頂アーティファクトを根絶しました。
+  - `DAP 360°` 推論の `.scaleFill` 化により非厳密 2:1 パノラマ（1.79:1 等）の左右端黒帯を解消し、`DAP 360°` 明示選択時は全方位単体推論をそのまま高速実行するよう修正しました。
+- Depth Pro 2 `MLState` 修正 ＆ 実稼働ステータス表示厳密化:
+  - パッチ間・モデル切替時の `MLState` 混入を防ぎ、インスペクタ右下の稼働表示を実際の `lastSourceType`（フォールバック先を含む）基準へ厳密化しました。
+
+--------------------------------------------------
+[v0.6.1 New Features & Highlights]
+- Apple Depth Pro 2 H+ (Flagship) & High-Res 720p Multi-Function Inference:
+  - Added `Depth Pro 2 H+` (`depthpro2-h_w4.mlpackage`, Apple AMLR non-commercial/research) and the "High-Res 720p Inference (`res_1280x720`)" toggle.
+- 360° ERP Wrap-Around Patch Fusion & `DAP 360°` Stability Fixes:
+  - Upgraded 360° ERP patch fusion with 4 wide horizontal wrap-around patches, un-normalized feather blending, corrupted-patch rejection, and pole-safe convergence to eliminate 6/12 o'clock seams and zenith artifacts.
+  - Switched `DAP 360°` input scaling to `.scaleFill` to eliminate edge pillarbox artifacts on non-strict 2:1 panoramas (e.g., 1.79:1), and respected explicit `DAP 360°` selection without triggering unrelated patch engines.
+- Depth Pro 2 `MLState` Fix & Runtime Status Accuracy:
+  - Isolated per-patch `MLState` and updated the inspector status indicator to display the actual runtime `lastSourceType` (including fallbacks).
+
+==================================================
+
 PanorStereo v0.6.0 リリースノート / Release Notes (2026.12.30)
 Edition: 2026.12 · macOS 27 Native（macOS 27.0+ ネイティブ世代）
 動作要件 / Requirement: macOS 27.0+ (Apple Silicon)

@@ -1,6 +1,6 @@
 # PanorStereo 🌐✨
 
-[![Version](https://img.shields.io/badge/version-0.6.0-brightgreen.svg)](https://panorstereo.p-media.jp/)
+[![Version](https://img.shields.io/badge/version-0.6.1-brightgreen.svg)](https://panorstereo.p-media.jp/)
 [![Status](https://img.shields.io/badge/status-Early%20Development-amber.svg)](#development-status)
 [![Platform](https://img.shields.io/badge/platform-macOS%2027.0+-lightgrey.svg)](https://apple.co/macos)
 [![Technology](https://img.shields.io/badge/tech-360%C2%B0%20Equirectangular%20%7C%20DAP%201536x768%20%7C%20Little%20Planet%20%7C%20Gururin%20Cinematography-blue.svg)](https://panorstereo.p-media.jp/)
@@ -16,6 +16,11 @@ Designed as the panoramic companion in the **StereoStudio Labs** family (alongsi
 ---
 
 ## 🚀 Key Features
+
+### 👑 v0.6.1 New: Apple Depth Pro 2 H+ & 720p Inference, 360° ERP Wrap-Around Patch Fusion, `DAP 360°` `.scaleFill` Fix & Runtime Status Accuracy
+- **Apple Depth Pro 2 H+ ＆ 高精細 720p 推論 (`res_1280x720`)**: 最上位モデル `Depth Pro 2 H+`（`depthpro2-h_w4.mlpackage` / Apple AMLR 非商用・研究目的）と 720p Multi-function 推論トグルを追加しました。
+- **360° ERP パッチ融合＆ `DAP 360°` 安定化**: 水平循環 4 パッチ融合・破綻パッチ棄却ゲート・北極近傍収束を実装し、`DAP 360°` の `.scaleFill` 化と明示選択時の単体推論尊重により 6 時・12 時シームと天頂破綻を根絶しました。
+- **`MLState` 修正 ＆ 実稼働ステータス表示厳密化**: パッチ間・モデル切替時の `MLState` 混入を防止し、インスペクタ右下の稼働表示を実際の `lastSourceType`（フォールバック先を含む）基準へ厳密化しました。
 
 ### 🌟 v0.6.0 New: 1600px `highResTileMode` ROI LaMa, 2-Layer LDI Color Unmixing & macOS 27.0+ Native Foundation
 - **1600px `highResTileMode` ROI LaMa ＆ 2 層 LDI 前景 Color Unmixing**: 360° 全天球ラップアラウンド対応の 2 層 LDI パイプラインに `StereoStudioCore v1.1.0` の高解像度 ROI LaMa インペインティングと前景ソフト境界 Color Unmixing を導入し、視点移動時のエッジハローと背景破綻を低減しました。
